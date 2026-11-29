@@ -208,4 +208,36 @@ mod i18n_tests {
         assert_eq!(t_lang(Lang::En, "std.help.create.alias.cmd.help"), "alias source");
         assert_eq!(t_lang(Lang::Zh, "std.help.create.alias.cmd.help"), "别名来源命令");
     }
+
+    #[test]
+    fn deprecated_legacy_about_entries_both_languages() {
+        // Legacy top-level load/unload about entries must carry the deprecation marker.
+        let legacy = [
+            "std.help.load.about",
+            "std.help.load.plugin.about",
+            "std.help.load.namespace.about",
+            "std.help.unload.about",
+            "std.help.unload.plugin.about",
+            "std.help.unload.namespace.about",
+        ];
+        for key in legacy {
+            let en = t_lang(Lang::En, key);
+            let zh = t_lang(Lang::Zh, key);
+            assert!(en.to_lowercase().contains("deprecated"), "{key} en: {en}");
+            assert!(zh.contains("已弃用"), "{key} zh: {zh}");
+        }
+        // Replacement grouped commands must NOT be marked deprecated.
+        let grouped = [
+            "std.help.plugin.load.about",
+            "std.help.plugin.unload.about",
+            "std.help.namespace.load.about",
+            "std.help.namespace.unload.about",
+        ];
+        for key in grouped {
+            let en = t_lang(Lang::En, key);
+            let zh = t_lang(Lang::Zh, key);
+            assert!(!en.to_lowercase().contains("deprecated"), "{key} en: {en}");
+            assert!(!zh.contains("已弃用"), "{key} zh: {zh}");
+        }
+    }
 }
