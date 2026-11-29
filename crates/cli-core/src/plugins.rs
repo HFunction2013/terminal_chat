@@ -144,15 +144,20 @@ pub(crate) fn global_plugin_by_command(cmd: &str) -> Option<PluginMetadata> {
 }
 
 /// （内部）已挂载插件的命令命名空间（`command_name`），排序去重；
-/// 供顶层命令补全把可作为首词路由的 namespace 前缀一并列出。仅返回 namespace 已挂载的插件。
+/// 归属插件是否处于活跃（已挂载）状态；内置归属（空串）恒为活跃。
+pub(crate) fn owner_is_active(owner: &str) -> bool {
+    if owner.is_empty() {
+        return true;
+    }
+    ACTIVE_NAMES.lock().unwrap().contains(owner)
+}
+
+/// 供顶层命令补全把可作为首词路由的 namespace 前缀一并列出。
+/// 已加载（含摘除 namespace 后仅保留前缀路由）的插件命名空间都列出；
+/// 是否带 `*` 活跃标记由 [`is_namespace_active`] 另行判断。
 pub(crate) fn all_command_namespaces() -> Vec<String> {
     let map = PLUGIN_MAP.lock().unwrap();
-    let active = ACTIVE_NAMES.lock().unwrap();
-    let mut namespaces: Vec<String> = map
-        .values()
-        .filter(|m| active.contains(&m.name.to_string()))
-        .map(|m| m.command_name.to_string())
-        .collect();
+    let mut namespaces: Vec<String> = map.values().map(|m| m.command_name.to_string()).collect();
     namespaces.sort();
     namespaces.dedup();
     namespaces
@@ -301,14 +306,13 @@ fn mount_register(metadata: &PluginMetadata) {
     ACTIVE_NAMES.lock().unwrap().insert(key);
 }
 
-/// 摘除插件 namespace：移除命令命名空间表、全局命令表、统一命令表条目与活跃标记；
-/// 保留插件代码、库句柄与 on_init 注册的归属项（选项 / UI / 词典）。
+/// 摘除插件 namespace：移除裸命令的全局命令表条目与活跃标记；
+/// **保留**命名空间别名路由与统一命令表行，使摘除后仍可经 `<ns> <命令>` 前缀
+/// 执行、`<ns>` 顶层与子命令补全保留。插件代码、库句柄与已注册归属项保留。
+/// 命名空间别名与命令表行在全量卸载时由 [`unregister_plugin`] 显式清理。
 fn detach_register(metadata: &PluginMetadata) {
     let key = metadata.name.to_string();
-    let cmd_key = metadata.command_name.to_string();
-    COMMAND_PLUGIN_MAP.lock().unwrap().remove(&cmd_key);
     GLOBAL_COMMAND_MAP.lock().unwrap().retain(|_, m| m.name.to_string() != key);
-    crate::registered_commands::unregister_by_owner(&key);
     ACTIVE_NAMES.lock().unwrap().remove(&key);
 }
 
@@ -423,8 +427,10 @@ pub fn unregister_plugin(name: &safer_ffi::String) -> Result {
         }
     }
 
-    // 摘除路由 / 活跃标记 / 命令表条目。
+    // 摘除路由 / 活跃标记。
     detach_register(&meta);
+    // detach 保留命名空间别名路由；全量卸载需显式移除。
+    COMMAND_PLUGIN_MAP.lock().unwrap().remove(&meta.command_name.to_string());
 
     // 按归属清理选项与 UI 注册项。
     crate::registered_options::unregister_by_owner(&meta.name.to_string());
@@ -563,13 +569,16 @@ mod tests {
         assert!(ACTIVE_NAMES.lock().unwrap().contains(&meta.name.to_string()));
 
         detach_register(&meta);
-        assert!(!command_name_registered("mns"));
+        // 方案 A：摘除后保留命名空间别名前缀路由（`mns <命令>` 可执行、前缀可补全），
+        // 但裸命令全局别名与活跃（已挂载）标记移除。
+        assert!(command_name_registered("mns"));
         assert!(global_plugin_by_command("baz").is_none());
         assert!(!ACTIVE_NAMES.lock().unwrap().contains(&meta.name.to_string()));
 
-        // 彻底卸载，清理 PLUGIN_MAP 与归属项。
+        // 彻底卸载，清理 PLUGIN_MAP、别名路由与归属项。
         unsafe {
             assert_eq!(unregister_plugin(&meta.name).code, 0);
         }
+        assert!(!command_name_registered("mns"));
     }
 }

@@ -208,8 +208,13 @@ fn locate<'a>(table: &'a [CommandEntry], path: &str) -> Option<(&'a CommandEntry
 #[register_hook]
 fn list_commands(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result {
     let table = TABLE.lock().unwrap();
-    let mut names: Vec<String> =
-        table.iter().filter(|e| e.parent.is_none()).map(|e| e.name.clone()).collect();
+    // 裸命令顶层候选只保留内置命令与已挂载（活跃）归属；摘除 namespace 的插件
+    // 其裸命令不再全局解析，但其命名空间前缀仍由 `all_command_namespaces` 列出。
+    let mut names: Vec<String> = table
+        .iter()
+        .filter(|e| e.parent.is_none() && crate::plugins::owner_is_active(&e.owner))
+        .map(|e| e.name.clone())
+        .collect();
     // 已加载插件的命令命名空间（command_name）同样可作为首词路由执行，并入顶层候选。
     names.extend(crate::plugins::all_command_namespaces());
     names.sort();
@@ -390,6 +395,44 @@ mod tests {
     }
 
     #[test]
+    fn detach_keeps_namespace_prefix_routing_and_completion() {
+        let mut meta = cli_core_types::PluginMetadata::default();
+        meta.name = "detach-plug".into();
+        meta.command_name = "dpns".into();
+        meta.command_yaml = "commands:\n  - name: dfoo\n  - name: dbar\n".into();
+        unsafe {
+            let _ = crate::plugins::register_plugin(&meta);
+        }
+
+        // 摘除 namespace：保留前缀路由与命令表行，仅摘裸命令全局别名与活跃标记。
+        unsafe {
+            let _ = crate::plugins::detach_namespace(&"dpns".into());
+        }
+
+        // 前缀别名仍可路由；裸命令全局别名已移除。
+        assert!(crate::plugins::command_name_registered("dpns"));
+        assert!(crate::plugins::global_plugin_by_command("dfoo").is_none());
+
+        // 顶层补全列出命名空间前缀，但不列出裸命令名。
+        let top = list_rows(|out| unsafe {
+            let _ = list_commands(out);
+        });
+        assert!(top.iter().any(|c| c == "dpns"));
+        assert!(!top.iter().any(|c| c == "dfoo"));
+
+        // 前缀后的子命令补全仍归属该插件。
+        let subs = list_rows(|out| unsafe {
+            let _ = list_subcommands(&"dpns".into(), out);
+        });
+        assert!(subs.iter().any(|c| c == "dfoo"));
+        assert!(subs.iter().any(|c| c == "dbar"));
+
+        unsafe {
+            let _ = crate::plugins::unregister_plugin(&"detach-plug".into());
+        }
+    }
+
+    #[test]
     fn yaml_registers_commands_subcommands_and_types() {
         let yaml = r#"
 commands:
@@ -406,7 +449,13 @@ commands:
       - name: user
         type: USER
 "#;
-        register_yaml(yaml, "test-plug");
+        let mut meta = cli_core_types::PluginMetadata::default();
+        meta.name = "test-plug".into();
+        meta.command_name = "tpns".into();
+        meta.command_yaml = yaml.into();
+        unsafe {
+            let _ = crate::plugins::register_plugin(&meta);
+        }
 
         let cmds = list_rows(|out| unsafe {
             let _ = list_commands(out);
@@ -435,7 +484,9 @@ commands:
         }
         assert_eq!(&*ManuallyDrop::into_inner(spec2), "0|USER");
 
-        unregister_by_owner("test-plug");
+        unsafe {
+            let _ = crate::plugins::unregister_plugin(&"test-plug".into());
+        }
         let after = list_rows(|out| unsafe {
             let _ = list_commands(out);
         });
@@ -519,20 +570,26 @@ commands:
 
     #[test]
     fn hidden_command_is_not_listed_as_completion() {
-        register_yaml(
-            r#"
+        let yaml = r#"
 commands:
   - name: visible
   - name: hidden-cmd
     hidden: true
-"#,
-            "hidden-plug",
-        );
+"#;
+        let mut meta = cli_core_types::PluginMetadata::default();
+        meta.name = "hidden-plug".into();
+        meta.command_name = "hpns".into();
+        meta.command_yaml = yaml.into();
+        unsafe {
+            let _ = crate::plugins::register_plugin(&meta);
+        }
         let rows = list_rows(|out| unsafe {
             let _ = list_commands(out);
         });
         assert!(rows.iter().any(|c| c == "visible"));
         assert!(!rows.iter().any(|c| c == "hidden-cmd"));
-        unregister_by_owner("hidden-plug");
+        unsafe {
+            let _ = crate::plugins::unregister_plugin(&"hidden-plug".into());
+        }
     }
 }
