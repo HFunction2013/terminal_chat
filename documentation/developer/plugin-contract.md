@@ -7,9 +7,9 @@ This page describes the contract a plugin must satisfy: the exported entry funct
 1. The host (`cli` or `srv`) loads its core library (`cli-core` / `srv-core`) through `libloading`.
 2. A plugin is located by its dylib name (resolved by `which_dylib`), opened as a `cdylib`, and its entry symbols are resolved.
 3. The host calls `get_plugin_metadata` to read the plugin's `PluginMetadata`, checks the declared host version range, then calls `on_init_plugin`.
-4. In `on_init_plugin`, the plugin opens the core library path passed in the host metadata and resolves core hook symbols; it registers its commands, options, and UI.
+4. In `on_init_plugin`, the plugin opens the core library path passed in the host metadata and resolves core hook symbols; it registers its commands, options, UI, and i18n dictionary entries.
 5. Commands dispatched to the plugin run through `run_command` (cli) or a registered channel handler (srv).
-6. On unload the host calls `on_shutdown_plugin`, then removes the plugin's metadata, namespace, and every option/UI entry it registered. Ownership is tracked by an internal core context (no owner parameter is added to the FFI registration primitives). The library handle is kept for the process lifetime; it is not unloaded while executing.
+6. On unload the host calls `on_shutdown_plugin`, then removes the plugin's metadata, namespace, and every option/UI/i18n entry it registered. Ownership is tracked by an internal core context (no owner parameter is added to the FFI registration primitives). The library handle is kept for the process lifetime; it is not unloaded while executing.
 
 ## Command routing (cli)
 

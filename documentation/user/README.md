@@ -34,17 +34,35 @@ Launch without arguments for the REPL; pass `--tui` for the TUI.
 
 ## Interface language
 
-Built-in client and server messages ship in four languages: English (`en-us`), Simplified Chinese (`zh-cn`), Traditional Chinese (`zh-tw`) and Japanese (`ja`).
+Built-in client and server messages ship in four languages:
+
+| Language | Primary code | Acceptable aliases |
+| --- | --- | --- |
+| English | `en-us` | `en`, `en_US` |
+| Simplified Chinese | `zh-cn` | `zh`, `zh-hans`, `zh_CN` |
+| Traditional Chinese | `zh-tw` | `zh-hant`, `zh-hk`, `zh-mo`, `zh_HK` |
+| Japanese | `ja` | `ja-jp` |
 
 **Client (cli).** The active language is resolved in this order:
 
-1. Global option `LANGUAGE` — set it with `setg LANGUAGE zh` or `setg LANGUAGE en`. In the TUI the menu, forms, sidebar and status bar refresh immediately; no restart is needed.
-2. Environment variables, in order `LANGUAGE` → `LC_ALL` → `LC_MESSAGES` → `LANG` — a value may be a `:`-separated list; locale aliases map to Japanese (`ja`, `ja-jp`), Traditional Chinese (`zh-tw`, `zh-hant`, `zh-hk`, `zh-mo`), Simplified Chinese (`zh`, `zh-cn`, `zh-hans`, `zh_CN.UTF-8`); anything else selects English.
-3. If none is set, English is the default.
+1. Global option `LANGUAGE` — set it with `setg LANGUAGE zh-tw`, `setg LANGUAGE ja`, `setg LANGUAGE zh` or `setg LANGUAGE en`. In the TUI the menu, forms, sidebar and status bar refresh immediately; no restart is needed. The `LANGUAGE` option also appears as a static completion candidate alongside the three other codes.
+2. Environment variables, in GNU priority order `LANGUAGE` → `LC_ALL` → `LC_MESSAGES` → `LANG`. A value may be a `:`-separated priority list; the first non-empty segment wins. Each segment is normalized before matching: lowercased, `_` changed to `-`, and any `.UTF-8` / `@euro` encoding or modifier suffix stripped (so `zh_CN.UTF-8`, `zh-hant@euro` are recognized).
+3. On Windows, when no POSIX locale variable is set, the system preferred UI language is used.
+4. If nothing matches, English is the default.
 
-**Server (srv).** Server-pushed response messages follow the server process's own locale only: `LANG`, then `LC_ALL`, falling back to English. The client does not send its language to the server, and the handshake protocol is unchanged.
+**Server (srv).** Server-pushed response messages follow the server process's own locale only: `LANGUAGE`/`LC_ALL`/`LC_MESSAGES`/`LANG`, falling back to English. The client does not send its language to the server, and the handshake protocol is unchanged.
+
+**Missing translations.** A few strings may still lack a translation in a given language. They fall back automatically along the chain below; you should not see a broken or missing message:
+
+| Active language | Fallback order |
+| --- | --- |
+| Japanese (`ja`) | Japanese → Traditional Chinese → Simplified Chinese → English |
+| Traditional Chinese (`zh-tw`) | Traditional Chinese → Simplified Chinese → English |
+| Simplified Chinese (`zh-cn`) | Simplified Chinese → English |
+| English (`en-us`) | English |
 
 Command names, option keys, paths, identifiers, plugin/namespace names and server console logs stay in English; only human-readable labels and messages are translated. Command descriptions and argument help follow the client language; clap's own `Usage:` / error lines and the help text embedded in shell completion scripts remain English.
+
 
 ## Five-step walkthrough
 

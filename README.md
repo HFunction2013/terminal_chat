@@ -3,6 +3,7 @@
 A terminal chat tool written in Rust. The client provides two interfaces — a REPL and a full-screen TUI — while the server relays messages, frequencies (channels), calls, and remote file operations over TCP. The whole system uses a layered **host + core library + plugin** architecture; commands, menus, forms, sidebar entries, and the status bar are all registered and driven by plugins.
 
 - Language: Rust (edition 2024, rustc 1.93+)
+- Localization: four built-in UI languages — English (`en-us`), Simplified Chinese (`zh-cn`), Traditional Chinese (`zh-tw`), Japanese (`ja`) — with locale alias matching, environment/option resolution, and a per-language fallback chain to English; the client switches at runtime with `setg LANGUAGE …`
 - Protocol: custom frames (u32 big-endian length prefix + [prost](https://github.com/tokio-rs/prost) encoding); no gRPC/tonic dependency
 - Plugin mechanism: `cdylib` dynamic libraries exposing a C ABI via `safer-ffi`/`hook_macro`, loaded by the host through `libloading`
 - License: MIT

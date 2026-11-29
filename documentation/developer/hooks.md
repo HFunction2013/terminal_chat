@@ -111,17 +111,42 @@ The host fills actual entry names from its sidebar snapshots; the plugin supplie
 
 ## i18n dictionary
 
-Core keeps a runtime dictionary keyed by i18n key. Plugins report their compiled-in entries during `on_init_plugin`; UI registry entries store keys rather than translated snapshots, and query hooks translate them on every read using the current language.
+Core keeps a runtime dictionary keyed by i18n key. Cli-side plugins report their compiled-in entries during `on_init_plugin` (the srv-standard plugin resolves through its own generated module and does not populate this dictionary); UI registry entries store keys rather than translated snapshots, and query hooks translate them on every read using the current language.
+
+### Supported languages and ordinals
+
+| Internal variant | Primary code | Accepted aliases | Ordinal (`get_current_lang`) |
+| --- | --- | --- | --- |
+| `En` | `en-us` | `en`, `en_US` | `0` |
+| `ZhCn` | `zh-cn` | `zh`, `zh-hans`, `zh_CN` | `1` |
+| `ZhTw` | `zh-tw` | `zh-hant`, `zh-hk`, `zh-mo`, `zh_HK` | `2` |
+| `Ja` | `ja` | `ja-jp` | `3` |
+
+### Hooks
 
 | Hook | Signature | Purpose |
 | --- | --- | --- |
-| `register_i18n_entry` | `fn(key: &String, en: &String, zh: &String, zh_tw: &String, ja: &String) -> Result` | Register one dictionary entry. Owner comes from the internal plugin context; an empty owner is recorded as `host`. Same owner+key overwrites |
+| `register_i18n_entry` | `fn(key: &String, en: &String, zh: &String, zh_tw: &String, ja: &String) -> Result` | Register one dictionary entry, five columns. Owner comes from the internal plugin context; an empty owner is recorded as `host`. Same owner+key overwrites. Pass an empty string for a column that is still untranslated; the lookup falls back along the chain below. |
 | `lookup_i18n` | `fn(key: &String, Out<String>) -> Result` | Translate a key for the current language; an unknown key is returned verbatim; a missing entry falls back along the per-language chain to `en` |
 | `get_current_lang` | `fn(Out<i32>) -> Result` | Current language ordinal: `0` = English, `1` = Simplified Chinese, `2` = Traditional Chinese, `3` = Japanese |
 
-Language resolution: the global option `LANGUAGE` wins when set and parseable (locale aliases map to Japanese / Traditional / Simplified Chinese; anything else → English); otherwise the process environment is consulted in order `LANGUAGE` → `LC_ALL` → `LC_MESSAGES` → `LANG` (Windows falls back to the system preferred UI language), falling back to English. UI fields that carry keys: menu `label`/`group`, form `title`/field `label`, sidebar `title`/`label`, static bottom-fragment `label`; the `cli-standard` command tree additionally localizes command `about` and argument `help` through `std.help.*` keys after build. Command names, option keys, prefix symbols, argument `value_name` placeholders, identifiers and plugin/namespace names are not translated.
+### Resolution and fallback
+
+Language resolution: the global option `LANGUAGE` wins when set and parseable; otherwise the process environment is consulted in order `LANGUAGE` → `LC_ALL` → `LC_MESSAGES` → `LANG` (Windows falls back to the system preferred UI language), falling back to English. A locale may be a `:`-separated priority list; the first non-empty segment wins. Each segment is lowercased, `_` normalized to `-`, and any `.UTF-8` / `@` encoding or modifier suffix stripped before alias matching.
+
+Fallback chains when a column is empty:
+
+| Active language | Chain |
+| --- | --- |
+| `ja` | `ja` → `zh-tw` → `zh-cn` → `en` |
+| `zh-tw` | `zh-tw` → `zh-cn` → `en` |
+| `zh-cn` | `zh-cn` → `en` |
+| `en` | `en` |
+
+UI fields that carry keys: menu `label`/`group`, form `title`/field `label`, sidebar `title`/`label`, static bottom-fragment `label`; the `cli-standard` command tree additionally localizes command `about` and argument `help` through `std.help.*` keys after build. Command names, option keys, prefix symbols, argument `value_name` placeholders, identifiers and plugin/namespace names are not translated.
 
 Dictionary entries owned by a plugin are dropped on unload alongside its options/UI entries; `clear_plugins` empties the whole dictionary.
+
 
 ## State & query
 

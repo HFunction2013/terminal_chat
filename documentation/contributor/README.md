@@ -29,7 +29,7 @@ Hosts parse input and own the terminal/socket lifecycle; core libraries own regi
 | `crates/edit-tui` | Retained-mode TUI framework: component tree, framebuffer diff, layout, input, clipboard, unicode/ICU, color math, suspend/resume terminal state |
 | `crates/protos` | prost-generated message types from `proto/**/*.proto`; vendored protoc so CI needs no system install |
 | `crates/helper/cmd-gen` | CLI helper that generates per-command Rust skeletons and `mod.rs` from `commands.yaml` |
-| `crates/i18n-build` | Helper: parses an en/zh dictionary TOML and generates a compiled-in lookup module; hosts compile theirs via `build.rs`, plugins get a static `src/trans.rs` from `cmd-gen`; std-only |
+| `crates/i18n-build` | Helper: parses a four-language (`en`/`zh`/`zh-tw`/`ja`) dictionary TOML and generates a compiled-in lookup module; hosts compile theirs via `build.rs`, plugins get a static `src/trans.rs` from `cmd-gen`; std-only |
 | `crates/lsh` | Syntax-highlighting definition language: compiler to bytecode and line-oriented runtime |
 | `crates/neo-lolcat`, `crates/sl-rs`, `crates/rs-fortune` | Decorative/auxiliary helpers: lolcat coloring, SL locomotive animation, fortune quotes |
 

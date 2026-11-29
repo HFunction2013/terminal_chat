@@ -119,11 +119,93 @@ Completion is driven by a unified command table in `cli-core` (`registered_comma
 
 ## 9. Internationalization (i18n)
 
-- Host dictionaries live at the top level (`i18n/cli.toml`, `i18n/edit.toml`); each plugin keeps its own dictionary at the plugin root as `translations.toml`. Four languages are retained: `en` (English, required), `zh` (Simplified Chinese / `zh-cn`), `zh-tw` (Traditional Chinese) and `ja` (Japanese). Each entry is a `[key]` section with `en = "…"`, `zh = "…"`, `zh-tw = "…"` and `ja = "…"`; placeholders such as `{user}` / `{ip}` are left for the caller to fill with `replace` / `format!`.
-- `crates/i18n-build` is a std-only helper that parses a dictionary TOML and emits the lookup module. Hosts still compile their dictionary through their own `build.rs` into an `OUT_DIR` module. For plugins, `cmd-gen` reads the plugin's `translations.toml`, calls `i18n_build::generate`, and writes a static `src/trans.rs` checked into the repository; the plugin `include!`s it under an `i18n` submodule. The generated module exposes a `Lang` enum, `detect_lang_env()`, a static lookup `TABLE`, an `entries()` accessor for reporting the compiled-in dictionary to core, `t(key)` for the active language, and `t_lang(lang, key)` used by tests.
-- Build-time language detection order: `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`. A value may be a `:`-separated list; `_` is normalized to `-`, and any `.UTF-8` / `@euro` suffix is stripped. Locale aliases map as: `ja`/`ja-jp` → Japanese; `zh-tw`/`zh-hant`/`zh-hk`/`zh-mo` → Traditional Chinese; `zh`/`zh-cn`/`zh-hans` → Simplified Chinese; anything else, and the empty/missing case, falls back to English. The detected result is cached in a `OnceLock`.
-- `cli-core` keeps a runtime dictionary (`src/i18n.rs`) that plugins populate through the `register_i18n_entry` hook. UI registries store i18n keys rather than translated snapshots and translate on every query read. The runtime current language resolves the global option `LANGUAGE` first (same alias mapping as build-time detection), then the environment in order `LANGUAGE` → `LC_ALL` → `LC_MESSAGES` → `LANG`; on Windows, when no POSIX locale var is set, it falls back to the system preferred UI language. Dictionary entries are owner-scoped and are dropped on plugin unload / `clear_plugins`.
-- Lookup rules: an unknown key echoes the key itself; missing entries fall back along the per-language chain: `ja` → `zh-tw` → `zh-cn` → `en`; `zh-tw` → `zh-cn` → `en`; `zh-cn` → `en`; `en` is the final default. The parser rejects a missing `en`, duplicate keys, and any language other than `en`/`zh`/`zh-tw`/`ja`.
-- Batch scope: built-in `cli` host UI strings (menus, dialogs, REPL/startup messages), the two core `srv` handshake messages, and the `srv-standard` plugin's response messages pushed back to clients (freq / remote fs / messaging / moderation / user / session), all served through the same compiled-in lookup. The `cli-standard` plugin's menu groups/items, form titles/fields, sidebar sections, static status-bar words, in-command local prompts / validation errors, and info-screen labels are keyed under `std.prompt.*` / `std.err.*` / `std.label.*` (shared yes/no/bytes/current under `std.common.*` / `std.status.*`) and reported from its `translations.toml` during `on_init_plugin`.
-- Command metadata localization: after the generated clap `Command` tree is built, the `cli-standard` plugin walks it once (`cmd_i18n::localize_commands`) and rewrites command `about` and argument `help` text from dictionary keys `std.help.<cmd>[.<subcmd>].about` and `std.help.<cmd>[.<subcmd>].<arg>.help`, resolved through `lookup_i18n` on every read. Only description fields are touched; subcommands, aliases, short/long flags, required flags, actions, default values, `num_args`, `conflicts_with` and hidden flags are preserved by clap's single-field builder setters.
-- Boundaries kept English: protocol/transport diagnostics, IO and local-tooling error strings, pure data display rows, `eprintln!` console logs; clap's own `Usage:`, `error:` and built-in help templates, and the help strings embedded in generated shell completion scripts; argument `value_name` placeholders (`KEY`, `FREQ_ID`, …) are usage-line identifiers rather than prose. The `example` plugin's `commands.yaml` has no i18n reporting chain; its about/help copy stays English and no dictionary link is built for it.
+### 9.1 Supported languages
+
+The runtime and the build-time generator both know four languages. The internal enum is `Lang { En, ZhCn, ZhTw, Ja }`; the FFI exposes a stable ordinal for hosts that resolve through core.
+
+| Internal variant | Primary code | Accepted aliases | `get_current_lang` ordinal |
+| --- | --- | --- | --- |
+| `En` | `en-us` | `en`, `en_US` | `0` |
+| `ZhCn` | `zh-cn` | `zh`, `zh-hans`, `zh_CN` | `1` |
+| `ZhTw` | `zh-tw` | `zh-hant`, `zh-hk`, `zh-mo`, `zh_HK` | `2` |
+| `Ja` | `ja` | `ja-jp` | `3` |
+
+Anything that does not map to a listed alias, and the empty/missing case, falls back to `En`.
+
+### 9.2 Dictionary files
+
+- **Host dictionaries** live at the top level: `i18n/cli.toml` (cli host) and `i18n/srv.toml` (srv host handshake). `i18n/edit.toml` belongs to the vendored `edit-tui` and uses its own separate `LocId`/`LangId` build-time system; it is not part of this four-language chain.
+- **Plugin dictionaries** keep their own `translations.toml` at the plugin root (next to `commands.yaml`).
+
+The TOML subset is hand-parsed by `i18n-build`. Each entry is a `[key]` section with four columns; `en` is required, the other three are optional:
+
+```toml
+[menu.file]
+en = "File"
+zh = "文件"
+zh-tw = "檔案"
+ja = "ファイル"
+```
+
+Placeholders such as `{user}`, `{ip}`, `{target}` are never translated here; the caller fills them with `replace` / `format!`. Command names, argv tokens, option keys, prefix glyphs and identifier values stay out of the dictionary.
+
+### 9.3 Build-time generated lookup module
+
+`crates/i18n-build` is a std-only helper that parses a dictionary TOML and emits a Rust source module. The emitted module exposes:
+
+- a `Lang` enum (`En`/`ZhCn`/`ZhTw`/`Ja`);
+- `detect_lang_env()`, cached behind a `OnceLock`;
+- a static lookup `TABLE` of `(key, en, zh, zh_tw, ja)` five-tuples;
+- `entries()`, the same five-tuple slice, for reporting the compiled-in dictionary to core;
+- `t(key)` for the detected active language, and `t_lang(lang, key)` used by tests.
+
+Two consumers wire this module differently:
+
+- **Hosts** compile their own dictionary through their crate `build.rs` into an `OUT_DIR` module (e.g. `i18n_cli.rs`, `i18n_srv.rs`), which `main.rs` includes.
+- **Plugins** get a static, checked-in `src/trans.rs`: `cmd-gen` reads the plugin's `translations.toml`, calls `i18n_build::generate`, and writes `trans.rs` under the plugin `src/`; the plugin `include!`s it under an `i18n` submodule. `trans.rs` must not be hand-edited (see the generated-code rules in [workflow.md](workflow.md#generated-code-rules-cmd-gen)).
+
+### 9.4 Runtime language resolution
+
+`cli-core` keeps a runtime dictionary in `src/i18n.rs`. The current language is resolved on every read (it is not cached as a snapshot); resolution order is:
+
+1. The global option `LANGUAGE`, when set and parseable;
+2. The process environment, in GNU priority order `LANGUAGE` → `LC_ALL` → `LC_MESSAGES` → `LANG`;
+3. On Windows only, when no POSIX locale variable is set, the system preferred UI language;
+4. `En` as the final default.
+
+A locale value may be a `:`-separated priority list; resolution takes the first non-empty segment. Each segment is normalized before matching: lowercased, `_` normalized to `-`, and any `.UTF-8` / `@euro` encoding or modifier suffix stripped. Aliases map per the table in §9.1.
+
+UI registries store i18n keys rather than translated snapshots; every query read translates through the current language. The generated host module caches its own environment detection in a `OnceLock`, but core's `current_lang()` re-resolves the `LANGUAGE` option each call so a `setg LANGUAGE …` takes effect on the next lookup without a restart.
+
+### 9.5 Lookup rules and fallback chains
+
+An unknown key echoes the key itself (a typo surfaces at lookup time rather than panicking). A missing translation falls back along the per-language chain to English:
+
+| Active language | Fallback order |
+| --- | --- |
+| `Ja` (`ja`) | `ja` → `zh-tw` → `zh-cn` → `en` |
+| `ZhTw` (`zh-tw`) | `zh-tw` → `zh-cn` → `en` |
+| `ZhCn` (`zh-cn`) | `zh-cn` → `en` |
+| `En` (`en`) | `en` |
+
+The parser rejects a missing `en`, duplicate keys, and any language column other than `en`/`zh`/`zh-tw`/`ja`.
+
+### 9.6 FFI hooks
+
+| Hook | Signature | Purpose |
+| --- | --- | --- |
+| `register_i18n_entry` | `fn(key: &String, en: &String, zh: &String, zh_tw: &String, ja: &String) -> Result` | Register one dictionary entry. Owner comes from the internal plugin context; an empty owner is recorded as `host`. Same owner+key overwrites. |
+| `lookup_i18n` | `fn(key: &String, Out<String>) -> Result` | Translate a key for the current language; an unknown key is returned verbatim. |
+| `get_current_lang` | `fn(Out<i32>) -> Result` | Current language ordinal: `0` = `En`, `1` = `ZhCn`, `2` = `ZhTw`, `3` = `Ja`. |
+
+A plugin reports its compiled-in entries to core during `on_init_plugin` (the cli-standard loop walks `entries()` and calls `register_i18n_entry` per row). Dictionary entries are owner-scoped and are dropped when the owning plugin unloads or on `clear_plugins`.
+
+### 9.7 Scope and boundaries
+
+**Localized today:** built-in `cli` host UI strings (menus, dialogs, REPL/startup messages), the two core `srv` handshake messages, and the `srv-standard` plugin response messages pushed back to clients (freq / remote fs / messaging / moderation / user / session). The `cli-standard` plugin's menu groups/items, form titles/fields, sidebar sections, static status-bar words, in-command local prompts / validation errors, and info-screen labels are keyed under `std.prompt.*` / `std.err.*` / `std.label.*` (shared yes/no/bytes/current under `std.common.*` / `std.status.*`) and reported from its `translations.toml` during `on_init_plugin`.
+
+**Two reporting paths.** The core runtime dictionary (§9.6) is populated by cli-side plugins: cli-standard walks its generated `i18n::entries()` five-tuple and calls `register_i18n_entry` per row during `on_init_plugin`. The srv-standard plugin does not report into that dictionary; it resolves its response messages through its own generated `trans.rs` module (`crate::i18n::t` / `t_lang`) at the point of use, because the server has no shared core locale registry to read from.
+
+**Command metadata localization:** after the generated clap `Command` tree is built, the `cli-standard` plugin walks it once (`cmd_i18n::localize_commands`) and rewrites command `about` and argument `help` text from dictionary keys `std.help.<cmd>[.<subcmd>].about` and `std.help.<cmd>[.<subcmd>].<arg>.help`, resolved through `lookup_i18n` on every read. Only description fields are touched; subcommands, aliases, short/long flags, required flags, actions, default values, `num_args`, `conflicts_with` and hidden flags are preserved by clap's single-field builder setters.
+
+**Kept English:** protocol/transport diagnostics, IO and local-tooling error strings, pure data display rows, `eprintln!` console logs; clap's own `Usage:`, `error:` and built-in help templates, and the help strings embedded in generated shell completion scripts; argument `value_name` placeholders (`KEY`, `FREQ_ID`, …) are usage-line identifiers rather than prose. The `example` plugin's `commands.yaml` has no i18n reporting chain; its about/help copy stays English and no dictionary link is built for it.

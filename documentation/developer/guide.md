@@ -188,6 +188,27 @@ let _ = register_menu_item(
 
 Menus, forms, sidebar sections/items, and status-bar fragments are all registered the same way; the host TUI renders from these registries only.
 
+## Localized strings
+
+Human-readable labels and messages go through the plugin dictionary, not hard-coded per language text:
+
+1. Add a `translations.toml` next to `commands.yaml`. Each entry is a `[key]` section with four columns:
+
+   ```toml
+   [my.hello.label]
+   en = "Say hello"
+   zh = "打招呼"
+   zh-tw = "問候"
+   ja = "挨拶"
+   ```
+
+   `en` is required; an empty `zh` / `zh-tw` / `ja` falls back along the chain `ja → zh-tw → zh-cn → en`, `zh-tw → zh-cn → en`, `zh-cn → en`, with `en` as the final default.
+2. Run `cargo run -p cmd-gen -- plugins/<your-plugin>` from the repository root. It reads `translations.toml`, calls `i18n-build`, and writes the checked-in static lookup module `src/trans.rs`; do not hand-edit that generated file (see the generated-code rules in [workflow.md](../contributor/workflow.md)).
+3. In `on_init_plugin`, walk the generated `i18n::entries()` five-tuple (`key, en, zh, zh_tw, ja`) and register each with `register_i18n_entry`. UI registrations pass the dictionary **key** (e.g. `my.hello.label`) as the label; core translates it through `lookup_i18n` on every read.
+4. In a command executor, resolve a runtime message through the `lookup_i18n` hook instead of returning a hard-coded string. Placeholders (`{name}`, `{ip}`) are filled by the caller with `replace` / `format!`.
+
+Command names, option keys, flags, identifier values and plugin/namespace names are not translated; keep them out of the dictionary.
+
 ## 6. Build and load locally
 
 ```sh
@@ -209,7 +230,7 @@ tc> my hello world
 
 ## Server plugins differ
 
-A server plugin does not implement `run_command`. In `on_init_plugin` it opens `srv-core`, registers a channel per RPC, and binds a `ChannelHandlerFn`. See `crates/plugins/srv-standard/src/lib.rs` and the [server hooks section](hooks.md#server-hooks). Handlers decode the base64/prost request from `Packet.payload`, process it against plugin-owned state, and return a `PacketResult` with the encoded response.
+A server plugin does not implement `run_command`. In `on_init_plugin` it opens `srv-core`, registers a channel per RPC, and binds a `ChannelHandlerFn`. See `crates/plugins/srv-standard/src/lib.rs` and the [server hooks section](hooks.md#server-hooks). Handlers decode the base64/prost request from `Packet.payload`, process it against plugin-owned state, and return a `PacketResult` with the encoded response. A server plugin resolves its own dictionary through the generated module (`crate::i18n::t` / `t_lang`) at the point of use; it does not report entries into a shared core runtime dictionary.
 
 ## Next steps
 
