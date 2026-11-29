@@ -896,6 +896,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let get_side_items: Option<Symbol<ui_registry::GetSideItemsFn>> =
             unsafe { core_lib.get(b"get_side_items") }.ok();
         let get_side_items_ref: Option<&ui_registry::GetSideItemsFn> = get_side_items.as_deref();
+        // 侧栏插件快照直接读 core 已加载集合与挂载态，不依赖可能被摘除路由的 `plugin list`。
+        let get_all_plugins_ref: &GetAllPluginsFn = &get_all_plugins;
+        let is_namespace_active_ref: Option<&IsNamespaceActiveFn> = is_active.as_deref();
         register_terminal_hooks(
             tui_terminal_suspend as *const (),
             tui_terminal_resume as *const (),
@@ -922,6 +925,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             get_bottom_fragments_ref,
             get_side_sections_ref,
             get_side_items_ref,
+            Some(get_all_plugins_ref),
+            is_namespace_active_ref,
         )
         .map_err(|e| e.into());
     }

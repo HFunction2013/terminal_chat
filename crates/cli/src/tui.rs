@@ -21,7 +21,10 @@
 use crate::ui_registry;
 use anyhow::Result;
 use cli_core_types::plugin_fn_types::ListRemoteDirFn;
-use cli_core_types::{IsConnectedFn, RunCommandFn, SetCurrentFreqFn, SetInterruptedFn};
+use cli_core_types::{
+    GetAllPluginsFn, IsConnectedFn, IsNamespaceActiveFn, PluginMetadata, RunCommandFn,
+    SetCurrentFreqFn, SetInterruptedFn,
+};
 use safer_ffi::option::TaggedOption;
 use safer_ffi::prelude::*;
 use std::collections::HashMap;
@@ -522,6 +525,10 @@ struct App {
     arg_spec: Option<ArgSpecFn>,
     /// 自定义概念参数补全转发回调（cli-core `complete_arg`）；缺失时自定义类型不补全。
     complete_arg: Option<CompleteArgHostFn>,
+    /// 已加载插件列举回调（cli-core `get_all_plugins`）；缺失时退回 `plugin list` 文本回填。
+    get_all_plugins: Option<GetAllPluginsFn>,
+    /// 命名空间挂载态查询回调（cli-core `is_namespace_active`）；缺失时快照视为未挂载。
+    is_namespace_active: Option<IsNamespaceActiveFn>,
     /// 注册表底部状态栏片段（静态 label + 逐帧回调返回值）；宿主只拼接渲染。
     bottom_fragments: Vec<String>,
     /// 注册表侧栏栏目壳（插件登记）；空时不渲染任何栏目。
@@ -598,6 +605,8 @@ impl App {
             list_subcommands: None,
             arg_spec: None,
             complete_arg: None,
+            get_all_plugins: None,
+            is_namespace_active: None,
             bottom_fragments: Vec::new(),
             side_sections: Vec::new(),
             side_items: Vec::new(),
@@ -781,6 +790,50 @@ impl App {
         entries.sort_by(|a, b| a.name.cmp(&b.name));
         entries.dedup_by(|a, b| a.name == b.name);
         if !entries.is_empty() && entries != self.plugins {
+            self.plugins = entries;
+        }
+    }
+
+    /// 把 `(插件名, 命令命名空间, 是否挂载)` 三元组归一化为侧栏条目：按名排序去重。
+    fn build_plugin_entries(rows: Vec<(String, String, bool)>) -> Vec<PluginEntry> {
+        let mut entries: Vec<PluginEntry> = rows
+            .into_iter()
+            .map(|(name, namespace, active)| PluginEntry { name, namespace, active })
+            .collect();
+        entries.sort_by(|a, b| a.name.cmp(&b.name));
+        entries.dedup_by(|a, b| a.name == b.name);
+        entries
+    }
+
+    /// 直接读 core 已加载集合与挂载态重建侧栏插件快照。
+    ///
+    /// 摘除命名空间后，`plugin` 顶层命令已被移出路由表，后台 `plugin list` 不可路由、
+    /// 解析不出条目，旧快照（含残留 `*`）会被"空列表不替换"守卫保留。这里绕过文本
+    /// 命令，直接按 core 状态重建；符号缺失时由调用方退回文本回填路径。
+    fn reconcile_plugins_from_core(&mut self) {
+        let Some(fetch) = self.get_all_plugins else {
+            return;
+        };
+        let mut buf: ManuallyDrop<safer_ffi::vec::Vec<PluginMetadata>> =
+            ManuallyDrop::new(safer_ffi::vec::Vec::from(Vec::new()));
+        let _ = fetch(Out::from(&mut buf));
+        let metas: Vec<PluginMetadata> = ManuallyDrop::into_inner(buf).into();
+        let rows: Vec<(String, String, bool)> = metas
+            .iter()
+            .map(|m| {
+                let active = match self.is_namespace_active {
+                    Some(f) => {
+                        let mut active: i32 = 0;
+                        let _ = f(&m.name, Out::from(&mut active));
+                        active == 1
+                    }
+                    None => false,
+                };
+                (m.name.to_string(), m.command_name.to_string(), active)
+            })
+            .collect();
+        let entries = Self::build_plugin_entries(rows);
+        if entries != self.plugins {
             self.plugins = entries;
         }
     }
@@ -1450,6 +1503,8 @@ pub fn run(
     get_bottom_fragments: Option<&ui_registry::GetBottomFragmentsFn>,
     get_side_sections: Option<&ui_registry::GetSideSectionsFn>,
     get_side_items: Option<&ui_registry::GetSideItemsFn>,
+    get_all_plugins: Option<&GetAllPluginsFn>,
+    is_namespace_active: Option<&IsNamespaceActiveFn>,
 ) -> Result<()> {
     use std::io::IsTerminal;
     if !std::io::stdout().is_terminal() {
@@ -1503,6 +1558,8 @@ pub fn run(
     app.list_subcommands = list_subcommands.copied();
     app.arg_spec = arg_spec.copied();
     app.complete_arg = complete_arg.copied();
+    app.get_all_plugins = get_all_plugins.copied();
+    app.is_namespace_active = is_namespace_active.copied();
     app.bottom_fragments = ui_registry::fetch_bottom_fragments(get_bottom_fragments)
         .into_iter()
         .map(|f| f.label)
@@ -1640,20 +1697,25 @@ fn event_loop(
             }
         }
 
-        // 插件集合变化后拉取一次插件列表，刷新侧栏插件名 / 命名空间分组；
-        // worker 仍忙则保留标志，下一帧空闲时再投递。
+        // 插件集合变化后刷新侧栏插件名 / 命名空间分组；worker 仍忙则保留标志，下一帧空闲时再刷新。
         if app.pending_plugins {
             let idle = app.worker.as_ref().map(|w| !w.is_running()).unwrap_or(true);
             if idle {
                 app.pending_plugins = false;
-                run_argv(
-                    app,
-                    run_command,
-                    output_drain,
-                    &["plugin".to_string(), "list".to_string()],
-                    true,
-                    false,
-                );
+                // 优先直接读 core 已加载集合与挂载态重建快照：摘除命名空间后
+                // `plugin list` 可能已不可路由，文本回填会留旧星标；符号缺失时退回投递命令。
+                if app.get_all_plugins.is_some() {
+                    app.reconcile_plugins_from_core();
+                } else {
+                    run_argv(
+                        app,
+                        run_command,
+                        output_drain,
+                        &["plugin".to_string(), "list".to_string()],
+                        true,
+                        false,
+                    );
+                }
             }
         }
 
@@ -3269,6 +3331,60 @@ mod tests {
         app.reconcile_plugins("  cli-standard (command: std)");
         app.reconcile_plugins("");
         assert_eq!(app.plugins.len(), 1);
+    }
+
+    extern "C" fn stub_get_plugins_two(
+        out: Out<'_, safer_ffi::vec::Vec<PluginMetadata>>,
+    ) -> cli_core_types::Result {
+        let mut a = PluginMetadata::default();
+        a.name = "cli-standard".into();
+        a.command_name = "std".into();
+        let mut b = PluginMetadata::default();
+        b.name = "extra".into();
+        b.command_name = "xns".into();
+        out.write(vec![a, b].into());
+        cli_core_types::Result::success()
+    }
+
+    extern "C" fn stub_active_none(
+        _name: &safer_ffi::String,
+        out: Out<'_, i32>,
+    ) -> cli_core_types::Result {
+        out.write(0);
+        cli_core_types::Result::success()
+    }
+
+    extern "C" fn stub_active_std(
+        name: &safer_ffi::String,
+        out: Out<'_, i32>,
+    ) -> cli_core_types::Result {
+        out.write(if name.to_string() == "cli-standard" { 1 } else { 0 });
+        cli_core_types::Result::success()
+    }
+
+    #[test]
+    fn reconcile_plugins_from_core_marks_active_state() {
+        let mut app = App::new();
+        app.get_all_plugins = Some(stub_get_plugins_two);
+        app.is_namespace_active = Some(stub_active_std);
+        app.reconcile_plugins_from_core();
+        assert_eq!(app.plugins.len(), 2);
+        let std = app.plugins.iter().find(|p| p.name == "cli-standard").unwrap();
+        assert!(std.active);
+        let xns = app.plugins.iter().find(|p| p.name == "extra").unwrap();
+        assert!(!xns.active);
+    }
+
+    #[test]
+    fn reconcile_plugins_from_core_clears_stale_star_after_detach() {
+        let mut app = App::new();
+        // 旧文本快照残留 `std*`；core 态已摘除（active=0）。
+        app.reconcile_plugins("  cli-standard (command: std*)");
+        app.get_all_plugins = Some(stub_get_plugins_two);
+        app.is_namespace_active = Some(stub_active_none);
+        app.reconcile_plugins_from_core();
+        let std = app.plugins.iter().find(|p| p.name == "cli-standard").unwrap();
+        assert!(!std.active, "stale star must be cleared from core active state");
     }
 
     #[test]
