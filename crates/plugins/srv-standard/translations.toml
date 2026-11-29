@@ -1,5 +1,6 @@
 # Terminal Chat — srv-standard plugin strings (responses pushed back to clients).
-# Languages retained: en (English), zh (Simplified Chinese) only.
+# Languages retained: en (English), zh (Simplified Chinese),
+# zh-tw (Traditional Chinese), ja (Japanese).
 #
 # Placeholders ({freq}, {target}, ...) are filled by the caller with
 # String::replace(); pure echoed data (message bodies, filenames, listings)
@@ -10,427 +11,633 @@
 [srv.common.found]
 en = "found"
 zh = "已找到"
+zh-tw = "已找到"
+ja = "見つかりました"
 
 [srv.common.not_in_freq]
 en = "you are not in any freq"
 zh = "你不在任何频点中"
+zh-tw = "你不在任何頻點中"
+ja = "どのチャンネルにも参加していません"
 
 [srv.common.not_in_freq_specify]
 en = "you are not in any freq; specify one"
 zh = "你不在任何频点中；请指定一个"
+zh-tw = "你不在任何頻點中；請指定一個"
+ja = "どのチャンネルにも参加していません；指定してください"
 
 # ---- freq ---------------------------------------------------------------
 
 [srv.freq.invalid]
 en = "`{freq}` is not a valid freq: must be a decimal in [0, 1]"
 zh = "`{freq}` 不是合法频点：必须是 [0, 1] 之间的小数"
+zh-tw = "`{freq}` 不是合法頻點：必須是 [0, 1] 之間的小數"
+ja = "`{freq}` は有効なチャンネルではありません：[0, 1] の小数である必要があります"
 
 [srv.freq.exists]
 en = "freq `{freq}` already exists"
 zh = "频点 `{freq}` 已存在"
+zh-tw = "頻點 `{freq}` 已存在"
+ja = "チャンネル `{freq}` は既に存在します"
 
 [srv.freq.created]
 en = "freq `{freq}` created, joined as creator"
 zh = "频点 `{freq}` 已创建，你以创建者身份加入"
+zh-tw = "頻點 `{freq}` 已創建，你以建立者身分加入"
+ja = "チャンネル `{freq}` を作成しました。作成者として参加しています"
 
 [srv.freq.join_missing]
 en = "freq `{freq}` does not exist; use `create_freq` first"
 zh = "频点 `{freq}` 不存在；请先 `create_freq` 创建"
+zh-tw = "頻點 `{freq}` 不存在；請先 `create_freq` 創建"
+ja = "チャンネル `{freq}` は存在しません。先に `create_freq` で作成してください"
 
 [srv.freq.not_found]
 en = "freq `{freq}` not found"
 zh = "未找到频点 `{freq}`"
+zh-tw = "未找到頻點 `{freq}`"
+ja = "チャンネル `{freq}` が見つかりません"
 
 [srv.freq.banned]
 en = "you are banned from this freq"
 zh = "你已被封禁在此频点"
+zh-tw = "你已被封禁在此頻點"
+ja = "このチャンネルで BAN されています"
 
 [srv.freq.wrong_password]
 en = "wrong password for this freq"
 zh = "该频点密码错误"
+zh-tw = "該頻點密碼錯誤"
+ja = "このチャンネルのパスワードが違います"
 
 [srv.freq.full]
 en = "freq `{freq}` is full ({count})"
 zh = "频点 `{freq}` 已满（{count} 人）"
+zh-tw = "頻點 `{freq}` 已滿（{count} 人）"
+ja = "チャンネル `{freq}` は満員です（{count} 人）"
 
 [srv.freq.already_in]
 en = "already in freq `{freq}`"
 zh = "已在频点 `{freq}` 中"
+zh-tw = "已在頻點 `{freq}` 中"
+ja = "既にチャンネル `{freq}` に参加しています"
 
 [srv.freq.joined]
 en = "joined freq `{freq}` (members={count})"
 zh = "已加入频点 `{freq}`（成员={count}）"
+zh-tw = "已加入頻點 `{freq}`（成員={count}）"
+ja = "チャンネル `{freq}` に参加しました（メンバー={count}）"
 
 [srv.freq.creator_leave]
 en = "you are the creator; use `disband` to remove the freq"
 zh = "你是创建者；请使用 `disband` 解散该频点"
+zh-tw = "你是建立者；請使用 `disband` 解散該頻點"
+ja = "あなたは作成者です。チャンネルを解散するには `disband` を使用してください"
 
 [srv.freq.left]
 en = "left freq `{freq}`"
 zh = "已离开频点 `{freq}`"
+zh-tw = "已離開頻點 `{freq}`"
+ja = "チャンネル `{freq}` を退出しました"
 
 [srv.freq.left_auto_disband]
 en = "left freq `{freq}` (auto-disbanded)"
 zh = "已离开频点 `{freq}`（已自动解散）"
+zh-tw = "已離開頻點 `{freq}`（已自動解散）"
+ja = "チャンネル `{freq}` を退出しました（自動解散されました）"
 
 [srv.freq.disband_only_creator]
 en = "only the creator can disband the freq"
 zh = "只有创建者可以解散该频点"
+zh-tw = "只有建立者可以解散該頻點"
+ja = "チャンネルを解散できるのは作成者だけです"
 
 [srv.freq.has_members]
 en = "freq `{freq}` still has {count} members (use `--force` to disband anyway)"
 zh = "频点 `{freq}` 仍有 {count} 名成员（加 `--force` 可强制解散）"
+zh-tw = "頻點 `{freq}` 仍有 {count} 名成員（加 `--force` 可強制解散）"
+ja = "チャンネル `{freq}` にはまだ {count} 人のメンバーがいます（強制解散するには `--force` を付けてください）"
 
 [srv.freq.disbanded]
 en = "freq `{freq}` disbanded"
 zh = "频点 `{freq}` 已解散"
+zh-tw = "頻點 `{freq}` 已解散"
+ja = "チャンネル `{freq}` は解散されました"
 
 [srv.freq.active_count]
 en = "{count} active freq(s)"
 zh = "{count} 个活跃频点"
+zh-tw = "{count} 個活躍頻點"
+ja = "アクティブなチャンネル {count} 件"
 
 [srv.freq.member_count]
 en = "{count} user(s) in freq `{freq}`"
 zh = "频点 `{freq}` 内有 {count} 名用户"
+zh-tw = "頻點 `{freq}` 內有 {count} 名使用者"
+ja = "チャンネル `{freq}` には {count} 人のユーザーがいます"
 
 [srv.freq.moderator_count]
 en = "{count} moderator(s) in freq `{freq}`"
 zh = "频点 `{freq}` 内有 {count} 名管理员"
+zh-tw = "頻點 `{freq}` 內有 {count} 名管理員"
+ja = "チャンネル `{freq}` には {count} 人のモデレーターがいます"
 
 # ---- remote fs ----------------------------------------------------------
 
 [srv.fs.not_in_freq]
 en = "not in any freq; join or create one first"
 zh = "不在任何频点中；请先加入或创建一个频点"
+zh-tw = "不在任何頻點中；請先加入或創建一個頻點"
+ja = "どのチャンネルにも参加していません。先に参加するか作成してください"
 
 [srv.fs.not_in_freq_bare]
 en = "not in any freq"
 zh = "不在任何频点中"
+zh-tw = "不在任何頻點中"
+ja = "どのチャンネルにも参加していません"
 
 [srv.fs.is_file]
 en = "{target} is a file"
 zh = "{target} 是一个文件"
+zh-tw = "{target} 是一個檔案"
+ja = "{target} はファイルです"
 
 [srv.fs.not_found]
 en = "`{target}` not found"
 zh = "未找到 `{target}`"
+zh-tw = "未找到 `{target}`"
+ja = "`{target}` が見つかりません"
 
 [srv.fs.listing]
 en = "listing {target}"
 zh = "列出 {target}"
+zh-tw = "列出 {target}"
+ja = "{target} を一覧表示しています"
 
 [srv.fs.cannot_remove_root]
 en = "cannot remove the root directory"
 zh = "不能删除根目录"
+zh-tw = "不能刪除根目錄"
+ja = "ルートディレクトリは削除できません"
 
 [srv.fs.is_dir_recursive]
 en = "`{target}` is a directory (use `-r` to remove recursively)"
 zh = "`{target}` 是目录（加 `-r` 可递归删除）"
+zh-tw = "`{target}` 是目錄（加 `-r` 可遞迴刪除）"
+ja = "`{target}` はディレクトリです（再帰的に削除するには `-r` を付けてください）"
 
 [srv.fs.removed_dir]
 en = "removed directory {target}"
 zh = "已删除目录 {target}"
+zh-tw = "已刪除目錄 {target}"
+ja = "ディレクトリ {target} を削除しました"
 
 [srv.fs.removed]
 en = "removed {target}"
 zh = "已删除 {target}"
+zh-tw = "已刪除 {target}"
+ja = "{target} を削除しました"
 
 [srv.fs.same_source_dest]
 en = "source and destination are the same"
 zh = "源路径与目标路径相同"
+zh-tw = "源路徑與目標路徑相同"
+ja = "元のパスと宛先パスが同じです"
 
 [srv.fs.dest_exists]
 en = "`{to}` already exists"
 zh = "`{to}` 已存在"
+zh-tw = "`{to}` 已存在"
+ja = "`{to}` は既に存在します"
 
 [srv.fs.moved]
 en = "moved {from} -> {to}"
 zh = "已移动 {from} -> {to}"
+zh-tw = "已移動 {from} -> {to}"
+ja = "{from} を {to} へ移動しました"
 
 [srv.fs.copied]
 en = "copied {from} -> {to} ({count} entries)"
 zh = "已复制 {from} -> {to}（{count} 个条目）"
+zh-tw = "已複製 {from} -> {to}（{count} 個條目）"
+ja = "{from} を {to} へコピーしました（{count} 件）"
 
 [srv.fs.tree_not_in_freq]
 en = "not in any freq"
 zh = "不在任何频点中"
+zh-tw = "不在任何頻點中"
+ja = "どのチャンネルにも参加していません"
 
 [srv.fs.tree_empty]
 en = "empty directory"
 zh = "空目录"
+zh-tw = "空目錄"
+ja = "空のディレクトリです"
 
 [srv.fs.tree_not_found]
 en = "`{target}` not found"
 zh = "未找到 `{target}`"
+zh-tw = "未找到 `{target}`"
+ja = "`{target}` が見つかりません"
 
 [srv.fs.no_such_dir]
 en = "`{target}`: no such directory"
 zh = "`{target}`：没有该目录"
+zh-tw = "`{target}`：沒有該目錄"
+ja = "`{target}`：そのディレクトリはありません"
 
 [srv.fs.now_at]
 en = "now at {target}"
 zh = "当前位于 {target}"
+zh-tw = "目前位於 {target}"
+ja = "現在の場所は {target} です"
 
 [srv.fs.dir_exists]
 en = "`{target}` already exists"
 zh = "`{target}` 已存在"
+zh-tw = "`{target}` 已存在"
+ja = "`{target}` は既に存在します"
 
 [srv.fs.dir_created]
 en = "created directory {target}"
 zh = "已创建目录 {target}"
+zh-tw = "已創建目錄 {target}"
+ja = "ディレクトリ {target} を作成しました"
 
 [srv.fs.cannot_checksum_dir]
 en = "cannot checksum a directory"
 zh = "不能对目录计算校验和"
+zh-tw = "不能對目錄計算校驗和"
+ja = "ディレクトリのチェックサムは計算できません"
 
 [srv.fs.is_dir]
 en = "`{target}` is a directory"
 zh = "`{target}` 是目录"
+zh-tw = "`{target}` 是目錄"
+ja = "`{target}` はディレクトリです"
 
 [srv.fs.uploaded_bytes]
 en = "uploaded {bytes} bytes to {target}"
 zh = "已上传 {bytes} 字节到 {target}"
+zh-tw = "已上傳 {bytes} 位元組到 {target}"
+ja = "{bytes} バイトを {target} にアップロードしました"
 
 [srv.fs.file_bytes]
 en = "{size} bytes at {target}"
 zh = "{target}（{size} 字节）"
+zh-tw = "{target}（{size} 位元組）"
+ja = "{target}（{size} バイト）"
 
 [srv.fs.dir_listing]
 en = "{entries} files ({total} bytes) in directory {target}"
 zh = "目录 {target} 内 {entries} 个文件（共 {total} 字节）"
+zh-tw = "目錄 {target} 內 {entries} 個檔案（共 {total} 位元組）"
+ja = "ディレクトリ {target} に {entries} 個のファイル（合計 {total} バイト）"
 
 [srv.fs.cannot_download_dir]
 en = "cannot download a directory (use `-r` to download recursively)"
 zh = "不能下载目录（加 `-r` 可递归下载）"
+zh-tw = "不能下載目錄（加 `-r` 可遞迴下載）"
+ja = "ディレクトリはダウンロードできません（再帰的にダウンロードするには `-r` を付けてください）"
 
 # ---- messaging ----------------------------------------------------------
 
 [srv.msg.not_in_freq]
 en = "you are not in any freq; use `join_freq` or `create_freq` first"
 zh = "你不在任何频点中；请先 `join_freq` 或 `create_freq`"
+zh-tw = "你不在任何頻點中；請先 `join_freq` 或 `create_freq`"
+ja = "どのチャンネルにも参加していません。先に `join_freq` または `create_freq` を実行してください"
 
 [srv.msg.muted]
 en = "you are muted in this freq"
 zh = "你在该频点已被禁言"
+zh-tw = "你在該頻點已被禁言"
+ja = "このチャンネルでミュートされています"
 
 [srv.msg.target_not_in_freq]
 en = "user `{target}` is not in freq `{freq}`"
 zh = "用户 `{target}` 不在频点 `{freq}` 中"
+zh-tw = "使用者 `{target}` 不在頻點 `{freq}` 中"
+ja = "ユーザー `{target}` はチャンネル `{freq}` に参加していません"
 
 [srv.msg.no_reply_target]
 en = "no one to reply to in this freq"
 zh = "该频点中没有可回复的对象"
+zh-tw = "該頻點中沒有可回覆的對象"
+ja = "このチャンネルに返信できる相手がいません"
 
 [srv.msg.call_cooldown]
 en = "call cooldown: try again in {left}s"
 zh = "呼叫冷却中：请 {left} 秒后再试"
+zh-tw = "呼叫冷卻中：請 {left} 秒後再試"
+ja = "通話クールダウン中：あと {left} 秒後に再試行してください"
 
 [srv.msg.call_not_in_freq]
 en = "call only works inside a freq; use `join_freq` first"
 zh = "呼叫只能在频点内使用；请先 `join_freq`"
+zh-tw = "呼叫只能在頻點內使用；請先 `join_freq`"
+ja = "通話はチャンネル内でのみ利用できます。先に `join_freq` してください"
 
 [srv.msg.call_scope]
 en = "you can only call inside your current freq `{freq}`"
 zh = "你只能在当前频点 `{freq}` 内呼叫"
+zh-tw = "你只能在當前頻點 `{freq}` 內呼叫"
+ja = "現在のチャンネル `{freq}` 内でのみ通話できます"
 
 [srv.msg.call_self]
 en = "you cannot call yourself"
 zh = "不能呼叫自己"
+zh-tw = "不能呼叫自己"
+ja = "自分自身には通話できません"
 
 [srv.msg.target_offline]
 en = "user `{target}` is offline"
 zh = "用户 `{target}` 已离线"
+zh-tw = "使用者 `{target}` 已離線"
+ja = "ユーザー `{target}` はオフラインです"
 
 [srv.msg.target_busy]
 en = "user `{target}` is {away} (auto-reply: contact me later)"
 zh = "用户 `{target}` 状态为 {away}（自动回复：稍后再联系）"
+zh-tw = "使用者 `{target}` 狀態為 {away}（自動回覆：稍後再聯繫）"
+ja = "ユーザー `{target}` は {away} です（自動応答：後で連絡してください）"
 
 [srv.msg.calling]
 en = "calling {target} ... {msg}"
 zh = "正在呼叫 {target} ... {msg}"
+zh-tw = "正在呼叫 {target} ... {msg}"
+ja = "{target} に発信中 ... {msg}"
 
 # ---- moderation ---------------------------------------------------------
 
 [srv.mod.not_moderator]
 en = "you are not a moderator"
 zh = "你不是管理员"
+zh-tw = "你不是管理員"
+ja = "あなたはモデレーターではありません"
 
 [srv.mod.target_not_in_freq]
 en = "user `{target}` not in freq"
 zh = "用户 `{target}` 不在频点中"
+zh-tw = "使用者 `{target}` 不在頻點中"
+ja = "ユーザー `{target}` はチャンネルに参加していません"
 
 [srv.mod.cannot_kick_creator]
 en = "cannot kick the creator"
 zh = "不能踢出创建者"
+zh-tw = "不能踢出建立者"
+ja = "作成者を追放できません"
 
 [srv.mod.kicked]
 en = "kicked {target} from {freq}"
 zh = "已将 {target} 移出 {freq}"
+zh-tw = "已將 {target} 移出 {freq}"
+ja = "{target} を {freq} から追放しました"
 
 [srv.mod.cannot_ban_creator]
 en = "cannot ban the creator"
 zh = "不能封禁创建者"
+zh-tw = "不能封禁建立者"
+ja = "作成者を BAN できません"
 
 [srv.mod.banned]
 en = "banned {target} from {freq}"
 zh = "已将 {target} 封禁出 {freq}"
+zh-tw = "已將 {target} 封禁出 {freq}"
+ja = "{target} を {freq} から BAN しました"
 
 [srv.mod.unbanned]
 en = "unbanned {target} from {freq}"
 zh = "已解除 {target} 在 {freq} 的封禁"
+zh-tw = "已解除 {target} 在 {freq} 的封禁"
+ja = "{target} の {freq} での BAN を解除しました"
 
 [srv.mod.not_banned]
 en = "user `{target}` is not banned"
 zh = "用户 `{target}` 未被封禁"
+zh-tw = "使用者 `{target}` 未被封禁"
+ja = "ユーザー `{target}` は BAN されていません"
 
 [srv.mod.cannot_mute_creator]
 en = "cannot mute the creator"
 zh = "不能禁言创建者"
+zh-tw = "不能禁言建立者"
+ja = "作成者をミュートできません"
 
 [srv.mod.muted]
 en = "muted {target} in {freq}"
 zh = "已在 {freq} 禁言 {target}"
+zh-tw = "已在 {freq} 禁言 {target}"
+ja = "{freq} で {target} をミュートしました"
 
 [srv.mod.not_muted]
 en = "user `{target}` is not muted"
 zh = "用户 `{target}` 未被禁言"
+zh-tw = "使用者 `{target}` 未被禁言"
+ja = "ユーザー `{target}` はミュートされていません"
 
 [srv.mod.unmuted]
 en = "unmuted {target} in {freq}"
 zh = "已在 {freq} 解除对 {target} 的禁言"
+zh-tw = "已在 {freq} 解除對 {target} 的禁言"
+ja = "{freq} で {target} のミュートを解除しました"
 
 [srv.mod.only_creator_op]
 en = "only the creator can grant mod"
 zh = "只有创建者可以授予管理员"
+zh-tw = "只有建立者可以授予管理員"
+ja = "モデレーターを付与できるのは作成者だけです"
 
 [srv.mod.already_moderator]
 en = "{target} is already a moderator"
 zh = "{target} 已是管理员"
+zh-tw = "{target} 已是管理員"
+ja = "{target} は既にモデレーターです"
 
 [srv.mod.opped]
 en = "{target} is now a moderator of {freq}"
 zh = "{target} 已成为 {freq} 的管理员"
+zh-tw = "{target} 已成為 {freq} 的管理員"
+ja = "{target} は {freq} のモデレーターになりました"
 
 [srv.mod.only_creator_deop]
 en = "only the creator can revoke mod"
 zh = "只有创建者可以撤销管理员"
+zh-tw = "只有建立者可以撤銷管理員"
+ja = "モデレーターを解除できるのは作成者だけです"
 
 [srv.mod.cannot_deop_creator]
 en = "cannot deop the creator"
 zh = "不能撤销创建者的管理员身份"
+zh-tw = "不能撤銷建立者的管理員身分"
+ja = "作成者のモデレーター権限は解除できません"
 
 [srv.mod.not_moderator_target]
 en = "{target} is not a moderator"
 zh = "{target} 不是管理员"
+zh-tw = "{target} 不是管理員"
+ja = "{target} はモデレーターではありません"
 
 [srv.mod.deopped]
 en = "{target} is no longer a moderator of {freq}"
 zh = "{target} 已不再是 {freq} 的管理员"
+zh-tw = "{target} 已不再是 {freq} 的管理員"
+ja = "{target} は {freq} のモデレーターではなくなりました"
 
 [srv.mod.only_creator_trop]
 en = "only the creator can transfer ownership"
 zh = "只有创建者可以转让所有权"
+zh-tw = "只有建立者可以轉讓所有權"
+ja = "所有権を譲渡できるのは作成者だけです"
 
 [srv.mod.self_transfer]
 en = "you are already the creator"
 zh = "你已经是创建者"
+zh-tw = "你已經是建立者"
+ja = "あなたは既に作成者です"
 
 [srv.mod.trop_success]
 en = "{target} is now the creator of {freq}"
 zh = "{target} 已成为 {freq} 的创建者"
+zh-tw = "{target} 已成為 {freq} 的建立者"
+ja = "{target} は {freq} の作成者になりました"
 
 # ---- user ---------------------------------------------------------------
 
 [srv.user.empty]
 en = "empty user"
 zh = "用户名为空"
+zh-tw = "使用者名為空"
+ja = "ユーザー名が空です"
 
 [srv.user.not_found]
 en = "user `{target}` not found"
 zh = "未找到用户 `{target}`"
+zh-tw = "未找到使用者 `{target}`"
+ja = "ユーザー `{target}` が見つかりません"
 
 [srv.user.ambiguous]
 en = "user `{target}` is ambiguous ({list}); use full user@ip"
 zh = "用户 `{target}` 存在歧义（{list}）；请使用完整 user@ip"
+zh-tw = "使用者 `{target}` 存在歧義（{list}）；請使用完整 user@ip"
+ja = "ユーザー `{target}` が曖昧です（{list}）。完全な user@ip を使用してください"
 
 [srv.user.not_found_bare]
 en = "user not found"
 zh = "未找到用户"
+zh-tw = "未找到使用者"
+ja = "ユーザーが見つかりません"
 
 [srv.user.whoami]
 en = "you are {user}"
 zh = "你是 {user}"
+zh-tw = "你是 {user}"
+ja = "あなたは {user} です"
 
 [srv.user.ignoring]
 en = "you are now ignoring {target}"
 zh = "你已开始忽略 {target}"
+zh-tw = "你已開始忽略 {target}"
+ja = "{target} を無視するようになりました"
 
 [srv.user.unignoring]
 en = "you are no longer ignoring {target}"
 zh = "你已不再忽略 {target}"
+zh-tw = "你已不再忽略 {target}"
+ja = "{target} の無視を解除しました"
 
 [srv.user.not_ignoring]
 en = "you were not ignoring {target}"
 zh = "你并未忽略 {target}"
+zh-tw = "你並未忽略 {target}"
+ja = "あなたは {target} を無視していませんでした"
 
 [srv.user.presence_set]
 en = "presence set to `{status}`"
 zh = "状态已设置为 `{status}`"
+zh-tw = "狀態已設定為 `{status}`"
+ja = "プレゼンスを `{status}` に設定しました"
 
 [srv.user.online]
 en = "online"
 zh = "在线"
+zh-tw = "線上"
+ja = "オンライン"
 
 # ---- session ------------------------------------------------------------
 
 [srv.session.pong]
 en = "pong from srv-standard (hi {user})"
 zh = "来自 srv-standard 的 pong（你好 {user}）"
+zh-tw = "來自 srv-standard 的 pong（你好 {user}）"
+ja = "srv-standard からの pong（こんにちは {user}）"
 
 [srv.session.direct]
 en = "direct connection (1 hop)"
 zh = "直连（1 跳）"
+zh-tw = "直連（1 跳）"
+ja = "直接接続（1 ホップ）"
 
 [srv.session.notifications]
 en = "notifications"
 zh = "通知"
+zh-tw = "通知"
+ja = "通知"
 
 # ---- notify (pushes to other clients in the same freq) ------------------
 
 [srv.notify.joined]
 en = "[join:{freq}] {who} joined the freq"
 zh = "[join:{freq}] {who} 加入了频点"
+zh-tw = "[join:{freq}] {who} 加入了頻點"
+ja = "[join:{freq}] {who} がチャンネルに参加しました"
 
 [srv.notify.left]
 en = "[leave:{freq}] {who} left the freq"
 zh = "[leave:{freq}] {who} 离开了频点"
+zh-tw = "[leave:{freq}] {who} 離開了頻點"
+ja = "[leave:{freq}] {who} がチャンネルを退出しました"
 
 [srv.notify.disbanded]
 en = "[disband:{freq}] freq disbanded by {who}"
 zh = "[disband:{freq}] 频点被 {who} 解散"
+zh-tw = "[disband:{freq}] 頻點被 {who} 解散"
+ja = "[disband:{freq}] チャンネルが {who} によって解散されました"
 
 [srv.notify.kicked]
 en = "[kick:{freq}] you were kicked by {who}"
 zh = "[kick:{freq}] 你被 {who} 移出"
+zh-tw = "[kick:{freq}] 你被 {who} 移出"
+ja = "[kick:{freq}] {who} に追放されました"
 
 [srv.notify.banned]
 en = "[ban:{freq}] you were banned by {who}"
 zh = "[ban:{freq}] 你被 {who} 封禁"
+zh-tw = "[ban:{freq}] 你被 {who} 封禁"
+ja = "[ban:{freq}] {who} に BAN されました"
 
 [srv.notify.muted]
 en = "[mute:{freq}] you were muted by {who}"
 zh = "[mute:{freq}] 你被 {who} 禁言"
+zh-tw = "[mute:{freq}] 你被 {who} 禁言"
+ja = "[mute:{freq}] {who} にミュートされました"
 
 [srv.notify.presence]
 en = "[presence:{freq}] {who} is {label}"
 zh = "[presence:{freq}] {who} {label}"
+zh-tw = "[presence:{freq}] {who} {label}"
+ja = "[presence:{freq}] {who} は {label} です"
 
 [srv.notify.call]
 en = "[call] {who} is calling you in {freq} (ring ring)"
 zh = "[call] {who} 在 {freq} 呼叫你（ring ring）"
+zh-tw = "[call] {who} 在 {freq} 呼叫你（ring ring）"
+ja = "[call] {who} が {freq} であなたを呼び出しています（ring ring）"
 
 # Test-only probe: empty `zh` exercises the en fallback inside the generated
 # `t_lang` lookup. Not referenced by any handler.
 [srv.test.zh_fallback_probe]
 en = "fallback probe"
 zh = ""
+zh-tw = ""
+ja = ""

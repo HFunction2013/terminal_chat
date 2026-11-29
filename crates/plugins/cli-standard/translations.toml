@@ -15,1282 +15,1898 @@
 [std.group.connection]
 en = "Connection"
 zh = "连接"
+zh-tw = "連線"
+ja = "接続"
 
 [std.group.workspace]
 en = "Workspace"
 zh = "工作区"
+zh-tw = "工作區"
+ja = "ワークスペース"
 
 [std.group.frequency]
 en = "Frequency"
 zh = "频点"
+zh-tw = "頻點"
+ja = "チャンネル"
 
 [std.group.files]
 en = "Files"
 zh = "文件"
+zh-tw = "檔案"
+ja = "ファイル"
 
 [std.group.plugins]
 en = "Plugins"
 zh = "插件"
+zh-tw = "插件"
+ja = "プラグイン"
 
 [std.group.settings]
 en = "Settings"
 zh = "设置"
+zh-tw = "設定"
+ja = "設定"
 
 [std.group.message]
 en = "Message"
 zh = "消息"
+zh-tw = "訊息"
+ja = "メッセージ"
 
 [std.group.moderation]
 en = "Moderation"
 zh = "管理"
+zh-tw = "管理"
+ja = "モデレーション"
 
 # ---- menu entries: Connection --------------------------------------------
 
 [std.menu.connection.connect]
 en = "Connect"
 zh = "连接"
+zh-tw = "連線"
+ja = "接続"
 
 [std.menu.connection.reconnect]
 en = "Reconnect"
 zh = "重连"
+zh-tw = "重新連線"
+ja = "再接続"
 
 [std.menu.connection.disconnect]
 en = "Disconnect"
 zh = "断开连接"
+zh-tw = "中斷連線"
+ja = "切断"
 
 [std.menu.connection.whoami]
 en = "Whoami"
 zh = "当前身份"
+zh-tw = "目前身分"
+ja = "自分の ID"
 
 [std.menu.connection.status]
 en = "Status"
 zh = "状态"
+zh-tw = "狀態"
+ja = "ステータス"
 
 [std.menu.connection.route]
 en = "Route"
 zh = "路由"
+zh-tw = "路由"
+ja = "ルート"
 
 # ---- menu entries: Workspace ----------------------------------------------
 
 [std.menu.workspace.list]
 en = "List"
 zh = "列出"
+zh-tw = "列出"
+ja = "一覧"
 
 [std.menu.workspace.show]
 en = "Show"
 zh = "查看"
+zh-tw = "檢視"
+ja = "表示"
 
 [std.menu.workspace.switch]
 en = "Switch..."
 zh = "切换..."
+zh-tw = "切換..."
+ja = "切替..."
 
 [std.menu.workspace.new]
 en = "New..."
 zh = "新建..."
+zh-tw = "新建..."
+ja = "新規..."
 
 # ---- menu entries: Frequency ----------------------------------------------
 
 [std.menu.frequency.leave]
 en = "Leave"
 zh = "离开"
+zh-tw = "離開"
+ja = "退出"
 
 [std.menu.frequency.background]
 en = "Background"
 zh = "挂起后台"
+zh-tw = "掛起背景"
+ja = "バックグラウンド"
 
 [std.menu.frequency.foreground]
 en = "Foreground"
 zh = "切回前台"
+zh-tw = "切回前景"
+ja = "フォアグラウンド"
 
 [std.menu.frequency.away]
 en = "Away"
 zh = "离开状态"
+zh-tw = "離開狀態"
+ja = "退席中"
 
 [std.menu.frequency.notifications]
 en = "Notifications"
 zh = "通知"
+zh-tw = "通知"
+ja = "通知"
 
 [std.menu.frequency.sessions]
 en = "Sessions"
 zh = "会话"
+zh-tw = "工作階段"
+ja = "セッション"
 
 [std.menu.frequency.disband]
 en = "Disband"
 zh = "解散"
+zh-tw = "解散"
+ja = "解散"
 
 [std.menu.frequency.active_freqs]
 en = "Active freqs"
 zh = "活跃频点"
+zh-tw = "活躍頻點"
+ja = "アクティブなチャンネル"
 
 [std.menu.frequency.active_users]
 en = "Active users"
 zh = "活跃成员"
+zh-tw = "活躍成員"
+ja = "アクティブなメンバー"
 
 [std.menu.frequency.join]
 en = "Join..."
 zh = "加入..."
+zh-tw = "加入..."
+ja = "参加..."
 
 [std.menu.frequency.create]
 en = "Create..."
 zh = "创建..."
+zh-tw = "創建..."
+ja = "作成..."
 
 [std.menu.frequency.info]
 en = "Info..."
 zh = "信息..."
+zh-tw = "資訊..."
+ja = "情報..."
 
 # ---- menu entries: Message ------------------------------------------------
 
 [std.menu.message.send]
 en = "Send..."
 zh = "发送..."
+zh-tw = "發送..."
+ja = "送信..."
 
 [std.menu.message.reply]
 en = "Reply..."
 zh = "回复..."
+zh-tw = "回覆..."
+ja = "返信..."
 
 [std.menu.message.call]
 en = "Call..."
 zh = "呼叫..."
+zh-tw = "呼叫..."
+ja = "通話..."
 
 [std.menu.message.schedule]
 en = "Schedule..."
 zh = "定时..."
+zh-tw = "定時..."
+ja = "予約..."
 
 [std.menu.message.cancel]
 en = "Cancel Task..."
 zh = "取消任务..."
+zh-tw = "取消任務..."
+ja = "タスク取消..."
 
 # ---- menu entries: Moderation ---------------------------------------------
 
 [std.menu.moderation.mute]
 en = "Mute..."
 zh = "禁言..."
+zh-tw = "禁言..."
+ja = "ミュート..."
 
 [std.menu.moderation.unmute]
 en = "Unmute..."
 zh = "解除禁言..."
+zh-tw = "解除禁言..."
+ja = "ミュート解除..."
 
 [std.menu.moderation.ignore]
 en = "Ignore..."
 zh = "忽略..."
+zh-tw = "忽略..."
+ja = "無視..."
 
 [std.menu.moderation.kick]
 en = "Kick..."
 zh = "踢出..."
+zh-tw = "踢出..."
+ja = "追放..."
 
 [std.menu.moderation.ban]
 en = "Ban..."
 zh = "封禁..."
+zh-tw = "封禁..."
+ja = "BAN..."
 
 [std.menu.moderation.unban]
 en = "Unban..."
 zh = "解除封禁..."
+zh-tw = "解除封禁..."
+ja = "BAN 解除..."
 
 [std.menu.moderation.unignore]
 en = "Unignore..."
 zh = "取消忽略..."
+zh-tw = "取消忽略..."
+ja = "無視解除..."
 
 [std.menu.moderation.op]
 en = "Op..."
 zh = "授权..."
+zh-tw = "授權..."
+ja = "モデレーター付与..."
 
 [std.menu.moderation.deop]
 en = "Deop..."
 zh = "撤权..."
+zh-tw = "撤權..."
+ja = "モデレーター解除..."
 
 [std.menu.moderation.trop]
 en = "Trop..."
 zh = "转让..."
+zh-tw = "轉讓..."
+ja = "所有権譲渡..."
 
 [std.menu.moderation.user_info]
 en = "User Info..."
 zh = "用户信息..."
+zh-tw = "使用者資訊..."
+ja = "ユーザー情報..."
 
 # ---- menu entries: Files ---------------------------------------------------
 
 [std.menu.files.tree]
 en = "Tree"
 zh = "目录树"
+zh-tw = "目錄樹"
+ja = "ディレクトリツリー"
 
 [std.menu.files.pwd]
 en = "Pwd (remote)"
 zh = "远端路径"
+zh-tw = "遠端路徑"
+ja = "リモートパス"
 
 [std.menu.files.lpwd]
 en = "Local Pwd"
 zh = "本地路径"
+zh-tw = "本機路徑"
+ja = "ローカルパス"
 
 [std.menu.files.lls]
 en = "Local List"
 zh = "本地列表"
+zh-tw = "本機列表"
+ja = "ローカル一覧"
 
 [std.menu.files.lcd]
 en = "Local Cd..."
 zh = "本地切换目录..."
+zh-tw = "本機切換目錄..."
+ja = "ローカルディレクトリ切替..."
 
 [std.menu.files.list]
 en = "List..."
 zh = "列出..."
+zh-tw = "列出..."
+ja = "一覧..."
 
 [std.menu.files.upload]
 en = "Upload..."
 zh = "上传..."
+zh-tw = "上傳..."
+ja = "アップロード..."
 
 [std.menu.files.download]
 en = "Download..."
 zh = "下载..."
+zh-tw = "下載..."
+ja = "ダウンロード..."
 
 [std.menu.files.remove]
 en = "Remove..."
 zh = "删除..."
+zh-tw = "刪除..."
+ja = "削除..."
 
 [std.menu.files.move]
 en = "Move..."
 zh = "移动..."
+zh-tw = "移動..."
+ja = "移動..."
 
 [std.menu.files.copy]
 en = "Copy..."
 zh = "复制..."
+zh-tw = "複製..."
+ja = "コピー..."
 
 [std.menu.files.mkdir]
 en = "Mkdir..."
 zh = "新建目录..."
+zh-tw = "新建目錄..."
+ja = "ディレクトリ作成..."
 
 [std.menu.files.cd]
 en = "Cd..."
 zh = "切换目录..."
+zh-tw = "切換目錄..."
+ja = "ディレクトリ切替..."
 
 [std.menu.files.checksum]
 en = "Checksum..."
 zh = "校验和..."
+zh-tw = "校驗和..."
+ja = "チェックサム..."
 
 [std.menu.files.file_info]
 en = "File Info..."
 zh = "文件信息..."
+zh-tw = "檔案資訊..."
+ja = "ファイル情報..."
 
 # ---- menu entries: Plugins -------------------------------------------------
 
 [std.menu.plugins.show]
 en = "Show"
 zh = "查看"
+zh-tw = "檢視"
+ja = "表示"
 
 [std.menu.plugins.load]
 en = "Load..."
 zh = "加载..."
+zh-tw = "載入..."
+ja = "読み込み..."
 
 [std.menu.plugins.unload]
 en = "Unload..."
 zh = "卸载..."
+zh-tw = "卸載..."
+ja = "アンロード..."
 
 [std.menu.plugins.load_namespace]
 en = "Load Namespace..."
 zh = "加载命名空间..."
+zh-tw = "載入命名空間..."
+ja = "名前空間読み込み..."
 
 [std.menu.plugins.unload_namespace]
 en = "Unload Namespace..."
 zh = "卸载命名空间..."
+zh-tw = "卸載命名空間..."
+ja = "名前空間アンロード..."
 
 [std.menu.plugins.shell]
 en = "Shell..."
 zh = "Shell..."
+zh-tw = "Shell..."
+ja = "Shell..."
 
 # ---- menu entries: Settings -----------------------------------------------
 
 [std.menu.settings.options]
 en = "Options"
 zh = "选项"
+zh-tw = "選項"
+ja = "オプション"
 
 [std.menu.settings.locals]
 en = "Locals"
 zh = "本地变量"
+zh-tw = "本機變數"
+ja = "ローカル変数"
 
 [std.menu.settings.set]
 en = "Set..."
 zh = "设置..."
+zh-tw = "設定..."
+ja = "設定..."
 
 [std.menu.settings.get]
 en = "Get..."
 zh = "查看..."
+zh-tw = "檢視..."
+ja = "表示..."
 
 [std.menu.settings.setg]
 en = "Set Global..."
 zh = "设置全局..."
+zh-tw = "設定全域..."
+ja = "全体設定..."
 
 [std.menu.settings.getg]
 en = "Get Global..."
 zh = "查看全局..."
+zh-tw = "檢視全域..."
+ja = "全体表示..."
 
 [std.menu.settings.unset]
 en = "Unset..."
 zh = "清除..."
+zh-tw = "清除..."
+ja = "解除..."
 
 [std.menu.settings.unsetg]
 en = "Unset Global..."
 zh = "清除全局..."
+zh-tw = "清除全域..."
+ja = "全体解除..."
 
 # ---- form titles -----------------------------------------------------------
 
 [std.form.join_freq.title]
 en = "Join Frequency"
 zh = "加入频点"
+zh-tw = "加入頻點"
+ja = "チャンネル参加"
 
 [std.form.workspace_switch.title]
 en = "Switch Workspace"
 zh = "切换工作区"
+zh-tw = "切換工作區"
+ja = "ワークスペース切替"
 
 [std.form.workspace_new.title]
 en = "New Workspace"
 zh = "新建工作区"
+zh-tw = "新建工作區"
+ja = "新規ワークスペース"
 
 [std.form.create_freq.title]
 en = "Create Frequency"
 zh = "创建频点"
+zh-tw = "創建頻點"
+ja = "チャンネル作成"
 
 [std.form.msg.title]
 en = "Send Message"
 zh = "发送消息"
+zh-tw = "發送訊息"
+ja = "メッセージ送信"
 
 [std.form.reply.title]
 en = "Reply"
 zh = "回复"
+zh-tw = "回覆"
+ja = "返信"
 
 [std.form.call.title]
 en = "Call User"
 zh = "呼叫用户"
+zh-tw = "呼叫使用者"
+ja = "ユーザー通話"
 
 [std.form.mute.title]
 en = "Mute User"
 zh = "禁言用户"
+zh-tw = "禁言使用者"
+ja = "ユーザーミュート"
 
 [std.form.unmute.title]
 en = "Unmute User"
 zh = "解除禁言"
+zh-tw = "解除禁言"
+ja = "ミュート解除"
 
 [std.form.ignore.title]
 en = "Ignore User"
 zh = "忽略用户"
+zh-tw = "忽略使用者"
+ja = "ユーザー無視"
 
 [std.form.kick.title]
 en = "Kick User"
 zh = "踢出用户"
+zh-tw = "踢出使用者"
+ja = "ユーザー追放"
 
 [std.form.ban.title]
 en = "Ban User"
 zh = "封禁用户"
+zh-tw = "封禁使用者"
+ja = "ユーザー BAN"
 
 [std.form.ls.title]
 en = "List Remote Files"
 zh = "列出远端文件"
+zh-tw = "列出遠端檔案"
+ja = "リモートファイル一覧"
 
 [std.form.upload.title]
 en = "Upload"
 zh = "上传"
+zh-tw = "上傳"
+ja = "アップロード"
 
 [std.form.download.title]
 en = "Download"
 zh = "下载"
+zh-tw = "下載"
+ja = "ダウンロード"
 
 [std.form.rm.title]
 en = "Remove Remote File"
 zh = "删除远端文件"
+zh-tw = "刪除遠端檔案"
+ja = "リモートファイル削除"
 
 [std.form.mv.title]
 en = "Move Remote File"
 zh = "移动远端文件"
+zh-tw = "移動遠端檔案"
+ja = "リモートファイル移動"
 
 [std.form.cp.title]
 en = "Copy Remote File"
 zh = "复制远端文件"
+zh-tw = "複製遠端檔案"
+ja = "リモートファイルコピー"
 
 [std.form.load.title]
 en = "Load Plugin"
 zh = "加载插件"
+zh-tw = "載入插件"
+ja = "プラグイン読み込み"
 
 [std.form.unload.title]
 en = "Unload Plugin"
 zh = "卸载插件"
+zh-tw = "卸載插件"
+ja = "プラグインアンロード"
 
 [std.form.shell.title]
 en = "Local Shell"
 zh = "本地 Shell"
+zh-tw = "本機 Shell"
+ja = "ローカル Shell"
 
 [std.form.unban.title]
 en = "Unban User"
 zh = "解除封禁"
+zh-tw = "解除封禁"
+ja = "BAN 解除"
 
 [std.form.unignore.title]
 en = "Unignore User"
 zh = "取消忽略"
+zh-tw = "取消忽略"
+ja = "無視解除"
 
 [std.form.op.title]
 en = "Grant Moderator"
 zh = "授予管理权限"
+zh-tw = "授予管理權限"
+ja = "モデレーター付与"
 
 [std.form.deop.title]
 en = "Revoke Moderator"
 zh = "撤销管理权限"
+zh-tw = "撤銷管理權限"
+ja = "モデレーター解除"
 
 [std.form.trop.title]
 en = "Transfer Creator"
 zh = "转让创建者"
+zh-tw = "轉讓建立者"
+ja = "作成者譲渡"
 
 [std.form.user_info.title]
 en = "User Info"
 zh = "用户信息"
+zh-tw = "使用者資訊"
+ja = "ユーザー情報"
 
 [std.form.mkdir.title]
 en = "Make Remote Directory"
 zh = "创建远端目录"
+zh-tw = "創建遠端目錄"
+ja = "リモートディレクトリ作成"
 
 [std.form.cd.title]
 en = "Change Remote Directory"
 zh = "切换远端目录"
+zh-tw = "切換遠端目錄"
+ja = "リモートディレクトリ切替"
 
 [std.form.checksum.title]
 en = "File Checksum"
 zh = "文件校验和"
+zh-tw = "檔案校驗和"
+ja = "ファイルチェックサム"
 
 [std.form.file_info.title]
 en = "File Info"
 zh = "文件信息"
+zh-tw = "檔案資訊"
+ja = "ファイル情報"
 
 [std.form.schedule_msg.title]
 en = "Schedule Message"
 zh = "定时消息"
+zh-tw = "定時訊息"
+ja = "メッセージ予約"
 
 [std.form.cancel.title]
 en = "Cancel Task"
 zh = "取消任务"
+zh-tw = "取消任務"
+ja = "タスク取消"
 
 [std.form.load_namespace.title]
 en = "Load Namespace"
 zh = "加载命名空间"
+zh-tw = "載入命名空間"
+ja = "名前空間読み込み"
 
 [std.form.unload_namespace.title]
 en = "Unload Namespace"
 zh = "卸载命名空间"
+zh-tw = "卸載命名空間"
+ja = "名前空間アンロード"
 
 [std.form.set.title]
 en = "Set Session Option"
 zh = "设置会话选项"
+zh-tw = "設定工作階段選項"
+ja = "セッションオプション設定"
 
 [std.form.get.title]
 en = "Get Session Option"
 zh = "查看会话选项"
+zh-tw = "檢視工作階段選項"
+ja = "セッションオプション表示"
 
 [std.form.setg.title]
 en = "Set Global Option"
 zh = "设置全局选项"
+zh-tw = "設定全域選項"
+ja = "全体オプション設定"
 
 [std.form.getg.title]
 en = "Get Global Option"
 zh = "查看全局选项"
+zh-tw = "檢視全域選項"
+ja = "全体オプション表示"
 
 [std.form.unset.title]
 en = "Unset Session Option"
 zh = "清除会话选项"
+zh-tw = "清除工作階段選項"
+ja = "セッションオプション解除"
 
 [std.form.unsetg.title]
 en = "Unset Global Option"
 zh = "清除全局选项"
+zh-tw = "清除全域選項"
+ja = "全体オプション解除"
 
 [std.form.freq_info.title]
 en = "Frequency Info"
 zh = "频点信息"
+zh-tw = "頻點資訊"
+ja = "チャンネル情報"
 
 # ---- form fields -----------------------------------------------------------
 
 [std.field.join_freq.freq_id]
 en = "Frequency ID:"
 zh = "频点 ID："
+zh-tw = "頻點 ID："
+ja = "チャンネル ID："
 
 [std.field.join_freq.password]
 en = "Password (optional):"
 zh = "密码（可选）："
+zh-tw = "密碼（可選）："
+ja = "パスワード（任意）："
 
 [std.field.workspace_switch.name]
 en = "Workspace name:"
 zh = "工作区名称："
+zh-tw = "工作區名稱："
+ja = "ワークスペース名："
 
 [std.field.workspace_new.name]
 en = "Workspace name (optional):"
 zh = "工作区名称（可选）："
+zh-tw = "工作區名稱（可選）："
+ja = "ワークスペース名（任意）："
 
 [std.field.create_freq.freq_id]
 en = "Frequency ID:"
 zh = "频点 ID："
+zh-tw = "頻點 ID："
+ja = "チャンネル ID："
 
 [std.field.create_freq.password]
 en = "Password (optional):"
 zh = "密码（可选）："
+zh-tw = "密碼（可選）："
+ja = "パスワード（任意）："
 
 [std.field.msg.users]
 en = "Users (optional):"
 zh = "成员（可选）："
+zh-tw = "成員（可選）："
+ja = "メンバー（任意）："
 
 [std.field.msg.message]
 en = "Message:"
 zh = "消息："
+zh-tw = "訊息："
+ja = "メッセージ："
 
 [std.field.reply.message]
 en = "Message:"
 zh = "消息："
+zh-tw = "訊息："
+ja = "メッセージ："
 
 [std.field.call.user]
 en = "User:"
 zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
 
 [std.field.mute.user]
 en = "User:"
 zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
 
 [std.field.unmute.user]
 en = "User:"
 zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
 
 [std.field.ignore.user]
 en = "User:"
 zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
 
 [std.field.kick.user]
 en = "User:"
 zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
 
 [std.field.ban.user]
 en = "User:"
 zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
 
 [std.field.ls.dir]
 en = "Directory (optional):"
 zh = "目录（可选）："
+zh-tw = "目錄（可選）："
+ja = "ディレクトリ（任意）："
 
 [std.field.upload.local_path]
 en = "Local path:"
 zh = "本地路径："
+zh-tw = "本機路徑："
+ja = "ローカルパス："
 
 [std.field.upload.remote_path]
 en = "Remote path (optional):"
 zh = "远端路径（可选）："
+zh-tw = "遠端路徑（可選）："
+ja = "リモートパス（任意）："
 
 [std.field.download.remote_path]
 en = "Remote path:"
 zh = "远端路径："
+zh-tw = "遠端路徑："
+ja = "リモートパス："
 
 [std.field.download.local_path]
 en = "Local path (optional):"
 zh = "本地路径（可选）："
+zh-tw = "本機路徑（可選）："
+ja = "ローカルパス（任意）："
 
 [std.field.rm.remote_path]
 en = "Remote path:"
 zh = "远端路径："
+zh-tw = "遠端路徑："
+ja = "リモートパス："
 
 [std.field.mv.from]
 en = "From:"
 zh = "来源："
+zh-tw = "來源："
+ja = "元："
 
 [std.field.mv.to]
 en = "To:"
 zh = "目标："
+zh-tw = "目標："
+ja = "宛先："
 
 [std.field.cp.from]
 en = "From:"
 zh = "来源："
+zh-tw = "來源："
+ja = "元："
 
 [std.field.cp.to]
 en = "To:"
 zh = "目标："
+zh-tw = "目標："
+ja = "宛先："
 
 [std.field.load.plugin]
 en = "Plugin:"
 zh = "插件："
+zh-tw = "插件："
+ja = "プラグイン："
 
 [std.field.unload.plugin]
 en = "Plugin name:"
 zh = "插件名："
+zh-tw = "插件名："
+ja = "プラグイン名："
 
 [std.field.shell.command]
 en = "Command:"
 zh = "命令："
+zh-tw = "命令："
+ja = "コマンド："
 
 [std.field.unban.user]
 en = "User:"
 zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
 
 [std.field.unignore.user]
 en = "User:"
 zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
 
 [std.field.op.user]
 en = "User:"
 zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
 
 [std.field.deop.user]
 en = "User:"
 zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
 
 [std.field.trop.user]
 en = "User:"
 zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
 
 [std.field.user_info.user]
 en = "User:"
 zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
 
 [std.field.mkdir.dir]
 en = "Directory:"
 zh = "目录："
+zh-tw = "目錄："
+ja = "ディレクトリ："
 
 [std.field.cd.dir]
 en = "Directory:"
 zh = "目录："
+zh-tw = "目錄："
+ja = "ディレクトリ："
 
 [std.field.checksum.file]
 en = "File:"
 zh = "文件："
+zh-tw = "檔案："
+ja = "ファイル："
 
 [std.field.file_info.file]
 en = "File:"
 zh = "文件："
+zh-tw = "檔案："
+ja = "ファイル："
 
 [std.field.schedule_msg.time]
 en = "Time (+30s / HH:MM):"
 zh = "时间（+30s / HH:MM）："
+zh-tw = "時間（+30s / HH:MM）："
+ja = "時刻（+30s / HH:MM）："
 
 [std.field.schedule_msg.message]
 en = "Message:"
 zh = "消息："
+zh-tw = "訊息："
+ja = "メッセージ："
 
 [std.field.schedule_msg.users]
 en = "Users (optional):"
 zh = "成员（可选）："
+zh-tw = "成員（可選）："
+ja = "メンバー（任意）："
 
 [std.field.cancel.task_id]
 en = "Task ID:"
 zh = "任务 ID："
+zh-tw = "任務 ID："
+ja = "タスク ID："
 
 [std.field.load_namespace.namespace]
 en = "Namespace:"
 zh = "命名空间："
+zh-tw = "命名空間："
+ja = "名前空間："
 
 [std.field.unload_namespace.namespace]
 en = "Namespace:"
 zh = "命名空间："
+zh-tw = "命名空間："
+ja = "名前空間："
 
 [std.field.set.key]
 en = "Key:"
 zh = "键："
+zh-tw = "鍵："
+ja = "キー："
 
 [std.field.set.value]
 en = "Value:"
 zh = "值："
+zh-tw = "值："
+ja = "値："
 
 [std.field.get.key]
 en = "Key:"
 zh = "键："
+zh-tw = "鍵："
+ja = "キー："
 
 [std.field.setg.key]
 en = "Key:"
 zh = "键："
+zh-tw = "鍵："
+ja = "キー："
 
 [std.field.setg.value]
 en = "Value (optional):"
 zh = "值（可选）："
+zh-tw = "值（可選）："
+ja = "値（任意）："
 
 [std.field.getg.key]
 en = "Key:"
 zh = "键："
+zh-tw = "鍵："
+ja = "キー："
 
 [std.field.unset.key]
 en = "Key:"
 zh = "键："
+zh-tw = "鍵："
+ja = "キー："
 
 [std.field.unsetg.key]
 en = "Key:"
 zh = "键："
+zh-tw = "鍵："
+ja = "キー："
 
 [std.field.freq_info.freq]
 en = "Frequency (optional):"
 zh = "频点（可选）："
+zh-tw = "頻點（可選）："
+ja = "チャンネル（任意）："
 
 # ---- sidebar sections ------------------------------------------------------
 
 [std.side.sessions]
 en = "Session"
 zh = "会话"
+zh-tw = "工作階段"
+ja = "セッション"
 
 [std.side.members]
 en = "Members"
 zh = "成员"
+zh-tw = "成員"
+ja = "メンバー"
 
 [std.side.plugins]
 en = "Plugin"
 zh = "插件"
+zh-tw = "插件"
+ja = "プラグイン"
 
 # ---- status bar static words ----------------------------------------------
 
 [std.status.guest]
 en = "guest"
 zh = "访客"
+zh-tw = "訪客"
+ja = "ゲスト"
 
 [std.status.offline]
 en = "offline"
 zh = "离线"
+zh-tw = "離線"
+ja = "オフライン"
 
 [std.status.sound]
 en = "sound"
 zh = "发声"
+zh-tw = "發聲"
+ja = "音声"
 
 [std.status.quiet]
 en = "QUIET"
 zh = "静音"
+zh-tw = "靜音"
+ja = "サイレント"
 
 [std.status.freq]
 en = "freq"
 zh = "频点"
+zh-tw = "頻點"
+ja = "チャンネル"
 
 # ---- connection prompts / errors -------------------------------------------
 
 [std.prompt.conn.already_connected]
 en = "Already connected."
 zh = "已连接。"
+zh-tw = "已連線。"
+ja = "接続済みです。"
 
 [std.prompt.conn.connected]
 en = "Connected to {addr}."
 zh = "已连接到 {addr}。"
+zh-tw = "已連線到 {addr}。"
+ja = "{addr} に接続しました。"
 
 [std.prompt.conn.disconnected]
 en = "Disconnected."
 zh = "已断开连接。"
+zh-tw = "已中斷連線。"
+ja = "切断しました。"
 
 [std.prompt.conn.not_connected]
 en = "Not connected."
 zh = "未连接。"
+zh-tw = "未連線。"
+ja = "接続していません。"
 
 [std.err.conn.server_not_set]
 en = "SERVER not set; use `setg SERVER <address>` first"
 zh = "未设置 SERVER；请先 `setg SERVER <address>`。"
+zh-tw = "未設定 SERVER；請先 `setg SERVER <address>`。"
+ja = "SERVER が設定されていません。先に `setg SERVER <address>` してください。"
 
 [std.err.conn.username_empty]
 en = "USERNAME is empty; use `setg USERNAME <name>` first"
 zh = "USERNAME 为空；请先 `setg USERNAME <name>`。"
+zh-tw = "USERNAME 為空；請先 `setg USERNAME <name>`。"
+ja = "USERNAME が空です。先に `setg USERNAME <name>` してください。"
 
 [std.err.conn.username_not_set]
 en = "USERNAME not set; use `setg USERNAME <name>` first"
 zh = "未设置 USERNAME；请先 `setg USERNAME <name>`。"
+zh-tw = "未設定 USERNAME；請先 `setg USERNAME <name>`。"
+ja = "USERNAME が設定されていません。先に `setg USERNAME <name>` してください。"
 
 [std.err.conn.not_connected]
 en = "Not connected. Use `connect` first."
 zh = "未连接；请先 `connect`。"
+zh-tw = "未連線；請先 `connect`。"
+ja = "接続していません。先に `connect` してください。"
 
 # ---- session prompts / errors ----------------------------------------------
 
 [std.prompt.session.backgrounded]
 en = "[!] session `{freq}` backgrounded (left freq)"
 zh = "[!] 会话 `{freq}` 已挂起后台（已离开频点）"
+zh-tw = "[!] 會話 `{freq}` 已掛起背景（已離開頻點）"
+ja = "[!] セッション `{freq}` をバックグラウンドにしました（チャンネル退出済み）"
 
 [std.prompt.session.no_active]
 en = "[!] no active session to background"
 zh = "[!] 没有可挂起的活动会话"
+zh-tw = "[!] 沒有可掛起的活動會話"
+ja = "[!] バックグラウンドにできるアクティブなセッションがありません"
 
 [std.prompt.session.no_background]
 en = "[!] no background session; use `join_freq <freq>` first"
 zh = "[!] 没有后台会话；请先 `join_freq <freq>`。"
+zh-tw = "[!] 沒有背景會話；請先 `join_freq <freq>`。"
+ja = "[!] バックグラウンドセッションがありません。先に `join_freq <freq>` してください。"
 
 [std.err.session.already_current]
 en = "[!] session `{s}` is already the current session"
 zh = "[!] 会话 `{s}` 已是当前会话"
+zh-tw = "[!] 會話 `{s}` 已是目前會話"
+ja = "[!] セッション `{s}` は既に現在のセッションです"
 
 [std.err.session.not_found]
 en = "[!] no such session `{s}`; run `sessions -l` to list"
 zh = "[!] 无此会话 `{s}`；运行 `sessions -l` 查看列表"
+zh-tw = "[!] 無此會話 `{s}`；執行 `sessions -l` 檢視列表"
+ja = "[!] セッション `{s}` がありません。`sessions -l` で一覧を確認してください"
 
 [std.prompt.session.switched]
 en = "[*] switched to session `{s}`"
 zh = "[*] 已切换到会话 `{s}`"
+zh-tw = "[*] 已切換到會話 `{s}`"
+ja = "[*] セッション `{s}` に切り替えました"
 
 [std.err.session.cannot_kill_current]
 en = "[!] cannot kill the current session `{s}`; use `leave_freq` or `background`"
 zh = "[!] 无法丢弃当前会话 `{s}`；请用 `leave_freq` 或 `background`"
+zh-tw = "[!] 無法丟棄目前會話 `{s}`；請用 `leave_freq` 或 `background`"
+ja = "[!] 現在のセッション `{s}` は終了できません。`leave_freq` または `background` を使用してください"
 
 [std.prompt.session.dropped]
 en = "[*] session `{s}` dropped"
 zh = "[*] 会话 `{s}` 已丢弃"
+zh-tw = "[*] 會話 `{s}` 已丟棄"
+ja = "[*] セッション `{s}` を破棄しました"
 
 [std.err.session.bg_not_found]
 en = "[!] no such background session `{s}`"
 zh = "[!] 无此后台会话 `{s}`"
+zh-tw = "[!] 無此背景會話 `{s}`"
+ja = "[!] バックグラウンドセッション `{s}` がありません"
 
 [std.prompt.session.list_current]
 en = "  [0] session `{f}` (current)"
 zh = "  [0] 会话 `{f}`（当前）"
+zh-tw = "  [0] 會話 `{f}`（目前）"
+ja = "  [0] セッション `{f}`（現在）"
 
 [std.prompt.session.main_console]
 en = "  [0] main console (no freq session)"
 zh = "  [0] 主控制台（无频点会话）"
+zh-tw = "  [0] 主控台（無頻點會話）"
+ja = "  [0] メインコンソール（チャンネルセッションなし）"
 
 [std.prompt.session.list_bg]
 en = "  [{i}] session `{f}` (background)"
 zh = "  [{i}] 会话 `{f}`（后台）"
+zh-tw = "  [{i}] 會話 `{f}`（背景）"
+ja = "  [{i}] セッション `{f}`（バックグラウンド）"
 
 # ---- task prompts / errors -------------------------------------------------
 
 [std.prompt.task.cancelled]
 en = "[*] Task #{id} cancelled."
 zh = "[*] 任务 #{id} 已取消。"
+zh-tw = "[*] 任務 #{id} 已取消。"
+ja = "[*] タスク #{id} をキャンセルしました。"
 
 [std.err.task.not_found]
 en = "[!] Task #{id} not found."
 zh = "[!] 未找到任务 #{id}。"
+zh-tw = "[!] 未找到任務 #{id}。"
+ja = "[!] タスク #{id} が見つかりません。"
 
 [std.err.task.invalid_id]
 en = "invalid task id `{task_id}`"
 zh = "无效的任务 ID `{task_id}`"
+zh-tw = "無效的任務 ID `{task_id}`"
+ja = "無効なタスク ID `{task_id}`"
 
 [std.prompt.task.scheduled_cmd]
 en = "[*] Task #{id} scheduled at {at} ({time}): {cmdline}"
 zh = "[*] 任务 #{id} 定于 {at}（{time}）执行：{cmdline}"
+zh-tw = "[*] 任務 #{id} 定於 {at}（{time}）執行：{cmdline}"
+ja = "[*] タスク #{id} は {at}（{time}）に実行予定：{cmdline}"
 
 [std.prompt.task.scheduled_msg]
 en = "[*] Message task #{id} scheduled at {at} ({time}) to {who}: {message}"
 zh = "[*] 消息任务 #{id} 定于 {at}（{time}）发送给 {who}：{message}"
+zh-tw = "[*] 訊息任務 #{id} 定於 {at}（{time}）發送給 {who}：{message}"
+ja = "[*] メッセージタスク #{id} は {at}（{time}）に {who} へ送信予定：{message}"
 
 [std.err.task.empty_command]
 en = "empty command; use `schedule <time> <command...>`"
 zh = "命令为空；请用 `schedule <time> <command...>`。"
+zh-tw = "命令為空；請用 `schedule <time> <command...>`。"
+ja = "コマンドが空です。`schedule <time> <command...>` を使用してください。"
 
 [std.err.task.empty_message]
 en = "empty message; use `schedule_msg <time> -m <message>`"
 zh = "消息为空；请用 `schedule_msg <time> -m <message>`。"
+zh-tw = "訊息為空；請用 `schedule_msg <time> -m <message>`。"
+ja = "メッセージが空です。`schedule_msg <time> -m <message>` を使用してください。"
 
 [std.prompt.task.none]
 en = "no scheduled tasks."
 zh = "没有定时任务。"
+zh-tw = "沒有定時任務。"
+ja = "予約タスクはありません。"
 
 # ---- alias / macro prompts / errors ----------------------------------------
 
 [std.prompt.alias.created]
 en = "Alias {alias} => {cmd} created."
 zh = "别名 {alias} => {cmd} 已创建。"
+zh-tw = "別名 {alias} => {cmd} 已創建。"
+ja = "エイリアス {alias} => {cmd} を作成しました。"
 
 [std.prompt.alias.deleted]
 en = "Alias {alias} deleted."
 zh = "别名 {alias} 已删除。"
+zh-tw = "別名 {alias} 已刪除。"
+ja = "エイリアス {alias} を削除しました。"
 
 [std.err.alias.not_found]
 en = "Alias {alias} doesn't exist."
 zh = "别名 {alias} 不存在。"
+zh-tw = "別名 {alias} 不存在。"
+ja = "エイリアス {alias} は存在しません。"
 
 [std.prompt.macro.created]
 en = "Macro {name} created."
 zh = "宏 {name} 已创建。"
+zh-tw = "巨集 {name} 已創建。"
+ja = "マクロ {name} を作成しました。"
 
 [std.prompt.macro.deleted]
 en = "Macro {name} deleted."
 zh = "宏 {name} 已删除。"
+zh-tw = "巨集 {name} 已刪除。"
+ja = "マクロ {name} を削除しました。"
 
 [std.err.macro.not_found]
 en = "Macro {name} doesn't exist."
 zh = "宏 {name} 不存在。"
+zh-tw = "巨集 {name} 不存在。"
+ja = "マクロ {name} は存在しません。"
 
 [std.err.macro.no_body]
 en = "Macro body not specified. Cannot create macro."
 zh = "未指定宏正文，无法创建宏。"
+zh-tw = "未指定巨集正文，無法創建巨集。"
+ja = "マクロ本文が指定されていません。マクロを作成できません。"
 
 # ---- file transfer prompts / errors ----------------------------------------
 
 [std.prompt.fs.now_at]
 en = "now at {dir}"
 zh = "当前位于 {dir}"
+zh-tw = "目前位於 {dir}"
+ja = "現在の場所は {dir}"
 
 [std.prompt.fs.files_downloaded]
 en = "{count} files downloaded to {base}/"
 zh = "{count} 个文件已下载到 {base}/"
+zh-tw = "{count} 個檔案已下載到 {base}/"
+ja = "{count} 件のファイルを {base}/ にダウンロードしました"
 
 [std.prompt.fs.bytes_downloaded]
 en = "{count} bytes downloaded to {dest}"
 zh = "{count} 字节已下载到 {dest}"
+zh-tw = "{count} 位元組已下載到 {dest}"
+ja = "{count} バイトを {dest} にダウンロードしました"
 
 [std.err.fs.file_not_found]
 en = "`{file}` not found"
 zh = "未找到 `{file}`"
+zh-tw = "未找到 `{file}`"
+ja = "`{file}` が見つかりません"
 
 [std.prompt.fs.uploaded_one]
 en = "[*] uploaded `{local_path}` to `{remote}`"
 zh = "[*] 已上传 `{local_path}` 到 `{remote}`"
+zh-tw = "[*] 已上傳 `{local_path}` 到 `{remote}`"
+ja = "[*] `{local_path}` を `{remote}` にアップロードしました"
 
 [std.prompt.fs.uploaded_dir]
 en = "[*] uploaded {count} files from `{local_path}` to `{base}/`"
 zh = "[*] 已从 `{local_path}` 上传 {count} 个文件到 `{base}/`"
+zh-tw = "[*] 已從 `{local_path}` 上傳 {count} 個檔案到 `{base}/`"
+ja = "[*] `{local_path}` から {count} 件のファイルを `{base}/` にアップロードしました"
 
 # ---- setting prompts / errors ----------------------------------------------
 
 [std.err.setting.key_not_found]
 en = "Key {key} doesn't exist."
 zh = "键 {key} 不存在。"
+zh-tw = "鍵 {key} 不存在。"
+ja = "キー {key} は存在しません。"
 
 [std.err.setting.unregistered]
 en = "This option has not been registered, use `unset(g) {key}` to unset it."
 zh = "该选项尚未注册，可用 `unset(g) {key}` 清除。"
+zh-tw = "該選項尚未註冊，可用 `unset(g) {key}` 清除。"
+ja = "このオプションは登録されていません。`unset(g) {key}` で解除できます。"
 
 [std.err.setting.missing_value]
 en = "Missing required argument: value. Use --password flag if you want to input securely."
 zh = "缺少必需参数 value；如需安全输入，请使用 --password 标志。"
+zh-tw = "缺少必需參數 value；如需安全輸入，請使用 --password 標誌。"
+ja = "必須引数 value がありません。安全に入力するには --password フラグを使用してください。"
 
 [std.prompt.setting.cleared_session]
 en = "All session variables have been cleared."
 zh = "已清除全部会话变量。"
+zh-tw = "已清除全部工作階段變數。"
+ja = "すべてのセッション変数をクリアしました。"
 
 [std.prompt.setting.cleared_global]
 en = "All global variables have been cleared."
 zh = "已清除全部全局变量。"
+zh-tw = "已清除全部全域變數。"
+ja = "すべての全体変数をクリアしました。"
 
 [std.prompt.setting.removed_session]
 en = "Session variable '{key}' has been removed."
 zh = "会话变量 '{key}' 已移除。"
+zh-tw = "工作階段變數 '{key}' 已移除。"
+ja = "セッション変数 '{key}' を削除しました。"
 
 [std.prompt.setting.removed_global]
 en = "Global variable '{key}' has been removed."
 zh = "全局变量 '{key}' 已移除。"
+zh-tw = "全域變數 '{key}' 已移除。"
+ja = "全体変数 '{key}' を削除しました。"
 
 [std.prompt.setting.no_globals]
 en = "No options specified"
 zh = "未设置任何选项"
+zh-tw = "未設定任何選項"
+ja = "設定されているオプションはありません"
 
 [std.prompt.setting.no_locals]
 en = "No session options specified"
 zh = "未设置任何会话选项"
+zh-tw = "未設定任何工作階段選項"
+ja = "設定されているセッションオプションはありません"
 
 [std.prompt.setting.registered_options]
 en = "Registered options (set/setg):"
 zh = "已注册选项（set/setg）："
+zh-tw = "已註冊選項（set/setg）："
+ja = "登録済みオプション（set/setg）："
 
 [std.prompt.setting.currently_set]
 en = "Currently set (setg):"
 zh = "当前已设置（setg）："
+zh-tw = "目前已設定（setg）："
+ja = "現在設定中（setg）："
 
 [std.prompt.setting.section_local]
 en = "--- local (session) variables ---"
 zh = "--- 本地（会话）变量 ---"
+zh-tw = "--- 本機（工作階段）變數 ---"
+ja = "--- ローカル（セッション）変数 ---"
 
 [std.prompt.setting.section_global]
 en = "--- global variables ---"
 zh = "--- 全局变量 ---"
+zh-tw = "--- 全域變數 ---"
+ja = "--- 全体変数 ---"
 
 [std.prompt.setting.none]
 en = "  (none)"
 zh = "  （无）"
+zh-tw = "  （無）"
+ja = "  （なし）"
 
 [std.prompt.setting.proxy_off]
 en = "[*] System proxy turned off (state recorded)."
 zh = "[*] 系统代理已关闭（状态已记录）。"
+zh-tw = "[*] 系統代理已關閉（狀態已記錄）。"
+ja = "[*] システムプロキシをオフにしました（状態を記録しました）。"
 
 [std.prompt.setting.proxy_on]
 en = "[*] System proxy turned on (state recorded; apply http_proxy/https_proxy in your shell)."
 zh = "[*] 系统代理已开启（状态已记录；请在 shell 中应用 http_proxy/https_proxy）。"
+zh-tw = "[*] 系統代理已開啟（狀態已記錄；請在 shell 中應用 http_proxy/https_proxy）。"
+ja = "[*] システムプロキシをオンにしました（状態を記録しました。shell で http_proxy/https_proxy を適用してください）。"
 
 # ---- plugin prompts / errors ------------------------------------------------
 
 [std.prompt.plugin.already_loaded]
 en = "[*] Namespace `{namespace}` is already loaded."
 zh = "[*] 命名空间 `{namespace}` 已加载。"
+zh-tw = "[*] 命名空間 `{namespace}` 已載入。"
+ja = "[*] 名前空間 `{namespace}` は既に読み込まれています。"
 
 [std.prompt.plugin.ns_loaded]
 en = "[*] Namespace `{namespace}` loaded: {msg}"
 zh = "[*] 命名空间 `{namespace}` 已加载：{msg}"
+zh-tw = "[*] 命名空間 `{namespace}` 已載入：{msg}"
+ja = "[*] 名前空間 `{namespace}` を読み込みました：{msg}"
 
 [std.err.plugin.ns_not_found]
 en = "[!] Namespace `{namespace}` not found among loaded plugins or installed libraries: {msg} (exit {code})"
 zh = "[!] 已加载插件或已安装库中未找到命名空间 `{namespace}`：{msg}（退出码 {code}）"
+zh-tw = "[!] 已載入插件或已安裝庫中未找到命名空間 `{namespace}`：{msg}（退出碼 {code}）"
+ja = "[!] 読み込み済みプラグインまたはインストール済みライブラリに名前空間 `{namespace}` がありません：{msg}（終了コード {code}）"
 
 [std.prompt.plugin.loaded]
 en = "[*] Plugin `{plugin}` loaded (namespace unmounted; use `namespace load` to mount): {msg}"
 zh = "[*] 插件 `{plugin}` 已加载（命名空间未挂载；用 `namespace load` 挂载）：{msg}"
+zh-tw = "[*] 插件 `{plugin}` 已載入（命名空間未掛載；用 `namespace load` 掛載）：{msg}"
+ja = "[*] プラグイン `{plugin}` を読み込みました（名前空間はマウントされていません。`namespace load` でマウントしてください）：{msg}"
 
 [std.err.plugin.load_failed]
 en = "[!] Failed to load `{plugin}`: {msg} (exit {code})"
 zh = "[!] 加载 `{plugin}` 失败：{msg}（退出码 {code}）"
+zh-tw = "[!] 載入 `{plugin}` 失敗：{msg}（退出碼 {code}）"
+ja = "[!] `{plugin}` の読み込みに失敗しました：{msg}（終了コード {code}）"
 
 [std.prompt.plugin.unloaded]
 en = "[*] Plugin `{plugin_name}` unloaded."
 zh = "[*] 插件 `{plugin_name}` 已卸载。"
+zh-tw = "[*] 插件 `{plugin_name}` 已卸載。"
+ja = "[*] プラグイン `{plugin_name}` をアンロードしました。"
 
 [std.prompt.plugin.ns_unloaded]
 en = "[*] Namespace `{namespace_name}` detached ({count} plugin kept loaded)."
 zh = "[*] 命名空间 `{namespace_name}` 已摘除（{count} 个插件保留加载）。"
+zh-tw = "[*] 命名空間 `{namespace_name}` 已摘除（{count} 個插件保留載入）。"
+ja = "[*] 名前空間 `{namespace_name}` を分離しました（{count} 個のプラグインは読み込み保持）。"
 
 [std.prompt.cmd.deprecated]
 en = "[!] `{legacy}` is deprecated; use `{replacement}` instead."
 zh = "[!] `{legacy}` 已弃用，请改用 `{replacement}`。"
+zh-tw = "[!] `{legacy}` 已棄用，請改用 `{replacement}`。"
+ja = "[!] `{legacy}` は非推奨です。代わりに `{replacement}` を使用してください。"
 
 [std.err.plugin.ns_not_loaded]
 en = "[!] Namespace `{namespace_name}` not found among loaded plugins."
 zh = "[!] 已加载插件中未找到命名空间 `{namespace_name}`。"
+zh-tw = "[!] 已載入插件中未找到命名空間 `{namespace_name}`。"
+ja = "[!] 読み込み済みプラグインに名前空間 `{namespace_name}` がありません。"
 
 [std.err.plugin.registry_disabled]
 en = "[!] registry is not enabled in this build; plugin management without registry works via `install -l <path>` / `load plugin <name>`."
 zh = "[!] 本构建未启用仓库；不依赖仓库的插件管理可通过 `install -l <path>` / `load plugin <name>` 完成。"
+zh-tw = "[!] 本構建未啟用倉庫；不依賴倉庫的插件管理可通過 `install -l <path>` / `load plugin <name>` 完成。"
+ja = "[!] このビルドではレジストリが無効です。レジストリ非依存のプラグイン管理は `install -l <path>` / `load plugin <name>` で行えます。"
 
 [std.err.plugin.local_install_only]
 en = "[!] registry install is not enabled; use `install -l <local-path>`."
 zh = "[!] 未启用仓库安装；请用 `install -l <local-path>`。"
+zh-tw = "[!] 未啟用倉庫安裝；請用 `install -l <local-path>`。"
+ja = "[!] レジストリインストールは無効です。`install -l <local-path>` を使用してください。"
 
 [std.err.plugin.local_not_found]
 en = "[!] `{local_path}` not found."
 zh = "[!] 未找到 `{local_path}`。"
+zh-tw = "[!] 未找到 `{local_path}`。"
+ja = "[!] `{local_path}` が見つかりません。"
 
 [std.prompt.plugin.installed]
 en = "[*] Plugin `{file_name}` installed to {dest}."
 zh = "[*] 插件 `{file_name}` 已安装到 {dest}。"
+zh-tw = "[*] 插件 `{file_name}` 已安裝到 {dest}。"
+ja = "[*] プラグイン `{file_name}` を {dest} にインストールしました。"
 
 [std.prompt.plugin.uninstalled_removed]
 en = "[*] Plugin `{plugin}` uninstalled (local files removed)."
 zh = "[*] 插件 `{plugin}` 已卸载（本地文件已删除）。"
+zh-tw = "[*] 插件 `{plugin}` 已卸載（本機檔案已刪除）。"
+ja = "[*] プラグイン `{plugin}` をアンインストールしました（ローカルファイルを削除しました）。"
 
 [std.prompt.plugin.uninstalled_kept]
 en = "[*] Plugin `{plugin}` uninstalled (files kept; use `--delete-local` to remove)."
 zh = "[*] 插件 `{plugin}` 已卸载（文件保留；如需删除请用 `--delete-local`）。"
+zh-tw = "[*] 插件 `{plugin}` 已卸載（檔案保留；如需刪除請用 `--delete-local`）。"
+ja = "[*] プラグイン `{plugin}` をアンインストールしました（ファイルは保持。削除するには `--delete-local` を使用）。"
 
 [std.prompt.plugin.no_namespaces]
 en = "  (no namespaces loaded)"
 zh = "  （未加载命名空间）"
+zh-tw = "  （未載入命名空間）"
+ja = "  （読み込まれている名前空間なし）"
 
 [std.prompt.plugin.no_loaded]
 en = "no plugins loaded."
 zh = "未加载插件。"
+zh-tw = "未載入插件。"
+ja = "プラグインは読み込まれていません。"
 
 [std.prompt.plugin.no_downloaded]
 en = "no plugins downloaded."
 zh = "无已下载插件。"
+zh-tw = "無已下載插件。"
+ja = "ダウンロード済みプラグインはありません。"
 
 [std.prompt.plugin.no_installed]
 en = "no plugins installed locally."
 zh = "本地未安装插件。"
+zh-tw = "本機未安裝插件。"
+ja = "ローカルにインストール済みプラグインはありません。"
 
 # ---- frequency / user prompts / errors -------------------------------------
 
 [std.prompt.freq.no_active]
 en = "no active freqs."
 zh = "无活跃频点。"
+zh-tw = "無活躍頻點。"
+ja = "アクティブなチャンネルはありません。"
 
 [std.err.freq.not_found]
 en = "freq `{frequency}` not found"
 zh = "未找到频点 `{frequency}`。"
+zh-tw = "未找到頻點 `{frequency}`。"
+ja = "チャンネル `{frequency}` が見つかりません。"
 
 [std.err.freq.invalid_max_people]
 en = "invalid max-people `{s}`"
 zh = "无效的最大人数 `{s}`"
+zh-tw = "無效的最大人數 `{s}`"
+ja = "無効な最大人数 `{s}`"
 
 [std.err.user.not_found]
 en = "user `{user}` not found"
 zh = "未找到用户 `{user}`。"
+zh-tw = "未找到使用者 `{user}`。"
+ja = "ユーザー `{user}` が見つかりません。"
 
 [std.prompt.user.ignores_you]
 en = "Note: they ignore you."
 zh = "注意：对方已忽略你。"
+zh-tw = "注意：對方已忽略你。"
+ja = "注意：相手はあなたを無視しています。"
 
 # ---- workspace prompts / errors --------------------------------------------
 
 [std.err.workspace.not_found]
 en = "[!] Workspace `{name}` does not exist."
 zh = "[!] 工作区 `{name}` 不存在。"
+zh-tw = "[!] 工作區 `{name}` 不存在。"
+ja = "[!] ワークスペース `{name}` が存在しません。"
 
 [std.err.workspace.already_exists]
 en = "[!] Workspace `{target}` already exists."
 zh = "[!] 工作区 `{target}` 已存在。"
+zh-tw = "[!] 工作區 `{target}` 已存在。"
+ja = "[!] ワークスペース `{target}` は既に存在します。"
 
 [std.prompt.workspace.cloned]
 en = "[*] Workspace `{src}` cloned to `{target}`."
 zh = "[*] 工作区 `{src}` 已克隆到 `{target}`。"
+zh-tw = "[*] 工作區 `{src}` 已複製到 `{target}`。"
+ja = "[*] ワークスペース `{src}` を `{target}` にクローンしました。"
 
 [std.err.workspace.needs_force]
 en = "[!] Workspace `{name}` contains {count} files; use `workspace delete --force` to confirm."
 zh = "[!] 工作区 `{name}` 包含 {count} 个文件；请用 `workspace delete --force` 确认删除。"
+zh-tw = "[!] 工作區 `{name}` 包含 {count} 個檔案；請用 `workspace delete --force` 確認刪除。"
+ja = "[!] ワークスペース `{name}` には {count} 件のファイルがあります。`workspace delete --force` で削除を確認してください。"
 
 [std.prompt.workspace.deleted]
 en = "[*] Workspace `{name}` deleted."
 zh = "[*] 工作区 `{name}` 已删除。"
+zh-tw = "[*] 工作區 `{name}` 已刪除。"
+ja = "[*] ワークスペース `{name}` を削除しました。"
 
 [std.err.workspace.export_failed]
 en = "[!] Export failed."
 zh = "[!] 导出失败。"
+zh-tw = "[!] 匯出失敗。"
+ja = "[!] エクスポートに失敗しました。"
 
 [std.prompt.workspace.exported]
 en = "[*] Workspace `{name}` exported to `{out}`."
 zh = "[*] 工作区 `{name}` 已导出到 `{out}`。"
+zh-tw = "[*] 工作區 `{name}` 已匯出到 `{out}`。"
+ja = "[*] ワークスペース `{name}` を `{out}` にエクスポートしました。"
 
 [std.err.workspace.file_not_found]
 en = "[!] `{workspace_file}` not found."
 zh = "[!] 未找到 `{workspace_file}`。"
+zh-tw = "[!] 未找到 `{workspace_file}`。"
+ja = "[!] `{workspace_file}` が見つかりません。"
 
 [std.err.workspace.import_failed]
 en = "[!] Import failed (expected a .tar.gz workspace archive)."
 zh = "[!] 导入失败（应为 .tar.gz 工作区压缩包）。"
+zh-tw = "[!] 匯入失敗（應為 .tar.gz 工作區壓縮包）。"
+ja = "[!] インポートに失敗しました（.tar.gz ワークスペースアーカイブが必要です）。"
 
 [std.prompt.workspace.imported]
 en = "[*] Workspace imported from `{workspace_file}`."
 zh = "[*] 已从 `{workspace_file}` 导入工作区。"
+zh-tw = "[*] 已從 `{workspace_file}` 匯入工作區。"
+ja = "[*] `{workspace_file}` からワークスペースをインポートしました。"
 
 [std.prompt.workspace.none]
 en = "no workspaces yet; use `workspace new <name>`."
 zh = "暂无工作区；请用 `workspace new <name>`。"
+zh-tw = "暫無工作區；請用 `workspace new <name>`。"
+ja = "ワークスペースはまだありません。`workspace new <name>` を使用してください。"
 
 [std.prompt.workspace.list_current]
 en = "  * {name} (current)"
 zh = "  * {name}（当前）"
+zh-tw = "  * {name}（目前）"
+ja = "  * {name}（現在）"
 
 [std.prompt.workspace.created]
 en = "[*] Workspace `{name}` created at {dir}."
 zh = "[*] 工作区 `{name}` 已创建于 {dir}。"
+zh-tw = "[*] 工作區 `{name}` 已建立於 {dir}。"
+ja = "[*] ワークスペース `{name}` を {dir} に作成しました。"
 
 [std.prompt.workspace.switched]
 en = "[*] Switched to workspace `{name}` (home: {home})."
 zh = "[*] 已切换到工作区 `{name}`（home：{home}）。"
+zh-tw = "[*] 已切換到工作區 `{name}`（home：{home}）。"
+ja = "[*] ワークスペース `{name}` に切り替えました（home：{home}）。"
 
 [std.prompt.workspace.renamed]
 en = "[*] Workspace `{src}` renamed to `{target}`."
 zh = "[*] 工作区 `{src}` 已重命名为 `{target}`。"
+zh-tw = "[*] 工作區 `{src}` 已重新命名為 `{target}`。"
+ja = "[*] ワークスペース `{src}` を `{target}` にリネームしました。"
 
 # ---- misc validation / feedback ---------------------------------------------
 
 [std.err.misc.missing_argument]
 en = "Missing required argument: {arg}"
 zh = "缺少必需参数：{arg}"
+zh-tw = "缺少必需參數：{arg}"
+ja = "必須引数がありません：{arg}"
 
 [std.err.misc.invalid_status]
 en = "invalid status `{status}`; available: away, busy, off, online"
 zh = "无效状态 `{status}`；可选：away、busy、off、online"
+zh-tw = "無效狀態 `{status}`；可選：away、busy、off、online"
+ja = "無効なステータス `{status}`。選択肢：away、busy、off、online"
 
 [std.err.misc.invalid_time]
 en = "cannot parse time `{time}`; use `+30s`/`+5m`/`+2h`, `HH:MM` (local), or seconds"
 zh = "无法解析时间 `{time}`；可用 `+30s`/`+5m`/`+2h`、`HH:MM`（本地时间）或秒数"
+zh-tw = "無法解析時間 `{time}`；可用 `+30s`/`+5m`/`+2h`、`HH:MM`（本地時間）或秒數"
+ja = "時間 `{time}` を解析できません。`+30s`/`+5m`/`+2h`、`HH:MM`（現地時間）または秒数を使用してください"
 
 [std.err.misc.invalid_operation]
 en = "invalid operation `{op}`; use open or close"
 zh = "无效操作 `{op}`；可用 open 或 close"
+zh-tw = "無效操作 `{op}`；可用 open 或 close"
+ja = "無効な操作 `{op}`。open または close を使用してください"
 
 [std.err.misc.empty_feedback]
 en = "empty feedback; use `feedback -m <content>`"
 zh = "反馈内容为空；请用 `feedback -m <content>`。"
+zh-tw = "回饋內容為空；請用 `feedback -m <content>`。"
+ja = "フィードバックが空です。`feedback -m <content>` を使用してください。"
 
 [std.err.misc.usage_shell]
 en = "[!] usage: shell <command...>"
 zh = "[!] 用法：shell <command...>"
+zh-tw = "[!] 用法：shell <command...>"
+ja = "[!] 使い方：shell <command...>"
 
 [std.prompt.misc.feedback_thanks]
 en = "[*] Thanks! Your feedback has been recorded."
 zh = "[*] 感谢！反馈已记录。"
+zh-tw = "[*] 感謝！回饋已記錄。"
+ja = "[*] ありがとうございます！フィードバックを記録しました。"
 
 [std.prompt.misc.logs_opened]
 en = "[*] Logging opened."
 zh = "[*] 日志已开启。"
+zh-tw = "[*] 日誌已開啟。"
+ja = "[*] ロギングを開始しました。"
 
 [std.prompt.misc.logs_closed]
 en = "[*] Logging closed."
 zh = "[*] 日志已关闭。"
+zh-tw = "[*] 日誌已關閉。"
+ja = "[*] ロギングを停止しました。"
 
 [std.prompt.misc.sleep_start]
 en = "[*] Aha... Sleep for {time}."
 zh = "[*] 啊……睡 {time}。"
+zh-tw = "[*] 啊……睡 {time}。"
+ja = "[*] ああ……{time} スリープします。"
 
 [std.prompt.misc.sleep_interrupted]
 en = "[!] All your fault! My dream was disturbed!"
 zh = "[!] 都怪你！我的好梦被打断了！"
+zh-tw = "[!] 都怪你！我的好夢被打斷了！"
+ja = "[!] あなたのせいです！夢を邪魔されました！"
 
 [std.prompt.misc.sleep_done]
 en = "[*] Aha... What a nice sleep!"
 zh = "[*] 啊……睡得真舒服！"
+zh-tw = "[*] 啊……睡得真舒服！"
+ja = "[*] ああ……よく眠れました！"
 
 [std.prompt.misc.shell_finish]
 en = "[finish] Process exited after {secs} seconds with return value {code}"
 zh = "[finish] 进程在 {secs} 秒后退出，返回值 {code}"
+zh-tw = "[finish] 程序在 {secs} 秒後退出，返回值 {code}"
+ja = "[finish] プロセスは {secs} 秒後に終了しました。戻り値 {code}"
 
 # ---- shared common words ----------------------------------------------------
 
 [std.common.yes]
 en = "yes"
 zh = "是"
+zh-tw = "是"
+ja = "はい"
 
 [std.common.no]
 en = "no"
 zh = "否"
+zh-tw = "否"
+ja = "いいえ"
 
 [std.common.bytes]
 en = "bytes"
 zh = "字节"
+zh-tw = "位元組"
+ja = "バイト"
 
 [std.status.current]
 en = "current"
 zh = "当前"
+zh-tw = "目前"
+ja = "現在"
 
 # ---- info display labels -----------------------------------------------------
 
 [std.label.path]
 en = "Path"
 zh = "路径"
+zh-tw = "路徑"
+ja = "パス"
 
 [std.label.size]
 en = "Size"
 zh = "大小"
+zh-tw = "大小"
+ja = "サイズ"
 
 [std.label.dir]
 en = "Dir"
 zh = "目录"
+zh-tw = "目錄"
+ja = "ディレクトリ"
 
 [std.label.user]
 en = "User"
 zh = "用户"
+zh-tw = "使用者"
+ja = "ユーザー"
 
 [std.label.name]
 en = "Name"
 zh = "昵称"
+zh-tw = "暱稱"
+ja = "名前"
 
 [std.label.ip]
 en = "IP"
 zh = "IP"
+zh-tw = "IP"
+ja = "IP"
 
 [std.label.freq]
 en = "Freq"
 zh = "频点"
+zh-tw = "頻點"
+ja = "チャンネル"
 
 [std.label.online]
 en = "Online"
 zh = "在线"
+zh-tw = "線上"
+ja = "オンライン"
 
 [std.label.mod]
 en = "Mod"
 zh = "管理员"
+zh-tw = "管理員"
+ja = "モデレーター"
 
 [std.label.owner]
 en = "Owner"
 zh = "创建者"
+zh-tw = "建立者"
+ja = "オーナー"
 
 [std.label.creator]
 en = "Creator"
 zh = "创建者"
+zh-tw = "建立者"
+ja = "作成者"
 
 [std.label.members]
 en = "Members"
 zh = "成员"
+zh-tw = "成員"
+ja = "メンバー"
 
 [std.label.password]
 en = "Password"
 zh = "密码"
+zh-tw = "密碼"
+ja = "パスワード"
 
 [std.label.entries]
 en = "Entries"
 zh = "条目"
+zh-tw = "條目"
+ja = "エントリ"
 
 [std.label.workspace]
 en = "Workspace"
 zh = "工作区"
+zh-tw = "工作區"
+ja = "ワークスペース"
 
 [std.label.status]
 en = "Status"
 zh = "状态"
+zh-tw = "狀態"
+ja = "ステータス"
 
 [std.label.option]
 en = "Option"
 zh = "选项"
+zh-tw = "選項"
+ja = "オプション"
 
 
 ## ---- clap command metadata (generated, do not hand-edit) ----
@@ -1302,947 +1918,1421 @@ zh = "选项"
 [std.help.setg.about]
 en = "Set global options"
 zh = "设置全局选项"
+zh-tw = "設定全域選項"
+ja = "全体オプションを設定"
 
 [std.help.setg.key.help]
 en = "Config key name"
 zh = "配置项名称"
+zh-tw = "配置項名稱"
+ja = "設定キー名"
 
 [std.help.setg.value.help]
 en = "Target config value"
 zh = "目标配置值"
+zh-tw = "目標配置值"
+ja = "設定値"
 
 [std.help.setg.password.help]
 en = "use rpassword to read the value"
 zh = "使用 rpassword 读取该值"
+zh-tw = "使用 rpassword 讀取該值"
+ja = "rpassword で値を読み込む"
 
 [std.help.get.about]
 en = "Get session options"
 zh = "查看会话选项"
+zh-tw = "檢視工作階段選項"
+ja = "セッションオプションを表示"
 
 [std.help.get.key.help]
 en = "Config key name"
 zh = "配置项名称"
+zh-tw = "配置項名稱"
+ja = "設定キー名"
 
 [std.help.getg.about]
 en = "Get global options"
 zh = "查看全局选项"
+zh-tw = "檢視全域選項"
+ja = "全体オプションを表示"
 
 [std.help.getg.key.help]
 en = "Config key name"
 zh = "配置项名称"
+zh-tw = "配置項名稱"
+ja = "設定キー名"
 
 [std.help.set.about]
 en = "Set session options"
 zh = "设置会话选项"
+zh-tw = "設定工作階段選項"
+ja = "セッションオプションを設定"
 
 [std.help.set.key.help]
 en = "Session config key"
 zh = "会话配置项"
+zh-tw = "工作階段配置項"
+ja = "セッション設定キー"
 
 [std.help.set.value.help]
 en = "Session config value"
 zh = "会话配置值"
+zh-tw = "工作階段配置值"
+ja = "セッション設定値"
 
 [std.help.route.about]
 en = "Trace route to server"
 zh = "追踪到服务器的路由"
+zh-tw = "追蹤到伺服器的路由"
+ja = "サーバーへのルートを追跡"
 
 [std.help.lls.about]
 en = "List files in local current directory"
 zh = "列出本地当前目录下的文件"
+zh-tw = "列出本機目前目錄下的檔案"
+ja = "ローカルの現在のディレクトリ内のファイルを一覧表示"
 
 [std.help.lcd.about]
 en = "Change local directory"
 zh = "切换本地目录"
+zh-tw = "切換本機目錄"
+ja = "ローカルディレクトリを変更"
 
 [std.help.lcd.dir.help]
 en = "Directory to change into (defaults to current)"
 zh = "要切换到的目录（默认当前目录）"
+zh-tw = "要切換到的目錄（預設目前目錄）"
+ja = "移動先ディレクトリ（既定は現在のディレクトリ）"
 
 [std.help.lpwd.about]
 en = "Print local working directory"
 zh = "打印本地工作目录"
+zh-tw = "列印本機工作目錄"
+ja = "ローカル作業ディレクトリを表示"
 
 [std.help.notifications.about]
 en = "Poll pending notifications (message/call/mute/kick/ban)"
 zh = "拉取待处理通知（消息/呼叫/禁言/踢出/封禁）"
+zh-tw = "拉取待處理通知（訊息/呼叫/禁言/踢出/封禁）"
+ja = "保留中の通知を取得（メッセージ/呼び出し/ミュート/追放/BAN）"
 
 [std.help.proxy.about]
 en = "Turn on/off system proxy"
 zh = "开启/关闭系统代理"
+zh-tw = "開啟/關閉系統代理"
+ja = "システムプロキシをオン/オフ"
 
 [std.help.proxy.on.about]
 en = "Turn on system proxy."
 zh = "开启系统代理。"
+zh-tw = "開啟系統代理。"
+ja = "システムプロキシをオンにします。"
 
 [std.help.proxy.off.about]
 en = "Turn off system proxy."
 zh = "关闭系统代理。"
+zh-tw = "關閉系統代理。"
+ja = "システムプロキシをオフにします。"
 
 [std.help.show.about]
 en = "Show runtime information"
 zh = "显示运行时信息"
+zh-tw = "顯示執行時資訊"
+ja = "実行時情報を表示"
 
 [std.help.show.options.about]
 en = "Show available set/setg options"
 zh = "显示可用的 set/setg 选项"
+zh-tw = "顯示可用的 set/setg 選項"
+ja = "利用可能な set/setg オプションを表示"
 
 [std.help.show.globals.about]
 en = "Show value of all global variables"
 zh = "显示所有全局变量的值"
+zh-tw = "顯示所有全域變數的值"
+ja = "すべての全体変数の値を表示"
 
 [std.help.show.locals.about]
 en = "Show value of all local variables"
 zh = "显示所有本地变量的值"
+zh-tw = "顯示所有本機變數的值"
+ja = "すべてのローカル変数の値を表示"
 
 [std.help.show.variables.about]
 en = "Show value of all variables"
 zh = "显示所有变量的值"
+zh-tw = "顯示所有變數的值"
+ja = "すべての変数の値を表示"
 
 [std.help.show.active_freqs.about]
 en = "Show all active frequencies"
 zh = "显示所有活跃频点"
+zh-tw = "顯示所有活躍頻點"
+ja = "すべてのアクティブなチャンネルを表示"
 
 [std.help.show.active_users.about]
 en = "Show active users in current frequency"
 zh = "显示当前频点的活跃用户"
+zh-tw = "顯示目前頻點的活躍使用者"
+ja = "現在のチャンネルのアクティブなユーザーを表示"
 
 [std.help.show.moderators.about]
 en = "Show moderators in current frequency"
 zh = "显示当前频点的管理员"
+zh-tw = "顯示目前頻點的管理員"
+ja = "現在のチャンネルのモデレーターを表示"
 
 [std.help.show.plugins.about]
 en = "Show all loaded plugins (namespaces)"
 zh = "显示所有已加载的插件（命名空间）"
+zh-tw = "顯示所有已載入的插件（命名空間）"
+ja = "読み込み済みのすべてのプラグイン（名前空間）を表示"
 
 [std.help.join_freq.about]
 en = "Join a target frequency channel"
 zh = "加入目标频点频道"
+zh-tw = "加入目標頻點頻道"
+ja = "対象チャンネルに参加"
 
 [std.help.join_freq.freq.help]
 en = "Target frequency id"
 zh = "目标频点 ID"
+zh-tw = "目標頻點 ID"
+ja = "対象チャンネル ID"
 
 [std.help.join_freq.password.help]
 en = "Frequency password (optional)"
 zh = "频点密码（可选）"
+zh-tw = "頻點密碼（可選）"
+ja = "チャンネルパスワード（任意）"
 
 [std.help.create_freq.about]
 en = "Create a new frequency channel"
 zh = "创建新的频点频道"
+zh-tw = "建立新的頻點頻道"
+ja = "新しいチャンネルを作成"
 
 [std.help.create_freq.freq.help]
 en = "New frequency unique id"
 zh = "新频点的唯一 ID"
+zh-tw = "新頻點的唯一 ID"
+ja = "新しいチャンネルの一意な ID"
 
 [std.help.create_freq.password.help]
 en = "Frequency password (optional; omit to be prompted interactively)"
 zh = "频点密码（可选；省略时将交互式提示输入）"
+zh-tw = "頻點密碼（可選；省略時將互動式提示輸入）"
+ja = "チャンネルパスワード（任意。省略すると対話形式で入力を求めます）"
 
 [std.help.create_freq.p.help]
 en = "Create frequency with password (prompt interactively)"
 zh = "创建频点时设置密码（交互式提示输入）"
+zh-tw = "建立頻點時設定密碼（互動式提示輸入）"
+ja = "チャンネル作成時にパスワードを設定（対話形式で入力）"
 
 [std.help.create_freq.max_people.help]
 en = "Max online user limit"
 zh = "最大在线人数上限"
+zh-tw = "最大在線人數上限"
+ja = "最大オンライン人数上限"
 
 [std.help.create_freq.no_mod.help]
 en = "Create freq without mod (creator can quit)"
 zh = "创建频点时不设管理员（创建者可退出）"
+zh-tw = "建立頻點時不設管理員（建立者可退出）"
+ja = "モデレーターなしでチャンネルを作成（作成者は退出可能）"
 
 [std.help.background.about]
 en = "Background current session and return to main console"
 zh = "将当前会话后台化并返回主控制台"
+zh-tw = "將目前工作階段背景化並返回主控台"
+ja = "現在のセッションをバックグラウンドにしてメインコンソールへ戻る"
 
 [std.help.sessions.about]
 en = "Multi-session manager"
 zh = "多会话管理"
+zh-tw = "多工作階段管理"
+ja = "マルチセッション管理"
 
 [std.help.sessions.list.help]
 en = "List all running sessions"
 zh = "列出所有正在运行的会话"
+zh-tw = "列出所有正在執行的工作階段"
+ja = "実行中のすべてのセッションを一覧表示"
 
 [std.help.sessions.interact.help]
 en = "Switch to target session"
 zh = "切换到目标会话"
+zh-tw = "切換到目標工作階段"
+ja = "対象セッションに切り替え"
 
 [std.help.sessions.kill.help]
 en = "Close and destroy target session"
 zh = "关闭并销毁目标会话"
+zh-tw = "關閉並銷毀目標工作階段"
+ja = "対象セッションを閉じて破棄"
 
 [std.help.load.about]
 en = "Load Plugin (deprecated; use `plugin load` / `namespace load`)"
 zh = "加载插件（已弃用；请用 `plugin load` / `namespace load`）"
+zh-tw = "載入插件（已棄用；請用 `plugin load` / `namespace load`）"
+ja = "プラグインを読み込み（非推奨。`plugin load` / `namespace load` を使用してください）"
 
 [std.help.load.plugin.about]
 en = "load plugin (deprecated; use `plugin load`)"
 zh = "加载插件（已弃用；请用 `plugin load`）"
+zh-tw = "載入插件（已棄用；請用 `plugin load`）"
+ja = "プラグインを読み込み（非推奨。`plugin load` を使用してください）"
 
 [std.help.load.plugin.plugin.help]
 en = "Plugin to load"
 zh = "要加载的插件"
+zh-tw = "要載入的插件"
+ja = "読み込むプラグイン"
 
 [std.help.load.namespace.about]
 en = "load namespace (deprecated; use `namespace load`)"
 zh = "加载命名空间（已弃用；请用 `namespace load`）"
+zh-tw = "載入命名空間（已棄用；請用 `namespace load`）"
+ja = "名前空間を読み込み（非推奨。`namespace load` を使用してください）"
 
 [std.help.load.namespace.namespace.help]
 en = "namespace to load"
 zh = "要加载的命名空间"
+zh-tw = "要載入的命名空間"
+ja = "読み込む名前空間"
 
 [std.help.unload.about]
 en = "Unload Plugin (deprecated; use `plugin unload` / `namespace unload`)"
 zh = "卸载插件（已弃用；请用 `plugin unload` / `namespace unload`）"
+zh-tw = "卸載插件（已棄用；請用 `plugin unload` / `namespace unload`）"
+ja = "プラグインをアンロード（非推奨。`plugin unload` / `namespace unload` を使用してください）"
 
 [std.help.unload.plugin.about]
 en = "unload plugin (deprecated; use `plugin unload`)"
 zh = "卸载插件（已弃用；请用 `plugin unload`）"
+zh-tw = "卸載插件（已棄用；請用 `plugin unload`）"
+ja = "プラグインをアンロード（非推奨。`plugin unload` を使用してください）"
 
 [std.help.unload.plugin.plugin_name.help]
 en = "Plugin to unload"
 zh = "要卸载的插件"
+zh-tw = "要卸載的插件"
+ja = "アンロードするプラグイン"
 
 [std.help.unload.namespace.about]
 en = "unload namespace (deprecated; use `namespace unload`)"
 zh = "卸载命名空间（已弃用；请用 `namespace unload`）"
+zh-tw = "卸載命名空間（已棄用；請用 `namespace unload`）"
+ja = "名前空間をアンロード（非推奨。`namespace unload` を使用してください）"
 
 [std.help.unload.namespace.namespace_name.help]
 en = "namespace to unload"
 zh = "要卸载的命名空间"
+zh-tw = "要卸載的命名空間"
+ja = "アンロードする名前空間"
 
 [std.help.plugin.about]
 en = "Manage loaded plugins"
 zh = "管理已加载的插件"
+zh-tw = "管理已載入的插件"
+ja = "読み込み済みプラグインを管理"
 
 [std.help.plugin.list.about]
 en = "List all loaded plugins"
 zh = "列出所有已加载的插件"
+zh-tw = "列出所有已載入的插件"
+ja = "読み込み済みのすべてのプラグインを一覧表示"
 
 [std.help.plugin.load.about]
 en = "Load a plugin"
 zh = "加载一个插件"
+zh-tw = "載入一個插件"
+ja = "プラグインを読み込み"
 
 [std.help.plugin.load.plugin.help]
 en = "Plugin to load"
 zh = "要加载的插件"
+zh-tw = "要載入的插件"
+ja = "読み込むプラグイン"
 
 [std.help.plugin.unload.about]
 en = "Unload a plugin"
 zh = "卸载一个插件"
+zh-tw = "卸載一個插件"
+ja = "プラグインをアンロード"
 
 [std.help.plugin.unload.plugin_name.help]
 en = "Plugin to unload"
 zh = "要卸载的插件"
+zh-tw = "要卸載的插件"
+ja = "アンロードするプラグイン"
 
 [std.help.namespace.about]
 en = "Manage plugin namespaces"
 zh = "管理插件命名空间"
+zh-tw = "管理插件命名空間"
+ja = "プラグイン名前空間を管理"
 
 [std.help.namespace.list.about]
 en = "List all loaded namespaces"
 zh = "列出所有已加载的命名空间"
+zh-tw = "列出所有已載入的命名空間"
+ja = "読み込み済みのすべての名前空間を一覧表示"
 
 [std.help.namespace.load.about]
 en = "Load a namespace"
 zh = "加载一个命名空间"
+zh-tw = "載入一個命名空間"
+ja = "名前空間を読み込み"
 
 [std.help.namespace.load.namespace.help]
 en = "Namespace to load"
 zh = "要加载的命名空间"
+zh-tw = "要載入的命名空間"
+ja = "読み込む名前空間"
 
 [std.help.namespace.unload.about]
 en = "Unload a namespace"
 zh = "卸载一个命名空间"
+zh-tw = "卸載一個命名空間"
+ja = "名前空間をアンロード"
 
 [std.help.namespace.unload.namespace_name.help]
 en = "Namespace to unload"
 zh = "要卸载的命名空间"
+zh-tw = "要卸載的命名空間"
+ja = "アンロードする名前空間"
 
 [std.help.tcpm.about]
 en = "Terminal Chat Package Manager"
 zh = "Terminal Chat 包管理器"
+zh-tw = "Terminal Chat 套件管理器"
+ja = "Terminal Chat パッケージマネージャー"
 
 [std.help.tcpm.update.about]
 en = "Update plugins.\n'standard' means main program.\n"
 zh = "更新插件。\n`standard` 指主程序。\n"
+zh-tw = "更新插件。\n`standard` 指主程式。\n"
+ja = "プラグインを更新します。\n`standard` はメインプログラムを指します。\n"
 
 [std.help.tcpm.update.plugin.help]
 en = "Plugin(s) to update"
 zh = "要更新的插件"
+zh-tw = "要更新的插件"
+ja = "更新するプラグイン"
 
 [std.help.tcpm.update.registry.help]
 en = "Set plugin registry"
 zh = "设置插件仓库"
+zh-tw = "設定插件倉庫"
+ja = "プラグインレジストリを設定"
 
 [std.help.tcpm.update.reload.help]
 en = "Reload after update"
 zh = "更新后重新加载"
+zh-tw = "更新後重新載入"
+ja = "更新後に再読み込み"
 
 [std.help.tcpm.update.force.help]
 en = "Override old one (if exists)."
 zh = "覆盖旧版本（若已存在）。"
+zh-tw = "覆寫舊版本（若已存在）。"
+ja = "既存の旧バージョンを上書きします。"
 
 [std.help.tcpm.search.about]
 en = "Search plugin in registry"
 zh = "在插件仓库中搜索"
+zh-tw = "在插件倉庫中搜尋"
+ja = "レジストリ内のプラグインを検索"
 
 [std.help.tcpm.search.plugin_name.help]
 en = "plugin name to search"
 zh = "要搜索的插件名"
+zh-tw = "要搜尋的插件名"
+ja = "検索するプラグイン名"
 
 [std.help.tcpm.show.about]
 en = "Show plugin information from registry(default)"
 zh = "从仓库显示插件信息（默认）"
+zh-tw = "從倉庫顯示插件資訊（預設）"
+ja = "レジストリからプラグイン情報を表示（既定）"
 
 [std.help.tcpm.show.plugin.help]
 en = "Plugin to show"
 zh = "要查看的插件"
+zh-tw = "要檢視的插件"
+ja = "表示するプラグイン"
 
 [std.help.tcpm.show.local.help]
 en = "Show plugin from local storage instead of registry"
 zh = "从本地存储而非仓库查看插件"
+zh-tw = "從本機儲存而非倉庫檢視插件"
+ja = "レジストリではなくローカル保存からプラグインを表示"
 
 [std.help.tcpm.list.about]
 en = "List plugin with certain constraints."
 zh = "按条件列出插件。"
+zh-tw = "按條件列出插件。"
+ja = "条件に合うプラグインを一覧表示します。"
 
 [std.help.tcpm.list.installed.about]
 en = "show all installed plugins."
 zh = "显示所有已安装的插件。"
+zh-tw = "顯示所有已安裝的插件。"
+ja = "インストール済みのすべてのプラグインを表示します。"
 
 [std.help.tcpm.list.downloaded.about]
 en = "show all downloaded plugins."
 zh = "显示所有已下载的插件。"
+zh-tw = "顯示所有已下載的插件。"
+ja = "ダウンロード済みのすべてのプラグインを表示します。"
 
 [std.help.tcpm.list.loaded.about]
 en = "show all loaded plugins."
 zh = "显示所有已加载的插件。"
+zh-tw = "顯示所有已載入的插件。"
+ja = "読み込み済みのすべてのプラグインを表示します。"
 
 [std.help.tcpm.list.registry.about]
 en = "Show all plugins from registry.\nUse this carefully.\n"
 zh = "显示仓库中的全部插件。\n请谨慎使用。\n"
+zh-tw = "顯示倉庫中的全部插件。\n請謹慎使用。\n"
+ja = "レジストリ内のすべてのプラグインを表示します。\n注意して使用してください。\n"
 
 [std.help.tcpm.list.updates.about]
 en = "Show all avaliable updates."
 zh = "显示所有可用更新。"
+zh-tw = "顯示所有可用更新。"
+ja = "利用可能なすべての更新を表示します。"
 
 [std.help.tcpm.install.about]
 en = "Install plugin"
 zh = "安装插件"
+zh-tw = "安裝插件"
+ja = "プラグインをインストール"
 
 [std.help.tcpm.install.plugin.help]
 en = "Plugin to install"
 zh = "要安装的插件"
+zh-tw = "要安裝的插件"
+ja = "インストールするプラグイン"
 
 [std.help.tcpm.install.registry.help]
 en = "Set plugin registry"
 zh = "设置插件仓库"
+zh-tw = "設定插件倉庫"
+ja = "プラグインレジストリを設定"
 
 [std.help.tcpm.install.uload.help]
 en = "Use plugin's namespace when start"
 zh = "启动时使用插件的命名空间"
+zh-tw = "啟動時使用插件的命名空間"
+ja = "起動時にプラグインの名前空間を使用"
 
 [std.help.tcpm.install.local.help]
 en = "Path to local plugin file or directory"
 zh = "本地插件文件或目录的路径"
+zh-tw = "本機插件檔案或目錄的路徑"
+ja = "ローカルプラグインファイルまたはディレクトリのパス"
 
 [std.help.tcpm.install.force.help]
 en = "Override old one (if exists)."
 zh = "覆盖旧版本（若已存在）。"
+zh-tw = "覆寫舊版本（若已存在）。"
+ja = "既存の旧バージョンを上書きします。"
 
 [std.help.tcpm.uninstall.about]
 en = "Uninstall plugin"
 zh = "卸载插件"
+zh-tw = "卸載插件"
+ja = "プラグインをアンインストール"
 
 [std.help.tcpm.uninstall.plugin.help]
 en = "Plugin to uninstall"
 zh = "要卸载的插件"
+zh-tw = "要卸載的插件"
+ja = "アンインストールするプラグイン"
 
 [std.help.tcpm.uninstall.delete_local.help]
 en = "Delete local file"
 zh = "删除本地文件"
+zh-tw = "刪除本機檔案"
+ja = "ローカルファイルを削除"
 
 [std.help.tcpm.download.about]
 en = "Download plugin"
 zh = "下载插件"
+zh-tw = "下載插件"
+ja = "プラグインをダウンロード"
 
 [std.help.tcpm.download.plugin.help]
 en = "Plugin to download"
 zh = "要下载的插件"
+zh-tw = "要下載的插件"
+ja = "ダウンロードするプラグイン"
 
 [std.help.tcpm.download.registry.help]
 en = "Set plugin registry"
 zh = "设置插件仓库"
+zh-tw = "設定插件倉庫"
+ja = "プラグインレジストリを設定"
 
 [std.help.tcpm.download.load.help]
 en = "load plugin after download"
 zh = "下载后加载插件"
+zh-tw = "下載後載入插件"
+ja = "ダウンロード後にプラグインを読み込み"
 
 [std.help.tcpm.download.use_namespace.help]
 en = "load plugin and namespace after download"
 zh = "下载后加载插件及其命名空间"
+zh-tw = "下載後載入插件及其命名空間"
+ja = "ダウンロード後にプラグインとその名前空間を読み込み"
 
 [std.help.upload.about]
 en = "Upload file or folder to server."
 zh = "上传文件或文件夹到服务器。"
+zh-tw = "上傳檔案或資料夾到伺服器。"
+ja = "ファイルまたはフォルダをサーバーにアップロードします。"
 
 [std.help.upload.local_path.help]
 en = "Local path to upload."
 zh = "要上传的本地路径。"
+zh-tw = "要上傳的本機路徑。"
+ja = "アップロードするローカルパス。"
 
 [std.help.upload.remote_path.help]
 en = "Remote path to upload."
 zh = "要上传的远端路径。"
+zh-tw = "要上傳的遠端路徑。"
+ja = "アップロードするリモートパス。"
 
 [std.help.download.about]
 en = "Download file or folder to server."
 zh = "从服务器下载文件或文件夹。"
+zh-tw = "從伺服器下載檔案或資料夾。"
+ja = "サーバーからファイルまたはフォルダをダウンロードします。"
 
 [std.help.download.remote_path.help]
 en = "Remote path to download."
 zh = "要下载的远端路径。"
+zh-tw = "要下載的遠端路徑。"
+ja = "ダウンロードするリモートパス。"
 
 [std.help.download.local_path.help]
 en = "Local path to store downloads."
 zh = "存放下载内容的本地路径。"
+zh-tw = "存放下載內容的本機路徑。"
+ja = "ダウンロード先のローカルパス。"
 
 [std.help.download.recursive.help]
 en = "Download a directory recursively."
 zh = "递归下载目录。"
+zh-tw = "遞迴下載目錄。"
+ja = "ディレクトリを再帰的にダウンロードします。"
 
 [std.help.rm.about]
 en = "Remove a remote file or directory."
 zh = "删除远端文件或目录。"
+zh-tw = "刪除遠端檔案或目錄。"
+ja = "リモートのファイルまたはディレクトリを削除します。"
 
 [std.help.rm.path.help]
 en = "Remote path to remove."
 zh = "要删除的远端路径。"
+zh-tw = "要刪除的遠端路徑。"
+ja = "削除するリモートパス。"
 
 [std.help.rm.recursive.help]
 en = "Remove directory recursively."
 zh = "递归删除目录。"
+zh-tw = "遞迴刪除目錄。"
+ja = "ディレクトリを再帰的に削除します。"
 
 [std.help.mv.about]
 en = "Move or rename a remote file/directory."
 zh = "移动或重命名远端文件/目录。"
+zh-tw = "移動或重新命名遠端檔案/目錄。"
+ja = "リモートのファイル/ディレクトリを移動またはリネームします。"
 
 [std.help.mv.from.help]
 en = "Source path."
 zh = "源路径。"
+zh-tw = "來源路徑。"
+ja = "元のパス。"
 
 [std.help.mv.to.help]
 en = "Destination path."
 zh = "目标路径。"
+zh-tw = "目標路徑。"
+ja = "宛先パス。"
 
 [std.help.cp.about]
 en = "Copy a remote file/directory."
 zh = "复制远端文件/目录。"
+zh-tw = "複製遠端檔案/目錄。"
+ja = "リモートのファイル/ディレクトリをコピーします。"
 
 [std.help.cp.from.help]
 en = "Source path."
 zh = "源路径。"
+zh-tw = "來源路徑。"
+ja = "元のパス。"
 
 [std.help.cp.to.help]
 en = "Destination path."
 zh = "目标路径。"
+zh-tw = "目標路徑。"
+ja = "宛先パス。"
 
 [std.help.tree.about]
 en = "Show remote directory tree."
 zh = "显示远端目录树。"
+zh-tw = "顯示遠端目錄樹。"
+ja = "リモートディレクトリツリーを表示します。"
 
 [std.help.tree.directory.help]
 en = "Remote directory (default: current)."
 zh = "远端目录（默认：当前目录）。"
+zh-tw = "遠端目錄（預設：目前目錄）。"
+ja = "リモートディレクトリ（既定：現在のディレクトリ）。"
 
 [std.help.checksum.about]
 en = "Get checksum of remote file (SHA256)."
 zh = "获取远端文件校验和（SHA256）。"
+zh-tw = "取得遠端檔案校驗和（SHA256）。"
+ja = "リモートファイルのチェックサム（SHA256）を取得します。"
 
 [std.help.checksum.file.help]
 en = "Remote file to check. NO FOLDERS!"
 zh = "要校验的远端文件。不可为文件夹！"
+zh-tw = "要校驗的遠端檔案。不可為資料夾！"
+ja = "チェック対象のリモートファイル。フォルダは不可です！"
 
 [std.help.cd.about]
 en = "Change the current remote directory to DIR."
 zh = "将当前远端目录切换到 DIR。"
+zh-tw = "將目前遠端目錄切換到 DIR。"
+ja = "現在のリモートディレクトリを DIR に変更します。"
 
 [std.help.cd.dir.help]
 en = "DIR to change."
 zh = "要切换到的目录。"
+zh-tw = "要切換到的目錄。"
+ja = "移動先ディレクトリ。"
 
 [std.help.pwd.about]
 en = "Get current remote directory."
 zh = "获取当前远端目录。"
+zh-tw = "取得目前遠端目錄。"
+ja = "現在のリモートディレクトリを取得します。"
 
 [std.help.ls.about]
 en = "List files in current directory."
 zh = "列出当前目录下的文件。"
+zh-tw = "列出目前目錄下的檔案。"
+ja = "現在のディレクトリ内のファイルを一覧表示します。"
 
 [std.help.ls.directory.help]
 en = "Remote directory to list (default: current)."
 zh = "要列出的远端目录（默认：当前目录）。"
+zh-tw = "要列出的遠端目錄（預設：目前目錄）。"
+ja = "一覧表示するリモートディレクトリ（既定：現在のディレクトリ）。"
 
 [std.help.mkdir.about]
 en = "Make directory in remote server."
 zh = "在远端服务器上创建目录。"
+zh-tw = "在遠端伺服器上建立目錄。"
+ja = "リモートサーバーにディレクトリを作成します。"
 
 [std.help.mkdir.directory.help]
 en = "DIR to make."
 zh = "要创建的目录。"
+zh-tw = "要建立的目錄。"
+ja = "作成するディレクトリ。"
 
 [std.help.file_info.about]
 en = "Get remote file infomation."
 zh = "获取远端文件信息。"
+zh-tw = "取得遠端檔案資訊。"
+ja = "リモートファイルの情報を取得します。"
 
 [std.help.file_info.file.help]
 en = "The remote file"
 zh = "远端文件"
+zh-tw = "遠端檔案"
+ja = "リモートファイル"
 
 [std.help.leave_freq.about]
 en = "Leave current frequency."
 zh = "离开当前频点。"
+zh-tw = "離開目前頻點。"
+ja = "現在のチャンネルから退出します。"
 
 [std.help.call.about]
 en = "Call an user"
 zh = "呼叫用户"
+zh-tw = "呼叫使用者"
+ja = "ユーザーを呼び出す"
 
 [std.help.call.user.help]
 en = "The user"
 zh = "目标用户"
+zh-tw = "目標使用者"
+ja = "対象ユーザー"
 
 [std.help.msg.about]
 en = "send message"
 zh = "发送消息"
+zh-tw = "發送訊息"
+ja = "メッセージを送信"
 
 [std.help.msg.message.help]
 en = "Your message, fallback to editor"
 zh = "你的消息；未提供时回退到编辑器"
+zh-tw = "你的訊息；未提供時回退到編輯器"
+ja = "メッセージ。未指定時はエディターにフォールバック"
 
 [std.help.msg.users.help]
 en = "The users, default everybody."
 zh = "目标用户，默认为所有人。"
+zh-tw = "目標使用者，預設為所有人。"
+ja = "対象ユーザー。既定は全員。"
 
 [std.help.schedule_msg.about]
 en = "Schedules message."
 zh = "定时发送消息。"
+zh-tw = "定時發送訊息。"
+ja = "メッセージを予約送信します。"
 
 [std.help.schedule_msg.time.help]
 en = "When to send: +30s / +5m / +2h / +1d, HH:MM (local, next), or seconds."
 zh = "发送时间：+30s / +5m / +2h / +1d、HH:MM（本地时间，下一次），或秒数。"
+zh-tw = "發送時間：+30s / +5m / +2h / +1d、HH:MM（本地時間，下一次），或秒數。"
+ja = "送信時刻：+30s / +5m / +2h / +1d、HH:MM（現地時間、次回）、または秒数。"
 
 [std.help.schedule_msg.message.help]
 en = "Your message to send later."
 zh = "稍后要发送的消息。"
+zh-tw = "稍後要發送的訊息。"
+ja = "後で送信するメッセージ。"
 
 [std.help.schedule_msg.users.help]
 en = "The users, default everybody."
 zh = "目标用户，默认为所有人。"
+zh-tw = "目標使用者，預設為所有人。"
+ja = "対象ユーザー。既定は全員。"
 
 [std.help.cancel.about]
 en = "cancel a task"
 zh = "取消任务"
+zh-tw = "取消任務"
+ja = "タスクをキャンセル"
 
 [std.help.cancel.task_id.help]
 en = "The task id"
 zh = "任务 ID"
+zh-tw = "任務 ID"
+ja = "タスク ID"
 
 [std.help.schedule.about]
 en = "Schedule a command to run later in this console."
 zh = "安排一条命令稍后在此控制台执行。"
+zh-tw = "安排一條命令稍後在此主控台執行。"
+ja = "コマンドを予約してこのコンソールで後で実行します。"
 
 [std.help.schedule.time.help]
 en = "When to run: +30s / +5m / +2h / +1d, HH:MM (local, next occurrence), or seconds."
 zh = "执行时间：+30s / +5m / +2h / +1d、HH:MM（本地时间，下一次），或秒数。"
+zh-tw = "執行時間：+30s / +5m / +2h / +1d、HH:MM（本地時間，下一次），或秒數。"
+ja = "実行時刻：+30s / +5m / +2h / +1d、HH:MM（現地時間、次回）、または秒数。"
 
 [std.help.schedule.cmd.help]
 en = "Command to run later (argv form)."
 zh = "稍后执行的命令（argv 形式）。"
+zh-tw = "稍後執行的命令（argv 形式）。"
+ja = "後で実行するコマンド（argv 形式）。"
 
 [std.help.tasks.about]
 en = "Get scheduled tasks."
 zh = "获取已计划的任务。"
+zh-tw = "取得已排定的任務。"
+ja = "予約タスクを取得します。"
 
 [std.help.whoami.about]
 en = "Get username."
 zh = "获取用户名。"
+zh-tw = "取得使用者名稱。"
+ja = "ユーザー名を取得します。"
 
 [std.help.unset.about]
 en = "Unset session variable."
 zh = "取消设置会话变量。"
+zh-tw = "取消設定工作階段變數。"
+ja = "セッション変数を解除します。"
 
 [std.help.unset.key.help]
 en = "Config key name"
 zh = "配置项名称"
+zh-tw = "配置項名稱"
+ja = "設定キー名"
 
 [std.help.unset.all.help]
 en = "Clear all session options."
 zh = "清除所有会话选项。"
+zh-tw = "清除所有工作階段選項。"
+ja = "すべてのセッションオプションをクリアします。"
 
 [std.help.unsetg.about]
 en = "Unset global variable."
 zh = "取消设置全局变量。"
+zh-tw = "取消設定全域變數。"
+ja = "全体変数を解除します。"
 
 [std.help.unsetg.key.help]
 en = "Config key name"
 zh = "配置项名称"
+zh-tw = "配置項名稱"
+ja = "設定キー名"
 
 [std.help.unsetg.all.help]
 en = "Clear all global options."
 zh = "清除所有全局选项。"
+zh-tw = "清除所有全域選項。"
+ja = "すべての全体オプションをクリアします。"
 
 [std.help.create.about]
 en = "Create alias or macro"
 zh = "创建别名或宏"
+zh-tw = "建立別名或巨集"
+ja = "エイリアスまたはマクロを作成"
 
 [std.help.create.alias.about]
 en = "Create alias"
 zh = "创建别名"
+zh-tw = "建立別名"
+ja = "エイリアスを作成"
 
 [std.help.create.alias.cmd.help]
 en = "alias source"
 zh = "别名来源命令"
+zh-tw = "別名來源命令"
+ja = "エイリアス元のコマンド"
 
 [std.help.create.alias.alias.help]
 en = "alias dest"
 zh = "别名目标名"
+zh-tw = "別名目標名"
+ja = "エイリアス名"
 
 [std.help.create.macro.about]
 en = "Create macro"
 zh = "创建宏"
+zh-tw = "建立巨集"
+ja = "マクロを作成"
 
 [std.help.create.macro.macro_name.help]
 en = "macro name"
 zh = "宏名称"
+zh-tw = "巨集名稱"
+ja = "マクロ名"
 
 [std.help.create.macro.macro_body.help]
 en = "macro body, default: open editor to get input"
 zh = "宏内容；默认打开编辑器输入"
+zh-tw = "巨集內容；預設開啟編輯器輸入"
+ja = "マクロ本文。既定はエディターを開いて入力"
 
 [std.help.shell.about]
 en = "Run a local shell command on this machine (not remote)."
 zh = "在本机执行本地 shell 命令（非远端）。"
+zh-tw = "在本機執行本機 shell 命令（非遠端）。"
+ja = "このマシンでローカルシェルコマンドを実行します（リモートではありません）。"
 
 [std.help.shell.command.help]
 en = "Local shell command to run."
 zh = "要执行的本地 shell 命令。"
+zh-tw = "要執行的本機 shell 命令。"
+ja = "実行するローカルシェルコマンド。"
 
 [std.help.shell.tui.help]
 en = "Inherit the terminal to run an interactive TUI program."
 zh = "继承终端以运行交互式 TUI 程序。"
+zh-tw = "繼承終端以執行互動式 TUI 程式。"
+ja = "端末を引き継いで対話型 TUI プログラムを実行します。"
 
 [std.help.run.about]
 en = "run a certain macro"
 zh = "运行指定宏"
+zh-tw = "執行指定巨集"
+ja = "指定マクロを実行"
 
 [std.help.run.macro_name.help]
 en = "macro name"
 zh = "宏名称"
+zh-tw = "巨集名稱"
+ja = "マクロ名"
 
 [std.help.delete.about]
 en = "delete a alias or macro"
 zh = "删除别名或宏"
+zh-tw = "刪除別名或巨集"
+ja = "エイリアスまたはマクロを削除"
 
 [std.help.delete.alias.about]
 en = "Delete alias"
 zh = "删除别名"
+zh-tw = "刪除別名"
+ja = "エイリアスを削除"
 
 [std.help.delete.alias.alias.help]
 en = "alias to delete"
 zh = "要删除的别名"
+zh-tw = "要刪除的別名"
+ja = "削除するエイリアス"
 
 [std.help.delete.macro.about]
 en = "Delete macro"
 zh = "删除宏"
+zh-tw = "刪除巨集"
+ja = "マクロを削除"
 
 [std.help.delete.macro.macro_name.help]
 en = "macro to delete"
 zh = "要删除的宏"
+zh-tw = "要刪除的巨集"
+ja = "削除するマクロ"
 
 [std.help.status.about]
 en = "Test network"
 zh = "测试网络"
+zh-tw = "測試網路"
+ja = "ネットワークをテスト"
 
 [std.help.freq_info.about]
 en = "Get frequency information"
 zh = "获取频点信息"
+zh-tw = "取得頻點資訊"
+ja = "チャンネル情報を取得"
 
 [std.help.freq_info.frequency.help]
 en = "freq ID (defaults to current freq)"
 zh = "频点 ID（默认当前频点）"
+zh-tw = "頻點 ID（預設目前頻點）"
+ja = "チャンネル ID（既定は現在のチャンネル）"
 
 [std.help.reply.about]
 en = "Reply to the user who has just spoken quickly"
 zh = "快速回复刚发言的用户"
+zh-tw = "快速回覆剛發言的使用者"
+ja = "直近に発言したユーザーに返信"
 
 [std.help.reply.message.help]
 en = "Your message, if not given, fallback to editor mode."
 zh = "你的消息；未提供时回退到编辑器模式。"
+zh-tw = "你的訊息；未提供時回退到編輯器模式。"
+ja = "メッセージ。未指定時はエディターモードにフォールバックします。"
 
 [std.help.ignore.about]
 en = "Ignore comments of certain user"
 zh = "忽略指定用户的发言"
+zh-tw = "忽略指定使用者的發言"
+ja = "指定ユーザーの発言を無視"
 
 [std.help.ignore.user.help]
 en = "the full username, e.g., HZFY@192.168.78.91"
 zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
 
 [std.help.unignore.about]
 en = "Unignore comments of certain user"
 zh = "取消忽略指定用户的发言"
+zh-tw = "取消忽略指定使用者的發言"
+ja = "指定ユーザーの発言の無視を解除"
 
 [std.help.unignore.user.help]
 en = "the full username, e.g., HZFY@192.168.78.91"
 zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
 
 [std.help.user_info.about]
 en = "Show user information"
 zh = "显示用户信息"
+zh-tw = "顯示使用者資訊"
+ja = "ユーザー情報を表示"
 
 [std.help.user_info.user.help]
 en = "the full username, e.g., HZFY@192.168.78.91"
 zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
 
 [std.help.away.about]
 en = "Set your status to be busy or away"
 zh = "将状态设为忙碌或离开"
+zh-tw = "將狀態設為忙碌或離開"
+ja = "ステータスを忙しいまたは離席に設定"
 
 [std.help.away.status.help]
 en = "Your status, only away and busy avaliable.\nAuto replies private messages. Like:\n  [bot-reply] I am busy now. Contact me later.\n"
 zh = "你的状态，仅支持 away 和 busy。\n私聊将自动回复。示例：\n  [bot-reply] I am busy now. Contact me later.\n"
+zh-tw = "你的狀態，僅支援 away 和 busy。\n私聊將自動回覆。示例：\n  [bot-reply] I am busy now. Contact me later.\n"
+ja = "ステータス。away と busy のみ使用可能。\nプライベートメッセージに自動返信します。例：\n  [bot-reply] I am busy now. Contact me later.\n"
 
 [std.help.foreground.about]
 en = "Switch to session if there is only one."
 zh = "当仅有一个会话时切换到该会话。"
+zh-tw = "當僅有一個工作階段時切換到該工作階段。"
+ja = "セッションが一つのみの場合、そのセッションに切り替えます。"
 
 [std.help.disconnect.about]
 en = "Disconnect from server"
 zh = "断开与服务器的连接"
+zh-tw = "中斷與伺服器的連線"
+ja = "サーバーから切断"
 
 [std.help.reconnect.about]
 en = "Reconnect the server"
 zh = "重新连接服务器"
+zh-tw = "重新連線伺服器"
+ja = "サーバーに再接続"
 
 [std.help.connect.about]
 en = "Connect the server"
 zh = "连接服务器"
+zh-tw = "連線伺服器"
+ja = "サーバーに接続"
 
 [std.help.connect.server.help]
 en = "Server address, e.g., 127.0.0.1:50051"
 zh = "服务器地址，例如 127.0.0.1:50051"
+zh-tw = "伺服器位址，例如 127.0.0.1:50051"
+ja = "サーバーアドレス。例：127.0.0.1:50051"
 
 [std.help.logs.about]
 en = "open/close logging"
 zh = "开启/关闭日志记录"
+zh-tw = "開啟/關閉日誌記錄"
+ja = "ロギングをオン/オフ"
 
 [std.help.logs.operation.help]
 en = "Operation (open|close)."
 zh = "操作（open|close）。"
+zh-tw = "操作（open|close）。"
+ja = "操作（open|close）。"
 
 [std.help.kick.about]
 en = "kick user from freq (op)"
 zh = "将用户移出频点（管理员）"
+zh-tw = "將使用者踢出頻點（管理員）"
+ja = "チャンネルからユーザーを追放（モデレーター）"
 
 [std.help.kick.user.help]
 en = "the full username, e.g., HZFY@192.168.78.91"
 zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
 
 [std.help.ban.about]
 en = "ban user from freq"
 zh = "封禁频点内用户"
+zh-tw = "封禁頻點內使用者"
+ja = "チャンネル内のユーザーを BAN"
 
 [std.help.ban.user.help]
 en = "the full username, e.g., HZFY@192.168.78.91"
 zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
 
 [std.help.unban.about]
 en = "unban banned users"
 zh = "解封被封禁的用户"
+zh-tw = "解封被封禁的使用者"
+ja = "BAN されたユーザーを解除"
 
 [std.help.unban.user.help]
 en = "the full username, e.g., HZFY@192.168.78.91"
 zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
 
 [std.help.mute.about]
 en = "mute a certain user, use `set QUIET true` to mute everyboy except mods."
 zh = "禁言指定用户；使用 `set QUIET true` 可静默除管理员外的所有人。"
+zh-tw = "禁言指定使用者；使用 `set QUIET true` 可靜默除管理員外的所有人。"
+ja = "指定ユーザーをミュート。`set QUIET true` でモデレーター以外を全員ミュートします。"
 
 [std.help.mute.user.help]
 en = "the full username, e.g., HZFY@192.168.78.91"
 zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
 
 [std.help.unmute.about]
 en = "mute reversed."
 zh = "解除禁言。"
+zh-tw = "解除禁言。"
+ja = "ミュートを解除します。"
 
 [std.help.unmute.user.help]
 en = "the full username, e.g., HZFY@192.168.78.91"
 zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
 
 [std.help.op.about]
 en = "give mod permission to a certain user."
 zh = "授予指定用户管理员权限。"
+zh-tw = "授予指定使用者管理員權限。"
+ja = "指定ユーザーにモデレーター権限を付与します。"
 
 [std.help.op.user.help]
 en = "the full username, e.g., HZFY@192.168.78.91"
 zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
 
 [std.help.deop.about]
 en = "take mod permission from a certain user, noone can deop creator."
 zh = "收回指定用户的管理员权限；无法解除创建者的权限。"
+zh-tw = "收回指定使用者的管理員權限；無法解除建立者的權限。"
+ja = "指定ユーザーのモデレーター権限を剥奪します。作成者の権限は剥奪できません。"
 
 [std.help.deop.user.help]
 en = "the full username, e.g., HZFY@192.168.78.91"
 zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
 
 [std.help.trop.about]
 en = "transfer creator permission."
 zh = "转移创建者权限。"
+zh-tw = "轉移建立者權限。"
+ja = "作成者権限を譲渡します。"
 
 [std.help.trop.user.help]
 en = "the full username, e.g., HZFY@192.168.78.91"
 zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
 
 [std.help.disband.about]
 en = "disband current frequency."
 zh = "解散当前频点。"
+zh-tw = "解散目前頻點。"
+ja = "現在のチャンネルを解散します。"
 
 [std.help.disband.force.help]
 en = "Force disband even with members."
 zh = "即使存在成员也强制解散。"
+zh-tw = "即使存在成員也強制解散。"
+ja = "メンバーがいても強制解散します。"
 
 [std.help.sleep.about]
 en = "Are you sleepy? Why not sleep for a while?"
 zh = "困了吗？何不休息一会儿？"
+zh-tw = "睏了嗎？何不休息一會兒？"
+ja = "眠いですか？少し休んでみては？"
 
 [std.help.sleep.time.help]
 en = "Aha... sleepy!"
 zh = "啊……好困！"
+zh-tw = "啊……好睏！"
+ja = "ああ……眠い！"
 
 [std.help.editor.about]
 en = "just opens an editor"
 zh = "仅打开一个编辑器"
+zh-tw = "僅開啟一個編輯器"
+ja = "エディターを開くだけ"
 
 [std.help.editor.file.help]
 en = "file to open, optional."
 zh = "要打开的文件，可选。"
+zh-tw = "要開啟的檔案，可選。"
+ja = "開くファイル（任意）。"
 
 [std.help.editor.editor.help]
 en = "set editor"
 zh = "设置编辑器"
+zh-tw = "設定編輯器"
+ja = "エディターを設定"
 
 [std.help.workspace.about]
 en = "Workspace support."
 zh = "工作区支持。"
+zh-tw = "工作區支援。"
+ja = "ワークスペース機能。"
 
 [std.help.workspace.new.about]
 en = "New workspace"
 zh = "新建工作区"
+zh-tw = "新建工作區"
+ja = "新規ワークスペース"
 
 [std.help.workspace.new.workspace_name.help]
 en = "workspace name. Defaults: Workspace-xxx\n"
 zh = "工作区名称。默认：Workspace-xxx\n"
+zh-tw = "工作區名稱。預設：Workspace-xxx\n"
+ja = "ワークスペース名。既定：Workspace-xxx\n"
 
 [std.help.workspace.new.enter.help]
 en = "Create and enter."
 zh = "创建并进入。"
+zh-tw = "建立並進入。"
+ja = "作成して入ります。"
 
 [std.help.workspace.rename.about]
 en = "Rename a workspace. Default: current workspace\n"
 zh = "重命名工作区。默认：当前工作区\n"
+zh-tw = "重新命名工作區。預設：目前工作區\n"
+ja = "ワークスペースをリネーム。既定：現在のワークスペース\n"
 
 [std.help.workspace.rename.source.help]
 en = "Original workspace name."
 zh = "原工作区名称。"
+zh-tw = "原工作區名稱。"
+ja = "元のワークスペース名。"
 
 [std.help.workspace.rename.target.help]
 en = "Final workspace name."
 zh = "新工作区名称。"
+zh-tw = "新工作區名稱。"
+ja = "新しいワークスペース名。"
 
 [std.help.workspace.delete.about]
 en = "Delete workspace. Default: current workspace\n"
 zh = "删除工作区。默认：当前工作区\n"
+zh-tw = "刪除工作區。預設：目前工作區\n"
+ja = "ワークスペースを削除。既定：現在のワークスペース\n"
 
 [std.help.workspace.delete.workspace_name.help]
 en = "workspace name."
 zh = "工作区名称。"
+zh-tw = "工作區名稱。"
+ja = "ワークスペース名。"
 
 [std.help.workspace.delete.force.help]
 en = "action without confirm."
 zh = "不确认直接执行。"
+zh-tw = "不確認直接執行。"
+ja = "確認なしで実行します。"
 
 [std.help.workspace.switch.about]
 en = "Switch to another workspace."
 zh = "切换到另一个工作区。"
+zh-tw = "切換到另一個工作區。"
+ja = "別のワークスペースに切り替えます。"
 
 [std.help.workspace.switch.workspace_name.help]
 en = "workspace name."
 zh = "工作区名称。"
+zh-tw = "工作區名稱。"
+ja = "ワークスペース名。"
 
 [std.help.workspace.list.about]
 en = "List all workspaces."
 zh = "列出所有工作区。"
+zh-tw = "列出所有工作區。"
+ja = "すべてのワークスペースを一覧表示します。"
 
 [std.help.workspace.show.about]
 en = "Show information for a certain workspace. Default: current workspace.\n"
 zh = "显示指定工作区的信息。默认：当前工作区。\n"
+zh-tw = "顯示指定工作區的資訊。預設：目前工作區。\n"
+ja = "指定ワークスペースの情報を表示。既定：現在のワークスペース。\n"
 
 [std.help.workspace.show.workspace_name.help]
 en = "workspace name."
 zh = "工作区名称。"
+zh-tw = "工作區名稱。"
+ja = "ワークスペース名。"
 
 [std.help.workspace.clone.about]
 en = "Clone a workspace. Default: current workspace.\n"
 zh = "克隆工作区。默认：当前工作区\n"
+zh-tw = "複製工作區。預設：目前工作區\n"
+ja = "ワークスペースをクローン。既定：現在のワークスペース\n"
 
 [std.help.workspace.clone.source.help]
 en = "Original workspace name."
 zh = "原工作区名称。"
+zh-tw = "原工作區名稱。"
+ja = "元のワークスペース名。"
 
 [std.help.workspace.clone.target.help]
 en = "Final workspace name."
 zh = "新工作区名称。"
+zh-tw = "新工作區名稱。"
+ja = "新しいワークスペース名。"
 
 [std.help.workspace.export.about]
 en = "Export workspace information to a file. Default: current workspace.\n"
 zh = "将工作区信息导出到文件。默认：当前工作区\n"
+zh-tw = "將工作區資訊匯出到檔案。預設：目前工作區\n"
+ja = "ワークスペース情報をファイルにエクスポート。既定：現在のワークスペース\n"
 
 [std.help.workspace.export.workspace_name.help]
 en = "workspace name."
 zh = "工作区名称。"
+zh-tw = "工作區名稱。"
+ja = "ワークスペース名。"
 
 [std.help.workspace.export.output.help]
 en = "workspace output file. Default: <PROGRAM_DIR>/workspaces/<WORKSPACE_NAME>.toml\n"
 zh = "工作区输出文件。默认：<PROGRAM_DIR>/workspaces/<WORKSPACE_NAME>.toml\n"
+zh-tw = "工作區輸出檔案。預設：<PROGRAM_DIR>/workspaces/<WORKSPACE_NAME>.toml\n"
+ja = "ワークスペース出力ファイル。既定：<PROGRAM_DIR>/workspaces/<WORKSPACE_NAME>.toml\n"
 
 [std.help.workspace.import.about]
 en = "Import workspace information."
 zh = "导入工作区信息。"
+zh-tw = "匯入工作區資訊。"
+ja = "ワークスペース情報をインポートします。"
 
 [std.help.workspace.import.workspace_file.help]
 en = "workspace file."
 zh = "工作区文件。"
+zh-tw = "工作區檔案。"
+ja = "ワークスペースファイル。"
 
 [std.help.feedback.about]
 en = "Send feedback."
 zh = "发送反馈。"
+zh-tw = "發送回饋。"
+ja = "フィードバックを送信します。"
 
 [std.help.feedback.content.help]
 en = "Your feedback content. fallbacks to editor."
 zh = "你的反馈内容；未提供时回退到编辑器。"
+zh-tw = "你的回饋內容；未提供時回退到編輯器。"
+ja = "フィードバック内容。未指定時はエディターにフォールバックします。"
 
 [std.help.restart.about]
 en = "Reload runtime state; `--hard` restarts the client process"
 zh = "重载运行态；`--hard` 重启客户端进程"
+zh-tw = "重載執行態；`--hard` 重啟用戶端進程"
+ja = "実行状態を再読み込み。`--hard` でクライアントプロセスを再起動します"
 
 [std.help.restart.hard.help]
 en = "Exit and relaunch the client process with the original arguments"
 zh = "退出后以原始参数重新拉起客户端进程"
+zh-tw = "退出後以原始參數重新拉起用戶端進程"
+ja = "終了後、元の引数でクライアントプロセスを再起動します"
 
 [std.msg.restart.soft]
 en = "Runtime state reloaded (aliases, macros, options); connection and plugins kept."
 zh = "运行态已重载（别名、宏、配置）；连接与插件保持不变。"
+zh-tw = "執行態已重載（別名、巨集、配置）；連線與插件保持不變。"
+ja = "実行状態を再読み込みしました（エイリアス、マクロ、設定）。接続とプラグインは保持されます。"
 
 [std.msg.restart.hard]
 en = "Restarting the client process..."
 zh = "正在重启客户端进程……"
+zh-tw = "正在重啟用戶端進程……"
+ja = "クライアントプロセスを再起動しています……"
