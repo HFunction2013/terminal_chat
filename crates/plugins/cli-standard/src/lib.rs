@@ -72,13 +72,12 @@ mod command {
 
     include!(concat!(env!("OUT_DIR"), "/command.rs"));
     pub static CMD: LazyLock<Command> = LazyLock::new(|| {
-        let cmd = add_commands(
+        add_commands(
             Command::new(&*METADATA.command_name)
                 .version(&*METADATA.version)
                 .author(&*METADATA.author)
                 .about(&*METADATA.description),
-        );
-        crate::cmd_i18n::localize_commands(cmd)
+        )
     });
 }
 #[ffi_export]
@@ -130,7 +129,10 @@ pub fn run_command(args: &safer_ffi::Vec<safer_ffi::String>) -> CmdResult {
 
     let full_args_refs: Vec<&str> = args.iter().map(|s| s.as_ref()).collect();
 
-    match (*command::CMD).clone().try_get_matches_from(&full_args_refs) {
+    // 每次执行前按当前语言现译命令树：`CMD` 只保留原始英文骨架，避免首次构建时
+    // 把 about/help 固化成当时语言，之后 `setg LANGUAGE` 切换不生效。
+    let cmd = crate::cmd_i18n::localize_commands((*command::CMD).clone());
+    match cmd.try_get_matches_from(&full_args_refs) {
         Ok(matches) => {
             // IN_CMD.store(true, Ordering::SeqCst);
             // cli_core will store it.
