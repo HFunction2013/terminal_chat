@@ -5,8 +5,8 @@ use std::path::PathBuf;
 fn main() {
     write_built_file().unwrap();
 
-    // Compile in the CLI bilingual dictionary (en/zh) from the top-level
-    // i18n/ directory; the generated module is included by src/main.rs.
+    // Compile in the CLI four-language dictionary (en/zh/zh-tw/ja) from the
+    // top-level i18n/ directory; the generated module is included by src/main.rs.
     let toml_path = "../../i18n/cli.toml";
     let toml = fs::read_to_string(toml_path).expect("read i18n/cli.toml");
     let code = i18n_build::generate(&toml);

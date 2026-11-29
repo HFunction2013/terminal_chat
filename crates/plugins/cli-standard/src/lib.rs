@@ -244,4 +244,28 @@ mod i18n_tests {
             assert!(!zh.contains("已弃用"), "{key} zh: {zh}");
         }
     }
+
+    #[test]
+    fn zh_tw_and_ja_entries_populated() {
+        // Every cli-standard entry must carry a Traditional Chinese and Japanese
+        // translation; an empty column would silently fall back to English.
+        for (key, _en, _zh, zh_tw, ja) in super::i18n::entries() {
+            assert!(!zh_tw.is_empty(), "missing zh-tw: {key}");
+            assert!(!ja.is_empty(), "missing ja: {key}");
+        }
+    }
+
+    #[test]
+    fn four_language_lookup_sample() {
+        assert_eq!(t_lang(Lang::ZhTw, "std.group.connection"), "連線");
+        assert_eq!(t_lang(Lang::Ja, "std.group.connection"), "接続");
+        assert_eq!(
+            t_lang(Lang::ZhTw, "std.msg.restart.soft"),
+            "執行態已重載（別名、巨集、配置）；連線與插件保持不變。"
+        );
+        assert_eq!(
+            t_lang(Lang::Ja, "std.msg.restart.soft"),
+            "実行状態を再読み込みしました（エイリアス、マクロ、設定）。接続とプラグインは保持されます。"
+        );
+    }
 }

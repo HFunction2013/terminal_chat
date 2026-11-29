@@ -806,4 +806,17 @@ mod tests {
         // `t()` goes through the env-locale detector; known keys resolve either way.
         assert!(!t("srv.session.direct").is_empty());
     }
+
+    #[test]
+    fn zh_tw_and_ja_entries_populated_except_probe() {
+        // The fallback probe intentionally ships empty non-en columns; every
+        // other entry must carry a zh-tw and ja translation.
+        for (key, _en, _zh, zh_tw, ja) in super::i18n::entries() {
+            if *key == "srv.test.zh_fallback_probe" {
+                continue;
+            }
+            assert!(!zh_tw.is_empty(), "missing zh-tw: {key}");
+            assert!(!ja.is_empty(), "missing ja: {key}");
+        }
+    }
 }
