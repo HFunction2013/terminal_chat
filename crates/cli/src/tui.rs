@@ -1349,11 +1349,37 @@ fn confirm_message(cmd: &str, argv: &[String]) -> String {
     }
 }
 
+/// 单个字符在等宽终端的显示列宽：ASCII 记 1，CJK 表意文字 / 假名 / 谚文 /
+/// 全角形式记 2。不引入 unicode-width 依赖，覆盖本项目实际用到的字符区间。
+fn char_display_width(c: char) -> usize {
+    let cp = c as u32;
+    let wide = matches!(cp,
+        0x1100..=0x115F            // Hangul Jamo
+        | 0x2E80..=0x2EFF         // CJK Radicals Supplement
+        | 0x3000..=0x303F         // CJK symbols and punctuation
+        | 0x3040..=0x30FF         // Hiragana / Katakana
+        | 0x3400..=0x4DBF         // CJK Unified Extension A
+        | 0x4E00..=0x9FFF         // CJK Unified Ideographs
+        | 0xAC00..=0xD7A3         // Hangul Syllables
+        | 0xF900..=0xFAFF         // CJK Compatibility Ideographs
+        | 0xFE30..=0xFE4F         // CJK Compatibility Forms
+        | 0xFF00..=0xFF60         // Fullwidth Forms
+        | 0xFFE0..=0xFFE6         // Fullwidth signs
+    );
+    if wide { 2 } else { 1 }
+}
+
+/// 字符串在等宽终端的显示列宽（按字符宽度求和，不按字符个数）。
+fn display_width(s: &str) -> usize {
+    s.chars().map(char_display_width).sum()
+}
+
 /// 侧栏栏目标题行文本：左标题、右侧状态符号，空格补到侧栏内宽。
-/// 侧栏宽 26，左右各 1 格内边距，内宽 24。
+/// 侧栏宽 26，左右各 1 格内边距，内宽 24。宽度按终端列宽计算，避免 CJK
+/// 全角字符被按 1 列计数后把尾部 `#`/`>` 挤出侧栏。
 fn section_header_text(title: &str, glyph: &str) -> String {
     const SIDEBAR_INNER: usize = 24;
-    let used = title.chars().count() + glyph.chars().count();
+    let used = display_width(title) + display_width(glyph);
     let pad = SIDEBAR_INNER.saturating_sub(used).max(1);
     format!("{title}{:pad$}{glyph}", "")
 }
@@ -3309,6 +3335,16 @@ mod tests {
         assert_eq!(app.plugins[1].name, "extra");
         assert_eq!(app.plugins[1].namespace, "xns");
         assert!(!app.plugins[1].active);
+    }
+
+    #[test]
+    fn section_header_text_keeps_glyph_for_cjk_title() {
+        let open = section_header_text("会话", "#");
+        assert!(open.contains('#'), "expanded glyph kept: {open:?}");
+        assert!(display_width(&open) <= 24, "open row fits inner width: {open:?}");
+        let closed = section_header_text("成员", ">");
+        assert!(closed.contains('>'), "collapsed glyph kept: {closed:?}");
+        assert!(display_width(&closed) <= 24, "closed row fits inner width: {closed:?}");
     }
 
     #[test]
