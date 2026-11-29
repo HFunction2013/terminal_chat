@@ -221,17 +221,30 @@ fn list_commands(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result
 }
 
 /// 列出指定父命令的直接子命令名（排序去重）。
+///
+/// 若父词是一个已挂载的命名空间别名（`command_name`，如 `std`），命令表里没有以它
+/// 为 `parent` 的行；此时回退返回归属该插件的顶层命令，使 `std <空格>` 后能补全插件命令。
 #[register_hook]
 fn list_subcommands(
     parent: &safer_ffi::String,
     out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>,
 ) -> Result {
     let table = TABLE.lock().unwrap();
+    let parent_s = parent.to_string();
     let mut names: Vec<String> = table
         .iter()
-        .filter(|e| e.parent == Some(parent.to_string()))
+        .filter(|e| e.parent == Some(parent_s.clone()))
         .map(|e| e.name.clone())
         .collect();
+    if names.is_empty() {
+        if let Some(meta) = crate::plugins::plugin_by_command_name(&parent_s) {
+            names = table
+                .iter()
+                .filter(|e| e.owner == meta.name.to_string() && e.parent.is_none())
+                .map(|e| e.name.clone())
+                .collect();
+        }
+    }
     names.sort();
     names.dedup();
     let vec: safer_ffi::vec::Vec<safer_ffi::String> =
@@ -354,6 +367,26 @@ mod tests {
         });
         assert!(!after.iter().any(|c| c == "nst"));
         assert!(!after.iter().any(|c| c == "hello"));
+    }
+
+    #[test]
+    fn list_subcommands_expands_namespace_alias_to_top_level() {
+        let mut meta = cli_core_types::PluginMetadata::default();
+        meta.name = "ns-plug-sub".into();
+        meta.command_name = "nst".into();
+        meta.command_yaml = "commands:\n  - name: hello\n  - name: world\n".into();
+        unsafe {
+            let _ = crate::plugins::register_plugin(&meta);
+        }
+        let subs = list_rows(|out| unsafe {
+            let _ = list_subcommands(&"nst".into(), out);
+        });
+        // 命名空间别名后应补出该插件的顶层命令。
+        assert!(subs.iter().any(|c| c == "hello"));
+        assert!(subs.iter().any(|c| c == "world"));
+        unsafe {
+            let _ = crate::plugins::unregister_plugin(&"ns-plug-sub".into());
+        }
     }
 
     #[test]
