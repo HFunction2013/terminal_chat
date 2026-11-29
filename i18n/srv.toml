@@ -1,10 +1,15 @@
 # Terminal Chat — SRV host strings (handshake messages).
-# Languages retained: en (English), zh (Simplified Chinese) only.
+# Languages retained: en (English), zh (Simplified Chinese), zh-tw (Traditional
+# Chinese), ja (Japanese). Missing entries fall back per chain to English.
 
 [srv.welcome]
 en = "welcome, {user}@{ip}"
 zh = "欢迎，{user}@{ip}"
+zh-tw = "歡迎，{user}@{ip}"
+ja = "ようこそ、{user}@{ip}"
 
 [srv.bye]
 en = "bye"
 zh = "再见"
+zh-tw = "再見"
+ja = "さようなら"

@@ -367,9 +367,9 @@ mod tests {
     fn i18n_lookup_en_zh() {
         use crate::i18n::{Lang, t_lang};
         assert_eq!(t_lang(Lang::En, "srv.bye"), "bye");
-        assert_eq!(t_lang(Lang::Zh, "srv.bye"), "再见");
+        assert_eq!(t_lang(Lang::ZhCn, "srv.bye"), "再见");
         // Welcome template keeps its placeholders for the caller to fill.
         assert!(t_lang(Lang::En, "srv.welcome").contains("{user}"));
-        assert!(t_lang(Lang::Zh, "srv.welcome").contains("{ip}"));
+        assert!(t_lang(Lang::ZhCn, "srv.welcome").contains("{ip}"));
     }
 }

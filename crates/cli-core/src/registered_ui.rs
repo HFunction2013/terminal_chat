@@ -426,8 +426,8 @@ mod tests {
     #[test]
     fn register_menu_item_is_idempotent() {
         clear_lang();
-        crate::i18n::register_entry("ui-test", "menu.connect", "Connect", "连接");
-        crate::i18n::register_entry("ui-test", "menu.group.conn", "Connection", "连接组");
+        crate::i18n::register_entry("ui-test", "menu.connect", "Connect", "连接", "", "");
+        crate::i18n::register_entry("ui-test", "menu.group.conn", "Connection", "连接组", "", "");
         set_lang("en");
         unsafe {
             let _ = register_menu_item(
@@ -478,8 +478,15 @@ mod tests {
     #[test]
     fn form_spec_round_trips_via_out() {
         clear_lang();
-        crate::i18n::register_entry("ui-test", "spec.join", "Join Frequency", "加入频道");
-        crate::i18n::register_entry("ui-test", "field.freq_id", "Frequency ID:", "频道 ID:");
+        crate::i18n::register_entry("ui-test", "spec.join", "Join Frequency", "加入频道", "", "");
+        crate::i18n::register_entry(
+            "ui-test",
+            "field.freq_id",
+            "Frequency ID:",
+            "频道 ID:",
+            "",
+            "",
+        );
         set_lang("en");
         unsafe {
             let _ = register_form_spec(&"spec.join".into(), &"join_rt".into(), &"join_rt ".into());
@@ -503,7 +510,7 @@ mod tests {
     #[test]
     fn side_item_templates_round_trip_via_out() {
         clear_lang();
-        crate::i18n::register_entry("ui-test", "side.plugin", "Plugin", "插件");
+        crate::i18n::register_entry("ui-test", "side.plugin", "Plugin", "插件", "", "");
         set_lang("en");
         unsafe {
             let _ = register_side_section(
@@ -549,7 +556,7 @@ mod tests {
         clear_lang();
         unsafe {
             crate::plugins::set_current_owner(Some("ui-plug-a".to_string()));
-            crate::i18n::register_entry("ui-plug-a", "menu.a", "Owner A Menu", "A 菜单");
+            crate::i18n::register_entry("ui-plug-a", "menu.a", "Owner A Menu", "A 菜单", "", "");
             let _ = register_menu_item(
                 &"menu.a".into(),
                 &"menu.g".into(),
@@ -565,7 +572,7 @@ mod tests {
                 &"plugins".into(),
             );
             crate::plugins::set_current_owner(Some("ui-plug-b".to_string()));
-            crate::i18n::register_entry("ui-plug-b", "menu.b", "Owner B Menu", "B 菜单");
+            crate::i18n::register_entry("ui-plug-b", "menu.b", "Owner B Menu", "B 菜单", "", "");
             let _ = register_menu_item(
                 &"menu.b".into(),
                 &"menu.g".into(),

@@ -1,5 +1,6 @@
 # Terminal Chat — CLI strings.
-# Languages retained: en (English), zh (Simplified Chinese) only.
+# Languages retained: en (English), zh (Simplified Chinese), zh-tw (Traditional
+# Chinese), ja (Japanese). Missing entries fall back per chain to English.
 #
 # Format (hand-parsed by the crate build script; keep values double-quoted,
 # no embedded double quotes or backslash escapes in this first batch):
@@ -7,181 +8,271 @@
 #   [key]
 #   en = "English text"
 #   zh = "简体中文"
+#   zh-tw = "繁體中文"
+#   ja = "日本語"
 #
 # Placeholders such as {user} are left to the caller to fill with format!.
 
 [menu.file]
 en = "File"
 zh = "文件"
+zh-tw = "檔案"
+ja = "ファイル"
 
 [menu.file.exit]
 en = "Exit"
 zh = "退出"
+zh-tw = "離開"
+ja = "終了"
 
 [menu.help]
 en = "Help"
 zh = "帮助"
+zh-tw = "說明"
+ja = "ヘルプ"
 
 [menu.help.about]
 en = "About"
 zh = "关于"
+zh-tw = "關於"
+ja = "このアプリについて"
 
 [menu.help.copyright]
 en = "Copyright"
 zh = "版权"
+zh-tw = "版權"
+ja = "著作権"
 
 [menu.help.license]
 en = "License"
 zh = "许可"
+zh-tw = "授權"
+ja = "ライセンス"
 
 [menu.help.help]
 en = "Help"
 zh = "帮助"
+zh-tw = "說明"
+ja = "ヘルプ"
 
 [dialog.close]
 en = "Close"
 zh = "关闭"
+zh-tw = "關閉"
+ja = "閉じる"
 
 [dialog.confirm]
 en = "Confirm"
 zh = "确认"
+zh-tw = "確認"
+ja = "確認"
 
 [dialog.confirm_hint]
 en = "Enter: confirm    Esc: cancel"
 zh = "回车：确认    Esc：取消"
+zh-tw = "Enter：確認    Esc：取消"
+ja = "Enter: 確認    Esc: キャンセル"
 
 [dialog.connect]
 en = "Connect"
 zh = "连接"
+zh-tw = "連線"
+ja = "接続"
 
 [dialog.connect_server]
 en = "Server [host:port]:"
 zh = "服务器 [主机:端口]："
+zh-tw = "伺服器 [主機:連接埠]："
+ja = "サーバー [ホスト:ポート]："
 
 [dialog.nickname]
 en = "Nickname:"
 zh = "昵称："
+zh-tw = "暱稱："
+ja = "ニックネーム："
 
 [dialog.build_info]
 en = "Build Info"
 zh = "构建信息"
+zh-tw = "建置資訊"
+ja = "ビルド情報"
 
 [tui.hint]
 en = "[tui] Chat: Up/Down history, Tab complete, Enter accept/run, Esc close popup, F10/Alt menu, Ctrl+Q quit."
 zh = "[tui] 聊天：上/下翻历史，Tab 补全，回车接受/执行，Esc 关闭弹窗，F10/Alt 菜单，Ctrl+Q 退出。"
+zh-tw = "[tui] 聊天：上/下翻歷史，Tab 補全，Enter 接受/執行，Esc 關閉彈窗，F10/Alt 選單，Ctrl+Q 離開。"
+ja = "[tui] チャット: 上下で履歴、Tab 補完、Enter で実行、Esc でポップアップを閉じる、F10/Alt でメニュー、Ctrl+Q で終了。"
 
 [start.loading_config]
 en = "Loading config"
 zh = "加载配置"
+zh-tw = "載入設定"
+ja = "設定を読み込み中"
 
 [start.initializing_modules]
 en = "Initializing modules"
 zh = "初始化模块"
+zh-tw = "初始化模組"
+ja = "モジュールを初期化中"
 
 [start.connecting_server]
 en = "Connecting to server"
 zh = "连接服务器"
+zh-tw = "連線伺服器"
+ja = "サーバーに接続中"
 
 [start.verifying_assets]
 en = "Verifying assets"
 zh = "校验资源"
+zh-tw = "驗證資源"
+ja = "アセットを検証中"
 
 [start.starting_services]
 en = "Starting services"
 zh = "启动服务"
+zh-tw = "啟動服務"
+ja = "サービスを起動中"
 
 [start.all_systems_ready]
 en = "All systems ready!"
 zh = "全部就绪！"
+zh-tw = "一切就緒！"
+ja = "準備完了！"
 
 [start.starting_note]
 en = "Terminal Chat Starting"
 zh = "Terminal Chat 启动中"
+zh-tw = "Terminal Chat 啟動中"
+ja = "Terminal Chat 起動中"
 
 [repl.bye]
 en = "Bye"
 zh = "再见"
+zh-tw = "再見"
+ja = "さようなら"
 
 [repl.interrupt_hint]
 en = " (interrupt sent to current command)"
 zh = "（已向当前命令发送中断）"
+zh-tw = "（已向目前命令傳送中斷）"
+ja = "（現在のコマンドに割り込みを送信しました）"
 
 [repl.prev_still_running]
 en = "Previous command still running; wait for it to finish."
 zh = "上一条命令仍在运行，请等待其结束。"
+zh-tw = "上一條命令仍在執行，請等待其結束。"
+ja = "前のコマンドが実行中です。終了までお待ちください。"
 
 [repl.worker_unavailable]
 en = "Command worker unavailable."
 zh = "命令执行器不可用。"
+zh-tw = "命令執行器無法使用。"
+ja = "コマンド実行ワーカーが利用できません。"
 
 [repl.saying_error]
 en = "Error choosing saying"
 zh = "获取格言失败"
+zh-tw = "取得格言失敗"
+ja = "格言の取得に失敗しました"
 
 [repl.welcome_tip]
 en = "Type \"help\", \"copyright\" or \"license\" for more information."
 zh = "输入 \"help\"、\"copyright\" 或 \"license\" 查看更多信息。"
+zh-tw = "輸入 \"help\"、\"copyright\" 或 \"license\" 查看更多資訊。"
+ja = "詳細は \"help\"、\"copyright\" または \"license\" と入力してください。"
 
 [help.line1]
 en = "Built-in: exit/quit/q  quit | clear  clear log | version  version | build_info  build info"
 zh = "内置：exit/quit/q  退出 | clear  清空日志 | version  版本 | build_info  构建信息"
+zh-tw = "內建：exit/quit/q  離開 | clear  清空日誌 | version  版本 | build_info  建置資訊"
+ja = "組み込み: exit/quit/q  終了 | clear  ログを消去 | version  バージョン | build_info  ビルド情報"
 
 [help.line2]
 en = "          about  version + build info | copyright  copyright | license  license | coffee  coffee | saying  fortune | help  this help"
 zh = "          about  版本+构建信息 | copyright  版权 | license  许可 | coffee  咖啡 | saying  格言 | help  本帮助"
+zh-tw = "          about  版本+建置資訊 | copyright  版權 | license  授權 | coffee  咖啡 | saying  格言 | help  本說明"
+ja = "          about  バージョン+ビルド情報 | copyright  著作権 | license  ライセンス | coffee  コーヒー | saying  格言 | help  このヘルプ"
 
 [help.line3]
 en = "Commands: connect  connect | msg -m <text>  send message | join_freq <freq> [password] | create_freq <freq>"
 zh = "命令：connect  连接 | msg -m <文本>  发送消息 | join_freq <频点> [密码] | create_freq <频点>"
+zh-tw = "命令：connect  連線 | msg -m <文字>  傳送訊息 | join_freq <頻點> [密碼] | create_freq <頻點>"
+ja = "コマンド: connect  接続 | msg -m <テキスト>  メッセージ送信 | join_freq <周波数> [パスワード] | create_freq <周波数>"
 
 [help.line4]
 en = "          show active_users | show active_freqs | workspace list | ls | upload | download"
 zh = "          show active_users | show active_freqs | workspace list | ls | upload | download"
+zh-tw = "          show active_users | show active_freqs | workspace list | ls | upload | download"
+ja = "          show active_users | show active_freqs | workspace list | ls | upload | download"
 
 [tui.interrupt]
 en = "^C Interrupting current command."
 zh = "^C 正在中断当前命令。"
+zh-tw = "^C 正在中斷目前命令。"
+ja = "^C 現在のコマンドを中断しています。"
 
 [tui.none]
 en = "(none)"
 zh = "（无）"
+zh-tw = "（無）"
+ja = "（なし）"
 
 [tui.not_joined]
 en = "(not joined)"
 zh = "（未加入）"
+zh-tw = "（未加入）"
+ja = "（未参加）"
 
 [tui.not_connected]
 en = "Not connected. Run `connect` first."
 zh = "尚未连接，请先运行 `connect`。"
+zh-tw = "尚未連線，請先執行 `connect`。"
+ja = "接続されていません。先に `connect` を実行してください。"
 
 [tui.animated_in_tui]
 en = "`{cmd}` is an animated terminal command; run it in the REPL, not the TUI."
 zh = "`{cmd}` 是终端动画命令，请在 REPL 中运行，不要在 TUI 内运行。"
+zh-tw = "`{cmd}` 是終端動畫命令，請在 REPL 中執行，不要在 TUI 內執行。"
+ja = "`{cmd}` はアニメーション端末コマンドです。TUI ではなく REPL で実行してください。"
 
 [tui.sleep_in_tui]
 en = "`sleep` blocks the TUI event loop; run it in the REPL, not the TUI."
 zh = "`sleep` 会阻塞 TUI 事件循环，请在 REPL 中运行。"
+zh-tw = "`sleep` 會阻塞 TUI 事件循環，請在 REPL 中執行。"
+ja = "`sleep` は TUI イベントループをブロックします。REPL で実行してください。"
 
 [tui.worker_busy]
 en = "A command is still running; wait for it to finish."
 zh = "上一条命令仍在运行，请等待其结束。"
+zh-tw = "上一條命令仍在執行，請等待其結束。"
+ja = "コマンドが実行中です。終了までお待ちください。"
 
 [confirm.disband]
 en = "Really disband this frequency? This cannot be undone."
 zh = "确定解散此频点吗？此操作不可撤销。"
+zh-tw = "確定解散此頻點嗎？此操作不可復原。"
+ja = "この周波数を解散しますか？この操作は元に戻せません。"
 
 [confirm.kick]
 en = "Really kick {target}?"
 zh = "确定踢出 {target} 吗？"
+zh-tw = "確定踢出 {target} 嗎？"
+ja = "{target} を追い出しますか？"
 
 [confirm.ban]
 en = "Really ban {target}?"
 zh = "确定封禁 {target} 吗？"
+zh-tw = "確定封鎖 {target} 嗎？"
+ja = "{target} をBANしますか？"
 
 [confirm.rm]
 en = "Really remove remote file {target}?"
 zh = "确定删除远端文件 {target} 吗？"
+zh-tw = "確定刪除遠端檔案 {target} 嗎？"
+ja = "リモートファイル {target} を削除しますか？"
 
 [confirm.run]
 en = "Really run: {argv}?"
 zh = "确定执行：{argv} 吗？"
+zh-tw = "確定執行：{argv} 嗎？"
+ja = "実行します：{argv} か？"

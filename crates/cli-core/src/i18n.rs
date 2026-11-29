@@ -1,10 +1,13 @@
 //! 运行时 i18n 词典与语言解析。
 //!
-//! 插件在初始化阶段经 `register_i18n_entry` 上报编译期词典条目（key/en/zh）；
-//! UI 注册表只存 i18n key，查询时按当前语言现译，不在注册时固化译文快照。
+//! 插件在初始化阶段经 `register_i18n_entry` 上报编译期词典条目
+//! （key/en/zh-cn/zh-tw/ja）；UI 注册表只存 i18n key，查询时按当前语言现译，
+//! 不在注册时固化译文快照。
 //!
 //! 语言来源：全局选项 `LANGUAGE` 优先（core 内部直读，不经 FFI）；选项缺失或
 //! 无法解析时回退进程环境变量（`LANG` → `LC_ALL`），再回退英文。
+//!
+//! 回退链：`ja -> zh-tw -> zh-cn -> en`；`zh-tw -> zh-cn -> en`；`zh-cn -> en`。
 
 use ::safer_ffi::prelude::*;
 use cli_core_types::Result;
@@ -13,11 +16,13 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex};
 
-/// 支持的语言（内部枚举；序号经 FFI 对外暴露：En=0，Zh=1）。
+/// 支持的语言（内部枚举；序号经 FFI 对外暴露：En=0，ZhCn=1，ZhTw=2，Ja=3）。
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Lang {
     En,
-    Zh,
+    ZhCn,
+    ZhTw,
+    Ja,
 }
 
 /// 运行时词典条目。
@@ -25,6 +30,8 @@ struct DictEntry {
     owner: String,
     en: String,
     zh: String,
+    zh_tw: String,
+    ja: String,
 }
 
 static DICT: LazyLock<Mutex<HashMap<String, DictEntry>>> =
@@ -35,13 +42,21 @@ fn normalize_locale(s: &str) -> String {
     s.trim().to_ascii_lowercase().replace('_', "-")
 }
 
-/// 解析单个语言值：归一化后空串 → `None`；`zh*` → `Zh`；其余非空 → `En`。
+/// 解析单个语言值：归一化后空串 → `None`；按别名映射到对应语言，其余非空 → `En`。
 fn parse_value(v: &str) -> Option<Lang> {
     let v = normalize_locale(v);
     if v.is_empty() {
         return None;
     }
-    Some(if v.starts_with("zh") { Lang::Zh } else { Lang::En })
+    // 去掉 `.UTF-8` / `@euro` 等编码或修饰后缀，取主子标签。
+    let base = v.split('.').next().unwrap_or(&v).split('@').next().unwrap_or(&v);
+    let lang = match base {
+        b if b == "ja" || b == "ja-jp" => Lang::Ja,
+        b if b == "zh-tw" || b == "zh-hant" || b == "zh-hk" || b == "zh-mo" => Lang::ZhTw,
+        b if b.starts_with("zh") => Lang::ZhCn,
+        _ => Lang::En,
+    };
+    Some(lang)
 }
 
 /// 解析可含 `:` 分隔优先级列表的 locale 值（如 `LANGUAGE=zh_CN:zh:en_US`）；
@@ -50,7 +65,7 @@ fn parse_locale_list(v: &str) -> Option<Lang> {
     v.split(':').find_map(parse_value)
 }
 
-/// Windows：读取用户首选 UI 语言；`zh-*` → `Zh`，其余非空 → `En`；取不到 → `None`。
+/// Windows：读取用户首选 UI 语言；按别名映射，取不到 → `None`。
 #[cfg(windows)]
 fn system_preferred_lang() -> Option<Lang> {
     #[link(name = "kernel32")]
@@ -117,31 +132,45 @@ pub(crate) fn current_lang() -> Lang {
 }
 
 /// 上报一条词典条目；同 owner+key 覆盖；owner 为空串记为 `"host"`。
-pub(crate) fn register_entry(owner: &str, key: &str, en: &str, zh: &str) {
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn register_entry(owner: &str, key: &str, en: &str, zh: &str, zh_tw: &str, ja: &str) {
     let owner = if owner.is_empty() { "host" } else { owner };
     let mut dict = DICT.lock().unwrap();
     dict.insert(
         key.to_string(),
-        DictEntry { owner: owner.to_string(), en: en.to_string(), zh: zh.to_string() },
+        DictEntry {
+            owner: owner.to_string(),
+            en: en.to_string(),
+            zh: zh.to_string(),
+            zh_tw: zh_tw.to_string(),
+            ja: ja.to_string(),
+        },
     );
 }
 
-/// 按当前语言翻译；未找到返回 key 本身；`Zh` 下 zh 为空回退 en。
+/// 取首个非空候选，全空回退英文。
+fn pick<'a>(en: &'a str, candidates: &[&'a str]) -> &'a str {
+    for c in candidates {
+        if !c.is_empty() {
+            return c;
+        }
+    }
+    en
+}
+
+/// 按当前语言翻译；未找到返回 key 本身；缺译按回退链落到英文。
 pub(crate) fn translate(key: &str) -> String {
     let dict = DICT.lock().unwrap();
     let Some(entry) = dict.get(key) else {
         return key.to_string();
     };
-    match current_lang() {
-        Lang::En => entry.en.clone(),
-        Lang::Zh => {
-            if entry.zh.is_empty() {
-                entry.en.clone()
-            } else {
-                entry.zh.clone()
-            }
-        }
-    }
+    let text = match current_lang() {
+        Lang::En => entry.en.as_str(),
+        Lang::ZhCn => pick(&entry.en, &[&entry.zh]),
+        Lang::ZhTw => pick(&entry.en, &[&entry.zh_tw, &entry.zh]),
+        Lang::Ja => pick(&entry.en, &[&entry.ja, &entry.zh_tw, &entry.zh]),
+    };
+    text.to_string()
 }
 
 /// 移除归属为 `owner` 的全部词典条目（卸载插件时调用）。
@@ -160,9 +189,18 @@ fn register_i18n_entry(
     key: &safer_ffi::String,
     en: &safer_ffi::String,
     zh: &safer_ffi::String,
+    zh_tw: &safer_ffi::String,
+    ja: &safer_ffi::String,
 ) -> Result {
     let owner = crate::plugins::current_owner().unwrap_or_default();
-    register_entry(&owner, &key.to_string(), &en.to_string(), &zh.to_string());
+    register_entry(
+        &owner,
+        &key.to_string(),
+        &en.to_string(),
+        &zh.to_string(),
+        &zh_tw.to_string(),
+        &ja.to_string(),
+    );
     Result::success()
 }
 
@@ -173,12 +211,14 @@ fn lookup_i18n(key: &safer_ffi::String, out: Out<'_, safer_ffi::String>) -> Resu
     Result::success()
 }
 
-/// 当前语言序号：`En=0`，`Zh=1`。
+/// 当前语言序号：`En=0`，`ZhCn=1`，`ZhTw=2`，`Ja=3`。
 #[register_hook]
 fn get_current_lang(out: Out<'_, i32>) -> Result {
     let ord = match current_lang() {
         Lang::En => 0,
-        Lang::Zh => 1,
+        Lang::ZhCn => 1,
+        Lang::ZhTw => 2,
+        Lang::Ja => 3,
     };
     out.write(ord);
     Result::success()
@@ -196,7 +236,13 @@ mod tests {
     #[test]
     fn parse_value_recognizes_chinese_aliases() {
         for zh in ["zh", "zh-cn", "zh-hans", "zh-Hans", "zh_CN.UTF-8", "ZH"] {
-            assert_eq!(parse_value(zh), Some(Lang::Zh), "{zh}");
+            assert_eq!(parse_value(zh), Some(Lang::ZhCn), "{zh}");
+        }
+        for tw in ["zh-tw", "zh-hant", "zh-hk", "zh-mo", "zh_TW", "zh-HK"] {
+            assert_eq!(parse_value(tw), Some(Lang::ZhTw), "{tw}");
+        }
+        for ja in ["ja", "ja-jp", "ja_JP.UTF-8"] {
+            assert_eq!(parse_value(ja), Some(Lang::Ja), "{ja}");
         }
         for en in ["en", "en_US", "fr", "de_DE.UTF-8"] {
             assert_eq!(parse_value(en), Some(Lang::En), "{en}");
@@ -208,8 +254,10 @@ mod tests {
     #[test]
     fn parse_locale_list_splits_colon_and_normalizes() {
         // 冒号优先级列表取首个非空片段；下划线归一为连字符。
-        assert_eq!(parse_locale_list("zh_CN:zh:en_US"), Some(Lang::Zh));
-        assert_eq!(parse_locale_list("zh-Hans.UTF-8"), Some(Lang::Zh));
+        assert_eq!(parse_locale_list("zh_CN:zh:en_US"), Some(Lang::ZhCn));
+        assert_eq!(parse_locale_list("zh-Hans.UTF-8"), Some(Lang::ZhCn));
+        assert_eq!(parse_locale_list("zh-TW:zh"), Some(Lang::ZhTw));
+        assert_eq!(parse_locale_list("ja_JP:en"), Some(Lang::Ja));
         assert_eq!(parse_locale_list("en_US:zh"), Some(Lang::En));
         assert_eq!(parse_locale_list(":  :"), None);
         assert_eq!(parse_locale_list(""), None);
@@ -221,18 +269,30 @@ mod tests {
         clear_all();
         // 显式切到英文，避免受进程环境影响。
         set_language("en");
-        register_entry("t-owner-a", "ui.hello", "Hello", "你好");
-        register_entry("t-owner-b", "ui.missing_zh", "OnlyEn", "");
+        register_entry("t-owner-a", "ui.hello", "Hello", "你好", "您好", "こんにちは");
+        register_entry("t-owner-b", "ui.partial", "OnlyEn", "", "", "");
+        register_entry("t-owner-c", "ui.tw_only", "En", "", "繁中", "");
 
         assert_eq!(translate("ui.hello"), "Hello");
-        assert_eq!(translate("ui.missing_zh"), "OnlyEn");
+        assert_eq!(translate("ui.partial"), "OnlyEn");
         assert_eq!(translate("ui.unknown"), "ui.unknown");
 
         set_language("zh");
         assert_eq!(translate("ui.hello"), "你好");
         // 缺 zh 回退 en。
-        assert_eq!(translate("ui.missing_zh"), "OnlyEn");
+        assert_eq!(translate("ui.partial"), "OnlyEn");
         assert_eq!(translate("ui.unknown"), "ui.unknown");
+
+        set_language("zh-tw");
+        assert_eq!(translate("ui.hello"), "您好");
+        // 缺 zh-tw 回退 zh。
+        assert_eq!(translate("ui.unknown"), "ui.unknown");
+
+        set_language("ja");
+        assert_eq!(translate("ui.hello"), "こんにちは");
+        // ja 缺 → zh-tw → zh → en。
+        assert_eq!(translate("ui.tw_only"), "繁中");
+        assert_eq!(translate("ui.partial"), "OnlyEn");
 
         remove_language();
         clear_all();
@@ -242,7 +302,7 @@ mod tests {
     fn empty_owner_falls_back_to_host() {
         let _guard = I18N_TEST_LOCK.lock().unwrap();
         clear_all();
-        register_entry("", "ui.host", "Host", "宿主");
+        register_entry("", "ui.host", "Host", "宿主", "宿主", "ホスト");
         let dict = DICT.lock().unwrap();
         assert_eq!(dict.get("ui.host").unwrap().owner, "host");
         drop(dict);
@@ -253,8 +313,8 @@ mod tests {
     fn unregister_by_owner_removes_only_owner_entries() {
         let _guard = I18N_TEST_LOCK.lock().unwrap();
         clear_all();
-        register_entry("owner-x", "k.x", "X", "甲");
-        register_entry("owner-y", "k.y", "Y", "乙");
+        register_entry("owner-x", "k.x", "X", "甲", "甲", "甲");
+        register_entry("owner-y", "k.y", "Y", "乙", "乙", "乙");
 
         unregister_by_owner("owner-x");
         let dict = DICT.lock().unwrap();
@@ -275,9 +335,13 @@ mod tests {
         assert_eq!(current_lang(), env_lang());
 
         set_language("zh");
-        assert_eq!(current_lang(), Lang::Zh);
+        assert_eq!(current_lang(), Lang::ZhCn);
         set_language("zh-Hans");
-        assert_eq!(current_lang(), Lang::Zh);
+        assert_eq!(current_lang(), Lang::ZhCn);
+        set_language("zh-Hant");
+        assert_eq!(current_lang(), Lang::ZhTw);
+        set_language("ja");
+        assert_eq!(current_lang(), Lang::Ja);
         set_language("en_US");
         assert_eq!(current_lang(), Lang::En);
 
@@ -291,7 +355,7 @@ mod tests {
         let _guard = I18N_TEST_LOCK.lock().unwrap();
         clear_all();
         set_language("en");
-        register_entry("t-hook", "ui.hook", "Hooked", "钩子");
+        register_entry("t-hook", "ui.hook", "Hooked", "钩子", "鉤子", "フック");
 
         let mut buf: ManuallyDrop<safer_ffi::String> =
             ManuallyDrop::new(safer_ffi::String::from(String::new()));

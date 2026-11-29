@@ -782,23 +782,23 @@ mod tests {
     #[test]
     fn i18n_selects_en_and_zh() {
         assert_eq!(t_lang(Lang::En, "srv.common.found"), "found");
-        assert_eq!(t_lang(Lang::Zh, "srv.common.found"), "已找到");
+        assert_eq!(t_lang(Lang::ZhCn, "srv.common.found"), "已找到");
         // Placeholders survive lookup for the caller to fill with replace.
-        assert!(t_lang(Lang::Zh, "srv.freq.invalid").contains("{freq}"));
+        assert!(t_lang(Lang::ZhCn, "srv.freq.invalid").contains("{freq}"));
         assert!(t_lang(Lang::En, "srv.freq.joined").contains("{count}"));
     }
 
     #[test]
     fn i18n_unknown_key_returns_key() {
         assert_eq!(t_lang(Lang::En, "srv.no.such.key"), "srv.no.such.key");
-        assert_eq!(t_lang(Lang::Zh, "srv.no.such.key"), "srv.no.such.key");
+        assert_eq!(t_lang(Lang::ZhCn, "srv.no.such.key"), "srv.no.such.key");
     }
 
     #[test]
     fn i18n_missing_zh_falls_back_to_en() {
         // Probe entry ships with an empty zh to exercise the en fallback.
         assert_eq!(t_lang(Lang::En, "srv.test.zh_fallback_probe"), "fallback probe");
-        assert_eq!(t_lang(Lang::Zh, "srv.test.zh_fallback_probe"), "fallback probe");
+        assert_eq!(t_lang(Lang::ZhCn, "srv.test.zh_fallback_probe"), "fallback probe");
     }
 
     #[test]

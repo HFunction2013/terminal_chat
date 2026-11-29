@@ -98,7 +98,8 @@ fn current_lang_fn() -> Option<GetCurrentLangFn> {
     })
 }
 
-/// 宿主翻译辅助：经 core `get_current_lang` 取当前语言序号（`1`→中文，其余→英文），
+/// 宿主翻译辅助：经 core `get_current_lang` 取当前语言序号
+/// （`0`→En，`1`→ZhCn，`2`→ZhTw，`3`→Ja，其余→英文），
 /// 再查编译期词典；符号缺失回退英文。REPL 与 TUI 两条路径共用，`setg LANGUAGE`
 /// 后由 core 现场解析，下次调用即取到新语言。
 pub(crate) fn tr(key: &str) -> &str {
@@ -107,7 +108,9 @@ pub(crate) fn tr(key: &str) -> &str {
             let mut ord: i32 = 0;
             let _ = f(Out::from(&mut ord));
             match ord {
-                1 => crate::i18n::Lang::Zh,
+                1 => crate::i18n::Lang::ZhCn,
+                2 => crate::i18n::Lang::ZhTw,
+                3 => crate::i18n::Lang::Ja,
                 _ => crate::i18n::Lang::En,
             }
         }
@@ -1222,10 +1225,10 @@ mod tests {
     fn i18n_lookup_en_zh_and_fallback() {
         use crate::i18n::{Lang, t_lang};
         assert_eq!(t_lang(Lang::En, "menu.file"), "File");
-        assert_eq!(t_lang(Lang::Zh, "menu.file"), "文件");
+        assert_eq!(t_lang(Lang::ZhCn, "menu.file"), "文件");
         // Unknown key echoes the key back verbatim.
         assert_eq!(t_lang(Lang::En, "no.such.key"), "no.such.key");
-        assert_eq!(t_lang(Lang::Zh, "no.such.key"), "no.such.key");
+        assert_eq!(t_lang(Lang::ZhCn, "no.such.key"), "no.such.key");
     }
 
     static STUB_CMDS: Mutex<Vec<String>> = Mutex::new(Vec::new());

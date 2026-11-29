@@ -100,11 +100,13 @@ pub fn on_init_plugin(h_meta: HostMetadata) -> PluginResult {
     }
     // 上报编译期词典条目；归属由 core 初始化上下文记为 `cli-standard`，
     // 卸载时随 `unregister_by_owner` 一并清理，插件侧不手写清理表。
-    for (key, en, zh) in crate::i18n::entries() {
+    for (key, en, zh, zh_tw, ja) in crate::i18n::entries() {
         let _ = register_i18n_entry(
             &safer_ffi::String::from(*key),
             &safer_ffi::String::from(*en),
             &safer_ffi::String::from(*zh),
+            &safer_ffi::String::from(*zh_tw),
+            &safer_ffi::String::from(*ja),
         );
     }
     menu::register_menu(lib);
@@ -194,21 +196,21 @@ mod i18n_tests {
     #[test]
     fn prompt_entries_lookup_both_languages() {
         assert_eq!(t_lang(Lang::En, "std.prompt.task.cancelled"), "[*] Task #{id} cancelled.");
-        assert_eq!(t_lang(Lang::Zh, "std.prompt.task.cancelled"), "[*] 任务 #{id} 已取消。");
+        assert_eq!(t_lang(Lang::ZhCn, "std.prompt.task.cancelled"), "[*] 任务 #{id} 已取消。");
     }
 
     #[test]
     fn unknown_key_falls_back_to_key() {
         assert_eq!(t_lang(Lang::En, "std.prompt.missing.key"), "std.prompt.missing.key");
-        assert_eq!(t_lang(Lang::Zh, "std.prompt.missing.key"), "std.prompt.missing.key");
+        assert_eq!(t_lang(Lang::ZhCn, "std.prompt.missing.key"), "std.prompt.missing.key");
     }
 
     #[test]
     fn help_metadata_entries_lookup_both_languages() {
         assert_eq!(t_lang(Lang::En, "std.help.setg.about"), "Set global options");
-        assert_eq!(t_lang(Lang::Zh, "std.help.setg.about"), "设置全局选项");
+        assert_eq!(t_lang(Lang::ZhCn, "std.help.setg.about"), "设置全局选项");
         assert_eq!(t_lang(Lang::En, "std.help.create.alias.cmd.help"), "alias source");
-        assert_eq!(t_lang(Lang::Zh, "std.help.create.alias.cmd.help"), "别名来源命令");
+        assert_eq!(t_lang(Lang::ZhCn, "std.help.create.alias.cmd.help"), "别名来源命令");
     }
 
     #[test]
@@ -224,7 +226,7 @@ mod i18n_tests {
         ];
         for key in legacy {
             let en = t_lang(Lang::En, key);
-            let zh = t_lang(Lang::Zh, key);
+            let zh = t_lang(Lang::ZhCn, key);
             assert!(en.to_lowercase().contains("deprecated"), "{key} en: {en}");
             assert!(zh.contains("已弃用"), "{key} zh: {zh}");
         }
@@ -237,7 +239,7 @@ mod i18n_tests {
         ];
         for key in grouped {
             let en = t_lang(Lang::En, key);
-            let zh = t_lang(Lang::Zh, key);
+            let zh = t_lang(Lang::ZhCn, key);
             assert!(!en.to_lowercase().contains("deprecated"), "{key} en: {en}");
             assert!(!zh.contains("已弃用"), "{key} zh: {zh}");
         }

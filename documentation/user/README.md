@@ -23,7 +23,7 @@ This guide is for everyday users. After reading it you should be able to connect
 | `QUIET` | Set to `true` to silence background pushes and reduce screen noise |
 | `PREFER_COMMAND_LINE` | Set to `true` so parameterized commands go straight to the terminal input instead of opening a parameter form |
 | `EDITOR` | External editor invoked when composing long messages/macros |
-| `LANGUAGE` | Client interface language: `zh` (Simplified Chinese) or `en` (English); set with `setg LANGUAGE zh`. Takes effect without restarting the TUI |
+| `LANGUAGE` | Client interface language: `en-us` (English), `zh-cn` (Simplified Chinese), `zh-tw` (Traditional Chinese) or `ja` (Japanese); set with `setg LANGUAGE ja`. Takes effect without restarting the TUI |
 
 ## Choosing an interface
 
@@ -34,12 +34,12 @@ Launch without arguments for the REPL; pass `--tui` for the TUI.
 
 ## Interface language
 
-Built-in client and server messages ship in two languages: English (`en`) and Simplified Chinese (`zh`).
+Built-in client and server messages ship in four languages: English (`en-us`), Simplified Chinese (`zh-cn`), Traditional Chinese (`zh-tw`) and Japanese (`ja`).
 
 **Client (cli).** The active language is resolved in this order:
 
 1. Global option `LANGUAGE` — set it with `setg LANGUAGE zh` or `setg LANGUAGE en`. In the TUI the menu, forms, sidebar and status bar refresh immediately; no restart is needed.
-2. Environment variables, in order `LANGUAGE` → `LC_ALL` → `LC_MESSAGES` → `LANG` — a value may be a `:`-separated list; a value starting with `zh` (e.g. `zh`, `zh-cn`, `zh-hans`, `zh_CN.UTF-8`) selects Chinese; anything else selects English.
+2. Environment variables, in order `LANGUAGE` → `LC_ALL` → `LC_MESSAGES` → `LANG` — a value may be a `:`-separated list; locale aliases map to Japanese (`ja`, `ja-jp`), Traditional Chinese (`zh-tw`, `zh-hant`, `zh-hk`, `zh-mo`), Simplified Chinese (`zh`, `zh-cn`, `zh-hans`, `zh_CN.UTF-8`); anything else selects English.
 3. If none is set, English is the default.
 
 **Server (srv).** Server-pushed response messages follow the server process's own locale only: `LANG`, then `LC_ALL`, falling back to English. The client does not send its language to the server, and the handshake protocol is unchanged.

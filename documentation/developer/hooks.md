@@ -115,11 +115,11 @@ Core keeps a runtime dictionary keyed by i18n key. Plugins report their compiled
 
 | Hook | Signature | Purpose |
 | --- | --- | --- |
-| `register_i18n_entry` | `fn(key: &String, en: &String, zh: &String) -> Result` | Register one dictionary entry. Owner comes from the internal plugin context; an empty owner is recorded as `host`. Same owner+key overwrites |
-| `lookup_i18n` | `fn(key: &String, Out<String>) -> Result` | Translate a key for the current language; an unknown key is returned verbatim; an empty `zh` falls back to `en` |
-| `get_current_lang` | `fn(Out<i32>) -> Result` | Current language ordinal: `0` = English, `1` = Simplified Chinese |
+| `register_i18n_entry` | `fn(key: &String, en: &String, zh: &String, zh_tw: &String, ja: &String) -> Result` | Register one dictionary entry. Owner comes from the internal plugin context; an empty owner is recorded as `host`. Same owner+key overwrites |
+| `lookup_i18n` | `fn(key: &String, Out<String>) -> Result` | Translate a key for the current language; an unknown key is returned verbatim; a missing entry falls back along the per-language chain to `en` |
+| `get_current_lang` | `fn(Out<i32>) -> Result` | Current language ordinal: `0` = English, `1` = Simplified Chinese, `2` = Traditional Chinese, `3` = Japanese |
 
-Language resolution: the global option `LANGUAGE` wins when set and parseable (`zh*` → Chinese, anything else → English); otherwise the process environment is consulted in order `LANGUAGE` → `LC_ALL` → `LC_MESSAGES` → `LANG` (Windows falls back to the system preferred UI language), falling back to English. UI fields that carry keys: menu `label`/`group`, form `title`/field `label`, sidebar `title`/`label`, static bottom-fragment `label`; the `cli-standard` command tree additionally localizes command `about` and argument `help` through `std.help.*` keys after build. Command names, option keys, prefix symbols, argument `value_name` placeholders, identifiers and plugin/namespace names are not translated.
+Language resolution: the global option `LANGUAGE` wins when set and parseable (locale aliases map to Japanese / Traditional / Simplified Chinese; anything else → English); otherwise the process environment is consulted in order `LANGUAGE` → `LC_ALL` → `LC_MESSAGES` → `LANG` (Windows falls back to the system preferred UI language), falling back to English. UI fields that carry keys: menu `label`/`group`, form `title`/field `label`, sidebar `title`/`label`, static bottom-fragment `label`; the `cli-standard` command tree additionally localizes command `about` and argument `help` through `std.help.*` keys after build. Command names, option keys, prefix symbols, argument `value_name` placeholders, identifiers and plugin/namespace names are not translated.
 
 Dictionary entries owned by a plugin are dropped on unload alongside its options/UI entries; `clear_plugins` empties the whole dictionary.
 
