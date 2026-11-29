@@ -25,7 +25,7 @@ On dispatch the first token is matched against:
 
 Core supplies the namespace token internally when invoking the plugin's `run_command`; the user command line is not rewritten with a hard-coded default namespace. An unresolved command reports not-found.
 
-`plugin load` only loads code; `namespace load` mounts the namespace (loading code first if needed). `namespace unload` detaches the routing entries but keeps the plugin code and its registered ownership; `plugin unload` fully unregisters the plugin. Only `cli-standard` is mounted by default at startup.
+`plugin load` only loads code; `namespace load` mounts the namespace (loading code first if needed). `namespace unload` drops the bare unprefixed global aliases and the active marker but keeps the namespace alias route and command rows, so `<ns> <command>` and its prefix/subcommand completion remain available; `plugin unload` fully unregisters the plugin. Only `cli-standard` is mounted by default at startup.
 
 ## Client plugin entry functions
 

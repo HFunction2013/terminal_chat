@@ -131,7 +131,7 @@ Commands are grouped by usage scenario. Parameter names match the built-in help;
 | `plugin unload <PLUGIN_NAME>` | Unload the plugin completely: run shutdown, remove its commands and all registered entries |
 | `namespace list` | List mounted namespaces (`command_name`) |
 | `namespace load <NAMESPACE>` | Mount a namespace: load its commands into the routing / command table; idempotent if already mounted |
-| `namespace unload <NAMESPACE_NAME>` | Detach a namespace: remove routing entries, keep the plugin code loaded |
+| `namespace unload <NAMESPACE_NAME>` | Detach a namespace: bare unprefixed command aliases and the active marker are removed; the namespace prefix (`std <command>`) and its prefix/subcommand completion stay available. Plugin code stays loaded |
 | `load plugin <PLUGIN>` | **Deprecated.** Use `plugin load`. Load a single plugin by name |
 | `load namespace <NAMESPACE>` | **Deprecated.** Use `namespace load`. Resolve by `command_name`, not a text manifest group |
 | `unload plugin <PLUGIN_NAME>` | **Deprecated.** Use `plugin unload`. Unload one plugin by name |
