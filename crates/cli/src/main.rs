@@ -240,6 +240,8 @@ struct ClapHelper {
     get_all_plugins: Option<GetAllPluginsFn>,
     /// 实时列举已注册选项 key（供选项参数位置补全，卸载后立即生效）。
     get_registered_options: Option<tui::GetRegisteredOptionsFn>,
+    /// 选项静态取值候选回调（cli-core `get_option_values`）；缺失时值位置不补全。
+    get_option_values: Option<tui::GetOptionValuesFn>,
 }
 
 impl Helper for ClapHelper {}
@@ -335,6 +337,15 @@ impl ClapHelper {
     /// 按参数规格类别取内置来源候选；自定义概念回退插件 `complete_arg` 回调。
     fn arg_candidates(&self, committed: &[String], arg_index: usize, prefix: &str) -> Vec<String> {
         use cli_core_types::ui::ui_field_kind as k;
+        // `set`/`setg` 值位置：第二个已提交词是已注册选项 key，当前词为其值。
+        if matches!(committed.first().map(|s| s.as_str()), Some("set") | Some("setg"))
+            && committed.len() == 2
+        {
+            let key = committed[1].to_uppercase();
+            if self.live_options().iter().any(|o| o.to_uppercase() == key) {
+                return self.option_value_candidates(&committed[1], prefix);
+            }
+        }
         let path = committed.join(" ");
         let (kind, custom) = self.fetch_arg_spec(&path, arg_index as i32);
         if !custom.is_empty() {
@@ -386,6 +397,17 @@ impl ClapHelper {
             ManuallyDrop::new(safer_ffi::vec::Vec::from(std::vec::Vec::new()));
         let _ = unsafe { list(Out::from(&mut buf)) };
         ManuallyDrop::into_inner(buf).iter().map(|s| s.to_string()).collect()
+    }
+
+    /// 选项静态取值候选：经 core `get_option_values` 按该 key 的类别取候选并前缀过滤。
+    fn option_value_candidates(&self, key: &str, prefix: &str) -> Vec<String> {
+        let Some(get) = self.get_option_values else { return Vec::new() };
+        let mut buf: ManuallyDrop<safer_ffi::vec::Vec<safer_ffi::String>> =
+            ManuallyDrop::new(safer_ffi::vec::Vec::from(std::vec::Vec::new()));
+        let _ = unsafe { get(&key.into(), Out::from(&mut buf)) };
+        let values: Vec<String> =
+            ManuallyDrop::into_inner(buf).iter().map(|s| s.to_string()).collect();
+        filter_prefix(values, prefix)
     }
 
     fn fetch_command_names(&self) -> Vec<String> {
@@ -854,6 +876,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             unsafe { core_lib.get(b"get_registered_options") }.ok();
         let registered_options_ref: Option<&tui::GetRegisteredOptionsFn> =
             registered_options.as_deref();
+        // 选项静态取值候选为可选符号：缺失时值位置不补全。
+        let option_values: Option<Symbol<tui::GetOptionValuesFn>> =
+            unsafe { core_lib.get(b"get_option_values") }.ok();
+        let option_values_ref: Option<&tui::GetOptionValuesFn> = option_values.as_deref();
         // 命令表 / 子命令 / 参数规格 / 自定义概念补全转发为可选符号：缺失时对应补全退化。
         let list_commands: Option<Symbol<tui::ListCommandsFn>> =
             unsafe { core_lib.get(b"list_commands") }.ok();
@@ -913,6 +939,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             remote_list_dir_ref,
             is_connected_ref,
             registered_options_ref,
+            option_values_ref,
             list_commands_ref,
             list_subcommands_ref,
             arg_spec_ref,
@@ -950,7 +977,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ManuallyDrop::into_inner(buf).iter().map(|s| s.to_string()).collect()
         })
         .unwrap_or_default();
-
+    let option_values_sym: Option<Symbol<tui::GetOptionValuesFn>> =
+        unsafe { get_cli_core().get(b"get_option_values") }.ok();
     // 命令表 / 子命令 / 参数规格 / 自定义概念补全转发为可选符号：缺失时对应补全退化。
     let list_commands: Option<Symbol<tui::ListCommandsFn>> =
         unsafe { get_cli_core().get(b"list_commands") }.ok();
@@ -977,6 +1005,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         remote_list_dir: remote_list_dir.as_deref().copied(),
         get_all_plugins: Some(*get_all_plugins),
         get_registered_options: registered_options_sym.as_deref().copied(),
+        get_option_values: option_values_sym.as_deref().copied(),
     };
     let mut rl = Editor::<ClapHelper, _>::new()?;
     rl.set_helper(Some(helper));
@@ -1202,6 +1231,8 @@ mod tests {
     static STUB_CMDS: Mutex<Vec<String>> = Mutex::new(Vec::new());
     static STUB_SPEC: Mutex<Vec<(String, i32, i32, String)>> = Mutex::new(Vec::new());
     static STUB_CUSTOM: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    static STUB_OPTIONS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    static STUB_OPTION_VALUE_ROWS: Mutex<Vec<(String, Vec<String>)>> = Mutex::new(Vec::new());
 
     unsafe extern "C" fn stub_list_commands(
         out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>,
@@ -1266,6 +1297,34 @@ mod tests {
     }
     const STUB_COMPLETE_ARG: tui::CompleteArgHostFn = stub_complete_arg;
 
+    unsafe extern "C" fn stub_registered_options(
+        out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>,
+    ) -> cli_core_types::Result {
+        let rows: Vec<safer_ffi::String> =
+            STUB_OPTIONS.lock().unwrap().iter().map(|s| s.clone().into()).collect();
+        out.write(rows.into());
+        cli_core_types::Result::success()
+    }
+    const STUB_REG_OPTIONS: tui::GetRegisteredOptionsFn = stub_registered_options;
+
+    unsafe extern "C" fn stub_option_values(
+        key: &safer_ffi::String,
+        out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>,
+    ) -> cli_core_types::Result {
+        let needle = key.trim().to_uppercase();
+        let values: Vec<String> = STUB_OPTION_VALUE_ROWS
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|(k, _)| k.to_uppercase() == needle)
+            .map(|(_, v)| v.clone())
+            .unwrap_or_default();
+        let rows: Vec<safer_ffi::String> = values.into_iter().map(|s| s.into()).collect();
+        out.write(rows.into());
+        cli_core_types::Result::success()
+    }
+    const STUB_OPTION_VALUES: tui::GetOptionValuesFn = stub_option_values;
+
     fn stub_helper() -> ClapHelper {
         ClapHelper {
             cli: Command::new("tc-cli").no_binary_name(true),
@@ -1277,7 +1336,8 @@ mod tests {
             complete_arg: Some(STUB_COMPLETE_ARG),
             remote_list_dir: None,
             get_all_plugins: None,
-            get_registered_options: None,
+            get_registered_options: Some(STUB_REG_OPTIONS),
+            get_option_values: Some(STUB_OPTION_VALUES),
         }
     }
 
@@ -1311,6 +1371,22 @@ mod tests {
         );
     }
 
+    #[test]
+    fn repl_option_value_completes_registered_key_candidates() {
+        *STUB_OPTIONS.lock().unwrap() = vec!["LANGUAGE".into(), "PREFER_COMMAND_LINE".into()];
+        *STUB_OPTION_VALUE_ROWS.lock().unwrap() = vec![
+            ("LANGUAGE".into(), vec!["en-us".into(), "zh-cn".into(), "zh-tw".into(), "ja".into()]),
+            ("PREFER_COMMAND_LINE".into(), vec!["yes".into(), "no".into()]),
+        ];
+        let h = stub_helper();
+        // 值位置：已注册 LANGUAGE 返回语言码候选，按前缀过滤。
+        assert_eq!(
+            h.core_candidates(&["setg".into(), "LANGUAGE".into()], 2, "zh"),
+            vec!["zh-cn".to_string(), "zh-tw".to_string()]
+        );
+        // 未注册 key 不进入值位置补全。
+        assert!(h.core_candidates(&["setg".into(), "SERVER".into()], 2, "127").is_empty());
+    }
     #[test]
     fn option_candidates_match_prefix_case_insensitive() {
         let opts = vec!["SERVER".into(), "PORT".into(), "PREFER_COMMAND_LINE".into()];

@@ -30,8 +30,12 @@ Conventions used by every hook:
 | Hook | Signature | Purpose |
 | --- | --- | --- |
 | `register_option` | `fn(&String) -> Result` | Register an accepted option key. Keys are stored case-insensitively, normalized to uppercase. Idempotent |
+| `register_option_enum` | `fn(&String, &String, &String) -> Result` | Declare the value kind for a key: `kind` is `LANGUAGE` / `YESNO` / `LIST`; `values` is a comma-separated candidate list used by `LIST` |
 | `option_is_registered` | `fn(&String) -> Result` | Check whether an option key is registered; success = registered, error = not found |
 | `get_registered_options` | `fn(Out<Vec<String>>) -> Result` | List all registered option keys (for completion) |
+| `get_option_values` | `fn(&String, Out<Vec<String>>) -> Result` | Static value candidates for a registered key: language codes, `yes`/`no`, or the declared list; empty for free-form options |
+
+Built-in seeds: `LANGUAGE` → language codes (`en-us`, `zh-cn`, `zh-tw`, `ja`); `PREFER_COMMAND_LINE` → `yes`/`no`. Free-form options such as `SERVER` stay free text and return no static candidates.
 
 Unguarded keys are rejected by `set`/`setg`, so a plugin that introduces its own settings must register them here.
 
@@ -76,6 +80,7 @@ Field completion kinds (`cli_core_types::ui::ui_field_kind`):
 | `REMOTE_PATH` | 2 | Remote directory listing |
 | `LOCAL_PATH` | 3 | Local filesystem path |
 | `OPTION_KEY` | 4 | Registered option keys |
+| `OPTION_VALUE` | 9 | Static value candidates for the registered key at the previous position |
 | `SUBCOMMAND` | 5 | Command subcommands |
 | `PLUGIN` | 6 | Loaded plugin names |
 | `NAMESPACE` | 7 | Loaded namespaces |

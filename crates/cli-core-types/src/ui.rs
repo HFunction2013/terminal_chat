@@ -21,6 +21,7 @@ pub mod ui_field_kind {
     pub const REMOTE_PATH: i32 = 2;
     pub const LOCAL_PATH: i32 = 3;
     pub const OPTION_KEY: i32 = 4;
+    pub const OPTION_VALUE: i32 = 9;
     pub const SUBCOMMAND: i32 = 5;
     pub const PLUGIN: i32 = 6;
     pub const NAMESPACE: i32 = 7;

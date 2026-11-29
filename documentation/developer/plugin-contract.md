@@ -54,6 +54,7 @@ The command tree in `command_yaml` may declare a completion `type` per argument.
 | `REMOTE_PATH` / `REMOTE` | Remote path | Plugin `list_remote_dir` RPC listing |
 | `LOCAL_PATH` / `LOCAL` | Local path | Local filesystem |
 | `OPTION_KEY` / `OPTION` | Option key | Registered option keys |
+| `OPTION_VALUE` | Option value | Static candidates for the registered key at the previous position (`get_option_values`) |
 | `SUBCOMMAND` | Subcommand | Registered subcommands of the parent command |
 | `PLUGIN` | Plugin | Loaded plugin names |
 | `NAMESPACE` | Namespace | Loaded plugin namespaces |

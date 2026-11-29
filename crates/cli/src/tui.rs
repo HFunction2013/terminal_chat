@@ -58,6 +58,12 @@ pub type GetOptionFn = unsafe extern "C" fn(
 pub type GetRegisteredOptionsFn =
     unsafe extern "C" fn(Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> cli_core_types::Result;
 
+/// 查询某选项 key 静态取值候选的 FFI 符号类型（cli-core `get_option_values`）。
+pub type GetOptionValuesFn = unsafe extern "C" fn(
+    &safer_ffi::String,
+    Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>,
+) -> cli_core_types::Result;
+
 /// 列举顶层命令名的 FFI 符号类型（cli-core `list_commands`）。
 pub type ListCommandsFn =
     unsafe extern "C" fn(Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> cli_core_types::Result;
@@ -254,6 +260,8 @@ enum FieldKind {
     LocalPath,
     /// 已注册选项 key（set/setg/get/getg/unset/unsetg 的参数位置）。
     OptionKey,
+    /// 已注册选项的值位置：按该 key 的静态枚举类别取候选（语言码 / yes-no / 列表）。
+    OptionValue,
     /// 复合命令的第二词子命令名（workspace/show/load/... 后）。
     Subcommand,
     /// 已加载插件名（plugin/load/unload 相关参数位置）。
@@ -340,6 +348,7 @@ fn reg_field_kind(kind: i32) -> FieldKind {
         k::REMOTE_PATH => FieldKind::RemotePath,
         k::LOCAL_PATH => FieldKind::LocalPath,
         k::OPTION_KEY => FieldKind::OptionKey,
+        k::OPTION_VALUE => FieldKind::OptionValue,
         k::SUBCOMMAND => FieldKind::Subcommand,
         k::PLUGIN => FieldKind::Plugin,
         k::NAMESPACE => FieldKind::Namespace,
@@ -513,6 +522,8 @@ struct App {
     get_form_spec: Option<ui_registry::GetFormSpecFn>,
     /// 已注册选项列举回调（cli-core `get_registered_options`）；缺失时选项 key 不补全。
     list_registered_options: Option<GetRegisteredOptionsFn>,
+    /// 选项静态取值候选回调（cli-core `get_option_values`）；缺失时值位置不补全。
+    get_option_values: Option<GetOptionValuesFn>,
     /// 已注册选项 key 缓存（供选项参数位置补全）。
     registered_options: Vec<String>,
     /// 顶层命令名列举回调（cli-core `list_commands`）；缺失时首词命令不补全。
@@ -599,6 +610,7 @@ impl App {
             set_current_freq: None,
             get_form_spec: None,
             list_registered_options: None,
+            get_option_values: None,
             registered_options: Vec::new(),
             list_commands: None,
             command_names: Vec::new(),
@@ -1022,6 +1034,18 @@ impl App {
                 arg_index: 1,
             };
         }
+        // `set`/`setg` 的值位置：第二个已提交词是已注册选项 key，当前词为其值。
+        if matches!(cmd.as_str(), "set" | "setg") && committed.len() == 2 {
+            let key = committed[1].to_uppercase();
+            if self.registered_options.iter().any(|k| k.to_uppercase() == key) {
+                return CompletionCtx {
+                    kind: FieldKind::OptionValue,
+                    prefix,
+                    path: committed,
+                    arg_index: 2,
+                };
+            }
+        }
         let path = committed.join(" ");
         let (kind_no, custom) = self.fetch_arg_spec(&path, arg_index);
         let kind = if !custom.is_empty() { FieldKind::Custom } else { reg_field_kind(kind_no) };
@@ -1049,6 +1073,17 @@ impl App {
             )
         };
         ManuallyDrop::into_inner(buf).iter().map(|s| s.to_string()).collect()
+    }
+
+    /// 选项静态取值候选：经 core `get_option_values` 按该 key 的类别取候选并前缀过滤。
+    fn option_value_candidates(&self, key: &str, prefix: &str) -> Vec<String> {
+        let Some(get) = self.get_option_values else { return Vec::new() };
+        let mut buf: ManuallyDrop<safer_ffi::vec::Vec<safer_ffi::String>> =
+            ManuallyDrop::new(safer_ffi::vec::Vec::from(std::vec::Vec::new()));
+        let _ = unsafe { get(&key.into(), Out::from(&mut buf)) };
+        let values: Vec<String> =
+            ManuallyDrop::into_inner(buf).iter().map(|s| s.to_string()).collect();
+        values.into_iter().filter(|v| v.starts_with(prefix)).collect()
     }
 
     /// 依据当前类别刷新补全候选：命令名 / 子命令 / 成员名 / 路径 / 选项 key / 自定义概念。
@@ -1105,6 +1140,7 @@ impl App {
                     .cloned()
                     .collect()
             }
+            FieldKind::OptionValue => self.option_value_candidates(&ctx.path[1], &ctx.prefix),
             FieldKind::Custom => self.custom_candidates(&ctx),
             FieldKind::NoCompletion => Vec::new(),
         };
@@ -1517,6 +1553,7 @@ pub fn run(
     remote_list_dir: Option<&ListRemoteDirFn>,
     is_connected: Option<&IsConnectedFn>,
     registered_options: Option<&GetRegisteredOptionsFn>,
+    option_values: Option<&GetOptionValuesFn>,
     list_commands: Option<&ListCommandsFn>,
     list_subcommands: Option<&ListSubcommandsFn>,
     arg_spec: Option<&ArgSpecFn>,
@@ -1580,6 +1617,7 @@ pub fn run(
     app.set_current_freq = set_current_freq.copied();
     app.get_form_spec = get_form_spec.copied();
     app.list_registered_options = registered_options.copied();
+    app.get_option_values = option_values.copied();
     app.list_commands = list_commands.copied();
     app.list_subcommands = list_subcommands.copied();
     app.arg_spec = arg_spec.copied();
@@ -3205,6 +3243,26 @@ mod tests {
     }
     const STUB_SUBS_FN: ListSubcommandsFn = stub_list_subcommands;
 
+    static STUB_OPTION_VALUE_ROWS: std::sync::Mutex<Vec<(String, Vec<String>)>> =
+        std::sync::Mutex::new(Vec::new());
+    extern "C" fn stub_option_values(
+        key: &safer_ffi::String,
+        out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>,
+    ) -> cli_core_types::Result {
+        let needle = key.trim().to_uppercase();
+        let values: Vec<String> = STUB_OPTION_VALUE_ROWS
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|(k, _)| k.to_uppercase() == needle)
+            .map(|(_, v)| v.clone())
+            .unwrap_or_default();
+        let rows: Vec<safer_ffi::String> = values.into_iter().map(|s| s.into()).collect();
+        out.write(rows.into());
+        cli_core_types::Result::success()
+    }
+    const STUB_OPTION_VALUES: GetOptionValuesFn = stub_option_values;
+
     /// 参数规格桩表：`(命令路径, 参数序号, 内置类别序号, 自定义类型名)`。
     static STUB_ARG_SPEC: std::sync::Mutex<Vec<(String, i32, i32, String)>> =
         std::sync::Mutex::new(Vec::new());
@@ -3642,6 +3700,23 @@ mod tests {
         app.input = "set pre".into();
         app.refresh_completions();
         assert_eq!(app.completions, vec!["PREFER_COMMAND_LINE".to_string()]);
+    }
+
+    #[test]
+    fn completes_option_value_for_registered_key() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        let mut app = App::new();
+        stub_command_table(&mut app);
+        app.get_option_values = Some(STUB_OPTION_VALUES);
+        *STUB_OPTION_VALUE_ROWS.lock().unwrap() = vec![
+            ("LANGUAGE".into(), vec!["en-us".into(), "zh-cn".into(), "zh-tw".into(), "ja".into()]),
+            ("PREFER_COMMAND_LINE".into(), vec!["yes".into(), "no".into()]),
+        ];
+        app.registered_options = vec!["LANGUAGE".into(), "PREFER_COMMAND_LINE".into()];
+        app.input = "setg LANGUAGE zh".into();
+        assert_eq!(app.completion_context().kind, FieldKind::OptionValue);
+        app.refresh_completions();
+        assert_eq!(app.completions, vec!["zh-cn".to_string(), "zh-tw".to_string()]);
     }
 
     #[test]
