@@ -5115,6 +5115,55 @@ mod tests {
     }
 
     #[test]
+    fn sidebar_plugin_namespace_marks_active_with_star() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        set_session(None);
+        set_global(None);
+
+        let mut tui = Tui::new().unwrap();
+        tui.set_size(Size { width: 100, height: 30 });
+        let mut app = App::new();
+        let groups = builtin_groups();
+        app.side_sections = vec![ui_registry::RegSideSection {
+            id: "plugins".to_string(),
+            title: "Plugins".to_string(),
+            default_open: true,
+            source: "plugins".to_string(),
+        }];
+        app.side_items = vec![];
+        app.plugins = vec![
+            PluginEntry {
+                name: "cli-standard".to_string(),
+                namespace: "std".to_string(),
+                active: true,
+            },
+            PluginEntry { name: "extra".to_string(), namespace: "xns".to_string(), active: false },
+        ];
+
+        draw(
+            &mut tui,
+            Some(Input::Resize(Size { width: 100, height: 30 })),
+            &mut app,
+            &STUB_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &STUB_RUN, &STUB_DRAIN, &groups);
+        }
+
+        let nodes = tui.testing_nodes();
+        assert!(
+            nodes.iter().any(|n| n.text.contains("std*")),
+            "mounted namespace renders trailing star: {nodes:?}"
+        );
+        assert!(
+            nodes.iter().any(|n| n.text.contains("xns") && !n.text.contains("xns*")),
+            "loaded-but-unmounted namespace renders no star: {nodes:?}"
+        );
+    }
+
+    #[test]
     fn plugin_mutation_always_schedules_plugin_refresh() {
         for cmd in ["plugin", "namespace", "load", "unload"] {
             for success in [true, false] {
