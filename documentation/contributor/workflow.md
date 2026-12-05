@@ -45,7 +45,7 @@ Heavy or large test suites and full workspace builds should be run on a GitHub A
 
 ## Dev launcher
 
-The `tester` crate is a dev-only helper (not shipped in release archives) that launches server/client instances in separate terminal windows. Cargo aliases forward extra arguments:
+The `tester` crate is a dev-only helper (not shipped in release archives) that launches server/client instances in separate terminal windows. Before spawning any instance it runs `cargo build --workspace` so the runtime-dlopen'd core/standard cdylibs are rebuilt; a bare `cargo run -p cli` / `-p srv` does not pick up changes to those libraries, since they live outside the host crate's cargo build graph. Cargo aliases forward extra arguments:
 
 ```sh
 cargo runTest -- --count 2 --tui   # start the server, then open N auto-connected clients

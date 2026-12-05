@@ -82,6 +82,27 @@ fn client_argv(tui: bool, extra: &[String]) -> Vec<String> {
     argv
 }
 
+/// Build the whole workspace once before launching any instance.
+///
+/// The host crates (`cli`, `srv`) only link the `*-core-types` declarations;
+/// the core implementation and standard plugin cdylibs are dlopen'd at runtime
+/// and are not in the `cargo run -p cli` / `-p srv` build graph, so a plain
+/// host run would leave stale dylibs in `target/debug`. A full
+/// `cargo build --workspace` brings every host and runtime-loaded cdylib up to
+/// date first. Aborts the launch when the build fails.
+fn build_workspace() -> Result<()> {
+    eprintln!("[tester] building workspace (`cargo build --workspace`)…");
+    let status = ProcCommand::new("cargo")
+        .arg("build")
+        .arg("--workspace")
+        .status()
+        .context("failed to build workspace")?;
+    if !status.success() {
+        anyhow::bail!("workspace build exited with status {status}");
+    }
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let matches = build_cli().get_matches();
     match matches.subcommand() {
@@ -99,6 +120,7 @@ fn run_test(m: &ArgMatches) -> Result<()> {
     let count = m.get_one::<u32>("count").copied().unwrap_or(2);
     let tui = m.contains_id("tui");
     let extra = extra_values(m);
+    build_workspace()?;
 
     eprintln!("[tester] starting server (`cargo run -p srv`)…");
     let mut server = ProcCommand::new("cargo")
@@ -123,6 +145,7 @@ fn run_test(m: &ArgMatches) -> Result<()> {
 
 fn run_server(m: &ArgMatches) -> Result<()> {
     let extra = extra_values(m);
+    build_workspace()?;
     let status = ProcCommand::new("cargo")
         .arg("run")
         .arg("-p")
@@ -140,6 +163,7 @@ fn run_client(m: &ArgMatches) -> Result<()> {
     let count = m.get_one::<u32>("count").copied().unwrap_or(1);
     let tui = m.contains_id("tui");
     let extra = extra_values(m);
+    build_workspace()?;
     for _ in 0..count {
         open_window(&client_argv(tui, &extra))?;
     }
