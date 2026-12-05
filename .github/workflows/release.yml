@@ -51,23 +51,22 @@ jobs:
           STAGE=staging
           ART_OS=${{ matrix.artifact_os }}
           ART_ARCH=${{ matrix.artifact_arch }}
-          mkdir -p "$STAGE/cli/docs" "$STAGE/srv/docs" dist
+          mkdir -p "$STAGE/cli/docs/user" "$STAGE/cli/docs/developer" "$STAGE/srv/docs/server" dist
 
           # Client package: cli host + cli_core + cli_standard + docs + license/readme
           cp "$REL/cli" "$STAGE/cli/"
           cp "$REL"/libcli_core.* "$STAGE/cli/"
           cp "$REL"/libcli_standard.* "$STAGE/cli/"
           cp README.md LICENSE "$STAGE/cli/"
-          cp documentation/user/README.md documentation/user/commands.md documentation/user/shortcuts.md "$STAGE/cli/docs/"
-          cp documentation/developer/*.md "$STAGE/cli/docs/"
-          cp documentation/contributor/*.md "$STAGE/cli/docs/"
+          cp documentation/user/README.md documentation/user/commands.md documentation/user/shortcuts.md "$STAGE/cli/docs/user/"
+          cp documentation/developer/*.md "$STAGE/cli/docs/developer/"
 
           # Server package: srv host + srv_core + srv_standard + server guide + license/readme
           cp "$REL/srv" "$STAGE/srv/"
           cp "$REL"/libsrv_core.* "$STAGE/srv/"
           cp "$REL"/libsrv_standard.* "$STAGE/srv/"
           cp README.md LICENSE "$STAGE/srv/"
-          cp documentation/user/server.md "$STAGE/srv/docs/"
+          cp documentation/user/server.md "$STAGE/srv/docs/server/"
 
           # Drop cargo dep-info files; only shared libraries and binaries ship.
           find "$STAGE" -name '*.d' -delete
@@ -83,23 +82,22 @@ jobs:
           $Stage = "staging"
           $ArtOs = "${{ matrix.artifact_os }}"
           $ArtArch = "${{ matrix.artifact_arch }}"
-          New-Item -ItemType Directory -Force "$Stage/cli/docs", "$Stage/srv/docs", "dist" | Out-Null
+          New-Item -ItemType Directory -Force "$Stage/cli/docs/user", "$Stage/cli/docs/developer", "$Stage/srv/docs/server", "dist" | Out-Null
 
           # Client package
           Copy-Item "$Rel/cli.exe" "$Stage/cli/"
           Copy-Item "$Rel/cli_core.dll" "$Stage/cli/"
           Copy-Item "$Rel/cli_standard.dll" "$Stage/cli/"
           Copy-Item "README.md", "LICENSE" "$Stage/cli/"
-          Copy-Item "documentation/user/README.md", "documentation/user/commands.md", "documentation/user/shortcuts.md" "$Stage/cli/docs/"
-          Copy-Item "documentation/developer/*.md" "$Stage/cli/docs/"
-          Copy-Item "documentation/contributor/*.md" "$Stage/cli/docs/"
+          Copy-Item "documentation/user/README.md", "documentation/user/commands.md", "documentation/user/shortcuts.md" "$Stage/cli/docs/user/"
+          Copy-Item "documentation/developer/*.md" "$Stage/cli/docs/developer/"
 
           # Server package
           Copy-Item "$Rel/srv.exe" "$Stage/srv/"
           Copy-Item "$Rel/srv_core.dll" "$Stage/srv/"
           Copy-Item "$Rel/srv_standard.dll" "$Stage/srv/"
           Copy-Item "README.md", "LICENSE" "$Stage/srv/"
-          Copy-Item "documentation/user/server.md" "$Stage/srv/docs/"
+          Copy-Item "documentation/user/server.md" "$Stage/srv/docs/server/"
 
           # Drop cargo dep-info files; only shared libraries and binaries ship.
           Get-ChildItem -Path $Stage -Recurse -Filter *.d | Remove-Item -Force
