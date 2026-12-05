@@ -6,13 +6,14 @@
 //! - `server`: launch the server in the foreground.
 //! - `client`: open `--count` client windows; assumes the server is already running.
 //!
-//! Children are started through `cargo run -p srv` / `cargo run -p cli` so the
-//! workspace builds on demand. This crate is a dev-only tool and is not shipped
-//! in the release archives.
+//! The workspace is built once via `cargo build --workspace`, then host
+//! instances are launched straight from `target/debug`. This crate is a
+//! dev-only tool and is not shipped in the release archives.
 
 use anyhow::{Context, Result, anyhow};
 use clap::{Arg, ArgMatches, Command};
 use std::net::TcpStream;
+use std::path::PathBuf;
 use std::process::Command as ProcCommand;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -65,15 +66,22 @@ fn extra_values(m: &ArgMatches) -> Vec<String> {
     m.get_many::<String>("extra").map(|v| v.cloned().collect()).unwrap_or_default()
 }
 
-/// Build the `cargo run -p cli -- ...` argv for one client window.
+/// Resolve a debug-profile host binary built under `<workspace>/target/debug`.
+fn debug_bin(name: &str) -> PathBuf {
+    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let workspace_root = manifest
+        .parent()
+        .and_then(|p| p.parent())
+        .expect("tester crate sits two levels under the workspace root");
+    workspace_root
+        .join("target")
+        .join("debug")
+        .join(format!("{name}{}", std::env::consts::EXE_SUFFIX))
+}
+
+/// Build the argv for one client window, launching the built `cli` binary directly.
 fn client_argv(tui: bool, extra: &[String]) -> Vec<String> {
-    let mut argv = vec![
-        "cargo".to_string(),
-        "run".to_string(),
-        "-p".to_string(),
-        "cli".to_string(),
-        "--".to_string(),
-    ];
+    let mut argv = vec![debug_bin("cli").to_string_lossy().into_owned()];
     if tui {
         argv.push("--tui".to_string());
     }
@@ -86,8 +94,8 @@ fn client_argv(tui: bool, extra: &[String]) -> Vec<String> {
 ///
 /// The host crates (`cli`, `srv`) only link the `*-core-types` declarations;
 /// the core implementation and standard plugin cdylibs are dlopen'd at runtime
-/// and are not in the `cargo run -p cli` / `-p srv` build graph, so a plain
-/// host run would leave stale dylibs in `target/debug`. A full
+/// and are outside a host crate's own cargo build graph, so a plain host run
+/// would leave stale dylibs in `target/debug`. A full
 /// `cargo build --workspace` brings every host and runtime-loaded cdylib up to
 /// date first. Aborts the launch when the build fails.
 fn build_workspace() -> Result<()> {
@@ -122,13 +130,9 @@ fn run_test(m: &ArgMatches) -> Result<()> {
     let extra = extra_values(m);
     build_workspace()?;
 
-    eprintln!("[tester] starting server (`cargo run -p srv`)…");
-    let mut server = ProcCommand::new("cargo")
-        .arg("run")
-        .arg("-p")
-        .arg("srv")
-        .spawn()
-        .context("failed to spawn server")?;
+    eprintln!("[tester] starting server (target/debug/srv)…");
+    let mut server =
+        ProcCommand::new(debug_bin("srv")).spawn().context("failed to spawn server")?;
 
     wait_port(DEFAULT_PORT, Duration::from_secs(20))?;
     eprintln!("[tester] server is up; opening {count} client window(s)…");
@@ -146,13 +150,8 @@ fn run_test(m: &ArgMatches) -> Result<()> {
 fn run_server(m: &ArgMatches) -> Result<()> {
     let extra = extra_values(m);
     build_workspace()?;
-    let status = ProcCommand::new("cargo")
-        .arg("run")
-        .arg("-p")
-        .arg("srv")
-        .args(extra)
-        .status()
-        .context("failed to run server")?;
+    let status =
+        ProcCommand::new(debug_bin("srv")).args(extra).status().context("failed to run server")?;
     if !status.success() {
         anyhow::bail!("server exited with status {status}");
     }
