@@ -71,6 +71,16 @@ Do not treat the following as failures introduced by your change:
 - AArch64 runners occasionally queue and cancel; re-run the job rather than reading it as a regression.
 - Pre-existing clippy warnings in auxiliary crates are not gated as errors (`-D warnings` is not set); do not add new warnings.
 
+## Release
+
+`.github/workflows/release.yml` triggers on pushing a `v*` tag.
+
+- A `build` job runs the same four-platform matrix as CI, builds with `cargo build --release`, and stages two archives per platform.
+- **cli archive**: the `cli` host binary, `cli_core` and `cli_standard` dynamic libraries, the user/developer/contributor documentation, `LICENSE`, and `README.md`.
+- **srv archive**: the `srv` host binary, `srv_core` and `srv_standard` dynamic libraries, the server guide, `LICENSE`, and `README.md`.
+- A `publish` job collects every platform archive and creates a pre-release. Release notes live under `docs/release-notes/<tag>.md` and are passed to the release via `body_path`.
+- Example/example-only plugins (`example`, `werewolf`) are not shipped in the archives. Cargo dep-info `*.d` files are removed from the staging tree before archiving; only binaries, shared libraries, documentation, `LICENSE`, and `README.md` ship.
+
 ## Generated code rules (`cmd-gen`)
 
 - Command skeletons live under `crates/plugins/<plugin>/src/commands/` and are generated from `commands.yaml` by `cmd-gen`:

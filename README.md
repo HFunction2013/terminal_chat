@@ -62,6 +62,10 @@ cargo test --workspace
 cargo test -p cli
 ```
 
+## Pre-built releases
+
+Pre-built `cli` / `srv` archives for Linux, macOS (Apple Silicon and Intel), and Windows are published on the [releases page](https://github.com/HFunction2013/terminal_chat/releases). Each archive's contents are listed in the release notes; the host binary and its core/standard plugin dynamic libraries are placed side by side.
+
 ## Repository layout (overview)
 
 | Directory | Responsibility |
