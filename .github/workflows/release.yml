@@ -53,9 +53,6 @@ jobs:
           ART_ARCH=${{ matrix.artifact_arch }}
           mkdir -p "$STAGE/cli/docs" "$STAGE/srv/docs" dist
 
-          # Drop cargo dep-info files; only shared libraries and binaries ship.
-          find "$STAGE" -name '*.d' -delete
-
           # Client package: cli host + cli_core + cli_standard + docs + license/readme
           cp "$REL/cli" "$STAGE/cli/"
           cp "$REL"/libcli_core.* "$STAGE/cli/"
@@ -72,6 +69,9 @@ jobs:
           cp README.md LICENSE "$STAGE/srv/"
           cp documentation/user/server.md "$STAGE/srv/docs/"
 
+          # Drop cargo dep-info files; only shared libraries and binaries ship.
+          find "$STAGE" -name '*.d' -delete
+
           tar -czf "dist/terminal-chat-cli-${ART_OS}-${ART_ARCH}.tar.gz" -C "$STAGE/cli" .
           tar -czf "dist/terminal-chat-srv-${ART_OS}-${ART_ARCH}.tar.gz" -C "$STAGE/srv" .
 
@@ -84,9 +84,6 @@ jobs:
           $ArtOs = "${{ matrix.artifact_os }}"
           $ArtArch = "${{ matrix.artifact_arch }}"
           New-Item -ItemType Directory -Force "$Stage/cli/docs", "$Stage/srv/docs", "dist" | Out-Null
-
-          # Drop cargo dep-info files; only shared libraries and binaries ship.
-          Get-ChildItem -Path $Stage -Recurse -Filter *.d | Remove-Item -Force
 
           # Client package
           Copy-Item "$Rel/cli.exe" "$Stage/cli/"
@@ -103,6 +100,9 @@ jobs:
           Copy-Item "$Rel/srv_standard.dll" "$Stage/srv/"
           Copy-Item "README.md", "LICENSE" "$Stage/srv/"
           Copy-Item "documentation/user/server.md" "$Stage/srv/docs/"
+
+          # Drop cargo dep-info files; only shared libraries and binaries ship.
+          Get-ChildItem -Path $Stage -Recurse -Filter *.d | Remove-Item -Force
 
           Compress-Archive -Path "$Stage/cli/*" -DestinationPath "dist/terminal-chat-cli-$ArtOs-$ArtArch.zip"
           Compress-Archive -Path "$Stage/srv/*" -DestinationPath "dist/terminal-chat-srv-$ArtOs-$ArtArch.zip"
