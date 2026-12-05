@@ -133,6 +133,10 @@ tc> tcpm list installed
 
 `tcpm` (Terminal Chat Package Manager) handles plugin search, install, download, update, and uninstall. See the [plugins and package manager section](commands.md#plugins-and-package-management) in commands.md.
 
+## Running a server
+
+To deploy or operate the backend yourself, see the [server guide](server.md): startup and port configuration, the persisted file store and 14-day garbage collection, runtime session/frequency state, and how moderation actions are enforced.
+
 ## Getting help
 
 - Type `help` inside the command line; in the TUI, open the help popup from the top menu.

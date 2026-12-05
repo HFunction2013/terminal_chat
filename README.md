@@ -89,7 +89,7 @@ Pick the entry point that matches your role:
 
 | Reader | Documentation | Goal |
 | --- | --- | --- |
-| **User** | [documentation/user](documentation/user/README.md) | Learn the basic concepts; connect, chat in a frequency, transfer files, manage plugins |
+| **User** | [documentation/user](documentation/user/README.md) | Learn the basic concepts; connect, chat in a frequency, transfer files, manage plugins; [server guide](documentation/user/server.md) covers running the backend |
 | **Plugin developer** | [documentation/developer](documentation/developer/README.md) | Master the plugin contract and core hook API; write client/server plugins independently |
 | **Contributor** | [documentation/contributor](documentation/contributor/README.md) | Understand the architecture, layering, and key implementations; work on the host/core libraries |
 

@@ -9,6 +9,7 @@ You just want to use the tool: connect to a server, join a frequency to chat, tr
 - [user/](user/README.md) — Basic concepts, interfaces, and getting started
 - [user/commands.md](user/commands.md) — Command reference grouped by scenario
 - [user/shortcuts.md](user/shortcuts.md) — Keyboard shortcuts and interface operations
+- [user/server.md](user/server.md) — Running and operating the `srv` server host: startup, data persistence, GC, and moderation
 
 ## I want to develop plugins
 
