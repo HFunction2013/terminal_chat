@@ -172,7 +172,7 @@ fn wait_for_interrupt() {
 #[cfg(target_os = "windows")]
 fn open_window(inner: &[String]) -> Result<()> {
     let mut cmd = ProcCommand::new("cmd");
-    cmd.arg("/C").arg("start").arg("tc-client").args(inner);
+    cmd.arg("/C").arg("start").args(inner);
     cmd.spawn().context("failed to open client window")?;
     Ok(())
 }
