@@ -1,0 +1,137 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: build ${{ matrix.artifact_os }}-${{ matrix.artifact_arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            arch: x86_64
+            artifact_os: linux
+            artifact_arch: x86_64
+          - os: macos-15
+            arch: aarch64
+            artifact_os: macos
+            artifact_arch: aarch64
+          - os: macos-15-intel
+            arch: x86_64
+            artifact_os: macos
+            artifact_arch: x86_64
+          - os: windows-latest
+            arch: x86_64
+            artifact_os: windows
+            artifact_arch: x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build release artifacts
+        run: cargo build --release --locked -p cli -p srv -p cli-core -p srv-core -p cli-standard -p srv-standard
+
+      - name: Stage and archive (Linux / macOS)
+        if: runner.os != 'Windows'
+        run: |
+          set -euo pipefail
+          REL=target/release
+          STAGE=staging
+          ART_OS=${{ matrix.artifact_os }}
+          ART_ARCH=${{ matrix.artifact_arch }}
+          mkdir -p "$STAGE/cli/docs" "$STAGE/srv/docs" dist
+
+          # Client package: cli host + cli_core + cli_standard + docs + license/readme
+          cp "$REL/cli" "$STAGE/cli/"
+          cp "$REL"/libcli_core.* "$STAGE/cli/"
+          cp "$REL"/libcli_standard.* "$STAGE/cli/"
+          cp README.md LICENSE "$STAGE/cli/"
+          cp documentation/user/README.md documentation/user/commands.md documentation/user/shortcuts.md "$STAGE/cli/docs/"
+          cp documentation/developer/*.md "$STAGE/cli/docs/"
+          cp documentation/contributor/*.md "$STAGE/cli/docs/"
+
+          # Server package: srv host + srv_core + srv_standard + server guide + license/readme
+          cp "$REL/srv" "$STAGE/srv/"
+          cp "$REL"/libsrv_core.* "$STAGE/srv/"
+          cp "$REL"/libsrv_standard.* "$STAGE/srv/"
+          cp README.md LICENSE "$STAGE/srv/"
+          cp documentation/user/server.md "$STAGE/srv/docs/"
+
+          tar -czf "dist/terminal-chat-cli-${ART_OS}-${ART_ARCH}.tar.gz" -C "$STAGE/cli" .
+          tar -czf "dist/terminal-chat-srv-${ART_OS}-${ART_ARCH}.tar.gz" -C "$STAGE/srv" .
+
+      - name: Stage and archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $Rel = "target/release"
+          $Stage = "staging"
+          $ArtOs = "${{ matrix.artifact_os }}"
+          $ArtArch = "${{ matrix.artifact_arch }}"
+          New-Item -ItemType Directory -Force "$Stage/cli/docs", "$Stage/srv/docs", "dist" | Out-Null
+
+          # Client package
+          Copy-Item "$Rel/cli.exe" "$Stage/cli/"
+          Copy-Item "$Rel/cli_core.dll" "$Stage/cli/"
+          Copy-Item "$Rel/cli_standard.dll" "$Stage/cli/"
+          Copy-Item "README.md", "LICENSE" "$Stage/cli/"
+          Copy-Item "documentation/user/README.md", "documentation/user/commands.md", "documentation/user/shortcuts.md" "$Stage/cli/docs/"
+          Copy-Item "documentation/developer/*.md" "$Stage/cli/docs/"
+          Copy-Item "documentation/contributor/*.md" "$Stage/cli/docs/"
+
+          # Server package
+          Copy-Item "$Rel/srv.exe" "$Stage/srv/"
+          Copy-Item "$Rel/srv_core.dll" "$Stage/srv/"
+          Copy-Item "$Rel/srv_standard.dll" "$Stage/srv/"
+          Copy-Item "README.md", "LICENSE" "$Stage/srv/"
+          Copy-Item "documentation/user/server.md" "$Stage/srv/docs/"
+
+          Compress-Archive -Path "$Stage/cli/*" -DestinationPath "dist/terminal-chat-cli-$ArtOs-$ArtArch.zip"
+          Compress-Archive -Path "$Stage/srv/*" -DestinationPath "dist/terminal-chat-srv-$ArtOs-$ArtArch.zip"
+
+      - name: Upload client archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: cli-${{ matrix.artifact_os }}-${{ matrix.artifact_arch }}
+          path: dist/terminal-chat-cli-*
+          retention-days: 7
+
+      - name: Upload server archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: srv-${{ matrix.artifact_os }}-${{ matrix.artifact_arch }}
+          path: dist/terminal-chat-srv-*
+          retention-days: 7
+
+  publish:
+    name: publish pre-release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all archives
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          prerelease: true
+          body_path: docs/release-notes/v0.1.0-preview.md
+          generate_release_notes: true
+          files: dist/*
