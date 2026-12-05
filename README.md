@@ -41,6 +41,18 @@ tc> setg USERNAME hfxd
 tc> connect
 ```
 
+### Dev shortcuts
+
+The `tester` crate wraps common dev launches; Cargo aliases forward extra arguments:
+
+```sh
+cargo runTest -- --count 2 --tui   # start the server, then open N auto-connected clients
+cargo runServer -- --port 50051    # start the server in the foreground
+cargo runClient -- --count 2       # open N clients; assumes the server is running
+```
+
+The client accepts `--auto-connect` to connect to `127.0.0.1:50051` with a random nickname on startup (used by `tester`); without it, the client waits for you to connect manually.
+
 ### 3. Shell completion (optional)
 
 ```sh
@@ -83,6 +95,7 @@ Pre-built `cli` / `srv` archives for Linux, macOS (Apple Silicon and Intel), and
 | `crates/edit-tui` | Built-in TUI framework (retained-mode component tree, framebuffer diff, layout, input) |
 | `crates/protos` | prost-generated protocol messages |
 | `crates/helper/cmd-gen` | Helper that generates command skeletons from `commands.yaml` |
+| `crates/tester` | Dev-only helper that launches server/client instances in separate terminal windows; not shipped in release archives |
 | `crates/i18n-build` | Helper that parses a four-language (`en`/`zh`/`zh-tw`/`ja`) dictionary TOML and emits a lookup module; hosts compile theirs via `build.rs`, plugins get a static `src/trans.rs` from `cmd-gen`. Plugins register entries into the core runtime dictionary via the `register_i18n_entry` hook |
 
 For the full crate map and low-level implementation, see the [contributor documentation](documentation/contributor/README.md).

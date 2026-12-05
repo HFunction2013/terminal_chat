@@ -43,6 +43,18 @@ CI runs `cargo test --workspace --locked -- --test-threads=1`: unit/harness test
 
 Heavy or large test suites and full workspace builds should be run on a GitHub Actions runner, not the local sandbox. Keep local work to lightweight edits, checks, and targeted crate tests. If load spikes, first look for a self-inflicted busy loop or runaway process before blaming the toolchain.
 
+## Dev launcher
+
+The `tester` crate is a dev-only helper (not shipped in release archives) that launches server/client instances in separate terminal windows. Cargo aliases forward extra arguments:
+
+```sh
+cargo runTest -- --count 2 --tui   # start the server, then open N auto-connected clients
+cargo runServer -- --port 50051    # start the server in the foreground
+cargo runClient -- --count 2       # open N clients; assumes the server is running
+```
+
+The client's `--auto-connect` flag replays the startup seed: fill `127.0.0.1:50051` and a random `hfxx` nickname only when unset, then connect. It is opt-in; debug builds no longer connect automatically.
+
 ### Test isolation
 
 Tests that share static stub state (command stubs, call counters, registered option/global fixtures) must hold the shared test lock (`OPT_TEST_LOCK` in `crates/cli/src/tui.rs`) so parallel cases do not pollute one another. When a test passes in isolation but fails intermittently in the full suite, check for a shared static missing this lock first.

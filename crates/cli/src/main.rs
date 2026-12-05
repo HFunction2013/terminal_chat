@@ -813,6 +813,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ManuallyDrop::new(safer_ffi::vec::Vec::from(std::vec::Vec::new()));
     let _res = get_all_plugins(Out::from(&mut plugin_buf));
     let plugins: Vec<PluginMetadata> = ManuallyDrop::into_inner(plugin_buf).into();
+    // `--auto-connect`：启动后自动连本地回环并补随机昵称（替代原先的 debug 隐式行为）。
+    let auto_connect = std::env::args().any(|a| a == "--auto-connect");
     let mut cli = Command::new("tc-cli").no_binary_name(true);
     let is_active: Option<Symbol<IsNamespaceActiveFn>> =
         unsafe { get_cli_core().get(b"is_namespace_active").ok() };
@@ -957,6 +959,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             get_side_items_ref,
             Some(get_all_plugins_ref),
             is_namespace_active_ref,
+            auto_connect,
         )
         .map_err(|e| e.into());
     }
@@ -1084,6 +1087,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
         });
+    }
+
+    // `--auto-connect`：进入 REPL 前补发连接种子（缺省回环 + 随机昵称 + connect）。
+    if auto_connect {
+        let get_global: Option<Symbol<tui::GetOptionFn>> =
+            unsafe { get_cli_core().get(b"get_global_option").ok() };
+        let server = get_global
+            .as_deref()
+            .map(|g| tui::opt_get_effective(None, g, "SERVER"))
+            .unwrap_or_default();
+        let username = get_global
+            .as_deref()
+            .map(|g| tui::opt_get_effective(None, g, "USERNAME"))
+            .unwrap_or_default();
+        for argv in tui::seed_argv(&server, &username) {
+            let _ = cmd_tx.send(argv);
+        }
     }
 
     loop {

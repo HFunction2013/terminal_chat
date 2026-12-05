@@ -19,6 +19,7 @@ members = [
     "crates/i18n-build",
     "crates/lsh",
     "crates/edit-tui",
+    "crates/tester",
 ]
 resolver = "2"
 

@@ -1,0 +1,10 @@
+# Development aliases for launching server/client instances via the `tester` crate.
+# Extra arguments are forwarded through, e.g.:
+#   cargo runTest -- --count 3 --tui
+#   cargo runServer -- --port 50051
+#   cargo runClient -- --count 2
+
+[alias]
+runTest = ["run", "-p", "tester", "--", "test"]
+runServer = ["run", "-p", "tester", "--", "server"]
+runClient = ["run", "-p", "tester", "--", "client"]
