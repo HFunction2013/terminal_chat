@@ -89,6 +89,8 @@ For the full crate map and low-level implementation, see the [contributor docume
 
 ## Documentation
 
+The documentation is also published as a [GitHub Wiki](https://github.com/HFunction2013/terminal_chat/wiki).
+
 Pick the entry point that matches your role:
 
 | Reader | Documentation | Goal |
