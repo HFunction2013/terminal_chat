@@ -41,6 +41,8 @@ workspace = true
 
 Register the crate in the root `Cargo.toml` `[workspace] members` list.
 
+> Protocol buffers: the standard message schemas live in `crates/protos/standard-protos/`. If your plugin introduces its own `.proto` package, put it in a dedicated `crates/protos/<plugin>-protos/` crate that mirrors `standard-protos`; do not drop new `.proto` files into `standard-protos/proto/`.
+
 ## 2. Describe the command tree in YAML
 
 Create `crates/plugins/my-plugin/commands.yaml`. A top-level entry becomes the command namespace; `args` are positional/named parameters, `subcommands` nest under a command:

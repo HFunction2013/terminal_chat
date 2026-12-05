@@ -3,7 +3,7 @@
 //! 软重启（`restart`，无参）在进程内重载从磁盘回读的运行态（别名 / 宏 / 配置），
 //! 不经过本模块；本模块只承载硬重启信号：
 //!
-//! - 插件命令 `restart --hard` 调用 [`request_hard_restart`] 置位；
+//! - 插件命令 `restart hard` 调用 [`request_hard_restart`] 置位；
 //! - 宿主主线程轮询 [`take_hard_restart_request`]，取出请求后以相同参数自拉起新进程。
 
 use ::safer_ffi::prelude::*;

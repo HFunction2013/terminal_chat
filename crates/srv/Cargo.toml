@@ -19,7 +19,7 @@ protos = { workspace = true }
 socket2 = "0.6.5"
 
 [build-dependencies]
-i18n-build = { path = "../i18n-build" }
+i18n-build = { path = "../helper/i18n-build" }
 
 [lints]
 workspace = true

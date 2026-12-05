@@ -93,10 +93,10 @@ Pre-built `cli` / `srv` archives for Linux, macOS (Apple Silicon and Intel), and
 | `crates/plugins/srv-standard` | Standard server business: frequencies, users, messages, calls, remote files |
 | `crates/plugins/werewolf` | Optional example plugin |
 | `crates/edit-tui` | Built-in TUI framework (retained-mode component tree, framebuffer diff, layout, input) |
-| `crates/protos` | prost-generated protocol messages |
+| `crates/protos/standard-protos` | prost-generated standard protocol messages. Each plugin's own `.proto` package lives in its own `crates/protos/<plugin>-protos/` crate |
 | `crates/helper/cmd-gen` | Helper that generates command skeletons from `commands.yaml` |
 | `crates/tester` | Dev-only helper that launches server/client instances in separate terminal windows; not shipped in release archives |
-| `crates/i18n-build` | Helper that parses a four-language (`en`/`zh`/`zh-tw`/`ja`) dictionary TOML and emits a lookup module; hosts compile theirs via `build.rs`, plugins get a static `src/trans.rs` from `cmd-gen`. Plugins register entries into the core runtime dictionary via the `register_i18n_entry` hook |
+| `crates/helper/i18n-build` | Helper that parses a four-language (`en`/`zh`/`zh-tw`/`ja`) dictionary TOML and emits a lookup module; hosts compile theirs via `build.rs`, plugins get a static `src/trans.rs` from `cmd-gen`. Plugins register entries into the core runtime dictionary via the `register_i18n_entry` hook |
 
 For the full crate map and low-level implementation, see the [contributor documentation](documentation/contributor/README.md).
 

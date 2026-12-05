@@ -9,11 +9,11 @@ Commands are grouped by usage scenario. Parameter names match the built-in help;
 | `connect` (`conn`) | Connect to the server | `connect [HOST[:PORT]]`, e.g. `connect 127.0.0.1:50051` |
 | `disconnect` (`dc`) | Drop the current connection | — |
 | `reconnect` (`rc`) | Reconnect to the server | — |
-| `restart` | Reload runtime state; `--hard` respawns the client process | `restart` reloads aliases/macros/options in-process; `restart --hard` exits and relaunches with the original arguments |
+| `restart` | Reload runtime state; `hard` respawns the client process | `restart` reloads aliases/macros/options in-process; `restart hard` exits and relaunches with the original arguments |
 | `status` | Test network reachability | — |
 | `whoami` | Show the current username | — |
 | `away [STATUS]` | Set away/busy status; auto-reply to private messages | STATUS is only `away`/`busy`, default `away` |
-| `sessions` | Multi-session manager | `sessions -l` list; `sessions -i <SESSION_ID>` switch; `sessions -k <SESSION_ID>` close |
+| `sessions` | Multi-session manager | `sessions list`; `sessions interact <SESSION_ID>` switch; `sessions kill <SESSION_ID>` close |
 | `background` (`bg`) | Park the current session in the background, return to the main console | — |
 | `foreground` (`fg`) | Bring back to foreground when there is a single session | — |
 
@@ -101,8 +101,8 @@ Commands are grouped by usage scenario. Parameter names match the built-in help;
 | `get <KEY>` | Read a session option | — |
 | `setg <KEY> [VALUE]` | Set a global option | `-p/--password` read the value as a password |
 | `getg <KEY>` | Read a global option | — |
-| `unset [KEY]` | Clear a session option | `-a/--all` clear all session options |
-| `unsetg [KEY]` | Clear a global option | `-a/--all` clear all global options |
+| `unset [KEY]` | Clear a session option | `unset all` clears all session options |
+| `unsetg [KEY]` | Clear a global option | `unsetg all` clears all global options |
 | `show options` | List available option keys | — |
 | `show globals` | Show all global variables | — |
 | `show locals` | Show all session variables | — |

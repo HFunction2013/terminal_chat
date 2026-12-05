@@ -106,7 +106,7 @@ const RUN_ENTRIES: &[RunEntry] = &[
         label: "std.menu.frequency.sessions",
         group: "std.group.frequency",
         accel: "F",
-        argv: "sessions -l",
+        argv: "sessions list",
     },
     RunEntry {
         label: "std.menu.frequency.disband",

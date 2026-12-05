@@ -46,7 +46,7 @@ pub fn foreground_next() -> Option<String> {
     BACKGROUND_FREQS.lock().unwrap().pop()
 }
 
-/// 按名从后台取出会话（sessions -i 用）。返回是否取出成功。
+/// 按名从后台取出会话（sessions interact 用）。返回是否取出成功。
 pub fn take_background(freq: &str) -> bool {
     let mut bg = BACKGROUND_FREQS.lock().unwrap();
     if let Some(i) = bg.iter().position(|f| f == freq) {

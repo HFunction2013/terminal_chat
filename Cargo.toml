@@ -10,13 +10,13 @@ members = [
     "crates/helper/cmd-gen",
     "crates/sl-rs",
     "crates/neo-lolcat", 
-    "crates/protos",
+    "crates/protos/standard-protos",
     "crates/plugins/cli-standard",
     "crates/plugins/example", 
     "crates/cli-core-types",
     "crates/rs-fortune",
     "crates/cli-core-macros",
-    "crates/i18n-build",
+    "crates/helper/i18n-build",
     "crates/lsh",
     "crates/edit-tui",
     "crates/tester",
@@ -41,7 +41,10 @@ srv-core-types = { path = "./crates/srv-core-types" }
 yaml2cmd-build = "0.1"
 sl-rs = { path = "./crates/sl-rs" }
 lolcat = { path = "./crates/neo-lolcat" }
-protos = { path = "./crates/protos" }
+standard-protos = { path = "./crates/protos/standard-protos" }
+# Backward-compatible alias: keeps existing `protos = { workspace = true }`
+# dependencies and `protos::...` imports unchanged.
+protos = { package = "standard-protos", path = "./crates/protos/standard-protos" }
 yaml2cmd = "0.1"
 hook_macro = "0.3"
 which_dylib = "0.1"

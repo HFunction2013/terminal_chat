@@ -307,7 +307,6 @@ dependencies = [
  "libloading",
  "lolcat",
  "prost",
- "protos",
  "rand",
  "rs-fortune",
  "rustyline",
@@ -315,6 +314,7 @@ dependencies = [
  "sha2",
  "shell-words",
  "sl-rs",
+ "standard-protos",
  "which_dylib",
  "yaml2cmd",
 ]
@@ -366,11 +366,11 @@ dependencies = [
  "humantime",
  "libloading",
  "prost",
- "protos",
  "rpassword",
  "safer-ffi",
  "sha2",
  "shell-words",
+ "standard-protos",
  "which",
  "yaml2cmd-build",
 ]
@@ -1485,16 +1485,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "263a3f48f01e7309e857138bd47f785585b4a005e8e56c6d2824ce91195999c3"
 
 [[package]]
-name = "protos"
-version = "0.1.0"
-dependencies = [
- "glob",
- "prost",
- "prost-build",
- "protoc-bin-vendored",
-]
-
-[[package]]
 name = "quote"
 version = "1.0.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1920,10 +1910,10 @@ dependencies = [
  "i18n-build",
  "libloading",
  "prost",
- "protos",
  "safer-ffi",
  "socket2",
  "srv-core-types",
+ "standard-protos",
  "which_dylib",
 ]
 
@@ -1955,12 +1945,12 @@ dependencies = [
  "base64",
  "libloading",
  "prost",
- "protos",
  "safer-ffi",
  "serde",
  "serde_yaml",
  "sha2",
  "srv-core-types",
+ "standard-protos",
 ]
 
 [[package]]
@@ -2002,6 +1992,16 @@ name = "stable_deref_trait"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
+
+[[package]]
+name = "standard-protos"
+version = "0.1.0"
+dependencies = [
+ "glob",
+ "prost",
+ "prost-build",
+ "protoc-bin-vendored",
+]
 
 [[package]]
 name = "strsim"

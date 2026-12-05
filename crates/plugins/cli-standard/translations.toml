@@ -1181,10 +1181,10 @@ zh-tw = "[!] 會話 `{s}` 已是目前會話"
 ja = "[!] セッション `{s}` は既に現在のセッションです"
 
 [std.err.session.not_found]
-en = "[!] no such session `{s}`; run `sessions -l` to list"
-zh = "[!] 无此会话 `{s}`；运行 `sessions -l` 查看列表"
-zh-tw = "[!] 無此會話 `{s}`；執行 `sessions -l` 檢視列表"
-ja = "[!] セッション `{s}` がありません。`sessions -l` で一覧を確認してください"
+en = "[!] no such session `{s}`; run `sessions list` to list"
+zh = "[!] 无此会话 `{s}`；运行 `sessions list` 查看列表"
+zh-tw = "[!] 無此會話 `{s}`；執行 `sessions list` 檢視列表"
+ja = "[!] セッション `{s}` がありません。`sessions list` で一覧を確認してください"
 
 [std.prompt.session.switched]
 en = "[*] switched to session `{s}`"

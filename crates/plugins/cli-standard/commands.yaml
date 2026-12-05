@@ -145,25 +145,23 @@ commands:
     about: Background current session and return to main console
   - name: sessions
     about: Multi-session manager
-    multiple_values: false
-    args:
+    subcommands:
       - name: list
-        long: list
-        short: l
-        help: List all running sessions
-        action: set_true
+        about: List all running sessions
       - name: interact
-        long: interact
-        short: i
-        value_name: SESSION_ID
-        help: Switch to target session
-        action: set
+        about: Switch to target session
+        args:
+          - name: session
+            value_name: SESSION_ID
+            required: true
+            help: Target session to switch to
       - name: kill
-        long: kill
-        short: k
-        value_name: SESSION_ID
-        help: Close and destroy target session
-        action: set
+        about: Close and destroy target session
+        args:
+          - name: session
+            value_name: SESSION_ID
+            required: true
+            help: Target session to close and destroy
   - name: load
     about: Load Plugin (deprecated; use `plugin load` / `namespace load`)
     subcommands:
@@ -587,12 +585,9 @@ commands:
         required: false
         value_name: KEY
         help: Config key name
+    subcommands:
       - name: all
-        long: all
-        short: a
-        action: set_true
-        help: Clear all session options.
-        conflicts_with: key
+        about: Clear all session options.
   - name: unsetg
     about: Unset global variable.
     args:
@@ -601,12 +596,9 @@ commands:
         required: false
         value_name: KEY
         help: Config key name
+    subcommands:
       - name: all
-        long: all
-        short: a
-        action: set_true
-        conflicts_with: key
-        help: Clear all global options.
+        about: Clear all global options.
   - name: create
     about: Create alias or macro
     subcommands:
@@ -746,12 +738,10 @@ commands:
         required: false
         help: Server address, e.g., 127.0.0.1:50051
   - name: restart
-    about: Reload runtime state; `--hard` restarts the client process
-    args:
+    about: Reload runtime state; `hard` restarts the client process
+    subcommands:
       - name: hard
-        long: hard
-        action: set_true
-        help: Exit and relaunch the client process with the original arguments
+        about: Exit and relaunch the client process with the original arguments
   - name: logs
     about: open/close logging
     debug_only: true

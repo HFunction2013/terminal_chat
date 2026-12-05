@@ -229,7 +229,7 @@ const TABLE: &[(&str, &str, &str, &str, &str)] = &[
     ("std.prompt.session.no_active", "[!] no active session to background", "[!] 没有可挂起的活动会话", "[!] 沒有可掛起的活動會話", "[!] バックグラウンドにできるアクティブなセッションがありません"),
     ("std.prompt.session.no_background", "[!] no background session; use `join_freq <freq>` first", "[!] 没有后台会话；请先 `join_freq <freq>`。", "[!] 沒有背景會話；請先 `join_freq <freq>`。", "[!] バックグラウンドセッションがありません。先に `join_freq <freq>` してください。"),
     ("std.err.session.already_current", "[!] session `{s}` is already the current session", "[!] 会话 `{s}` 已是当前会话", "[!] 會話 `{s}` 已是目前會話", "[!] セッション `{s}` は既に現在のセッションです"),
-    ("std.err.session.not_found", "[!] no such session `{s}`; run `sessions -l` to list", "[!] 无此会话 `{s}`；运行 `sessions -l` 查看列表", "[!] 無此會話 `{s}`；執行 `sessions -l` 檢視列表", "[!] セッション `{s}` がありません。`sessions -l` で一覧を確認してください"),
+    ("std.err.session.not_found", "[!] no such session `{s}`; run `sessions list` to list", "[!] 无此会话 `{s}`；运行 `sessions list` 查看列表", "[!] 無此會話 `{s}`；執行 `sessions list` 檢視列表", "[!] セッション `{s}` がありません。`sessions list` で一覧を確認してください"),
     ("std.prompt.session.switched", "[*] switched to session `{s}`", "[*] 已切换到会话 `{s}`", "[*] 已切換到會話 `{s}`", "[*] セッション `{s}` に切り替えました"),
     ("std.err.session.cannot_kill_current", "[!] cannot kill the current session `{s}`; use `leave_freq` or `background`", "[!] 无法丢弃当前会话 `{s}`；请用 `leave_freq` 或 `background`", "[!] 無法丟棄目前會話 `{s}`；請用 `leave_freq` 或 `background`", "[!] 現在のセッション `{s}` は終了できません。`leave_freq` または `background` を使用してください"),
     ("std.prompt.session.dropped", "[*] session `{s}` dropped", "[*] 会话 `{s}` 已丢弃", "[*] 會話 `{s}` 已丟棄", "[*] セッション `{s}` を破棄しました"),

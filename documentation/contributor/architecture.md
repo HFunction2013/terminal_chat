@@ -67,7 +67,7 @@ No gRPC/tonic. The protocol is a custom frame with prost-encoded payloads:
   The business message is prost-encoded and base64-encoded into `payload`. The server normalizes `sender` to `user@ip`.
 - **Routing**: `srv-core`'s `on_recieve_packet` reads `packet.channel`, looks up the registered `ChannelHandlerFn`, and calls it with the borrowed packet. The handler decodes the request, processes it, and returns a `PacketResult { handled, code, message, payload }` with the base64-encoded response.
 - **Disconnect**: client sends `DisconnectRequest`; server replies and closes the session.
-- Message schemas live in `crates/protos/proto/**/*.proto`; `protos/build.rs` compiles them with a vendored protoc so CI needs no system install.
+- Standard message schemas live in `crates/protos/standard-protos/proto/**/*.proto`; `standard-protos/build.rs` compiles them with a vendored protoc so CI needs no system install. A plugin that introduces its own `.proto` package puts it in a dedicated `crates/protos/<plugin>-protos/` crate, mirroring `standard-protos`.
 
 ## 6. Client event loop and state
 
@@ -86,7 +86,7 @@ Asynchronous pushes from the server are enqueued by the plugin's background read
 
 ### Sidebar snapshots and UI registry
 
-- The host holds owned snapshots: `members`, `sessions`, `plugins`. Member/session backfill refreshes (`show active_users`, `sessions -l`) run as silent background jobs and update only these snapshots. The `plugins` snapshot is rebuilt directly from core (`get_all_plugins` + `is_namespace_active`) after a plugin/namespace mutation; this does not depend on a routable `plugin list` command, so detaching a namespace cannot leave a stale active star. The drained `plugin list` / `show plugins` text remains only a fallback when those core symbols are unavailable.
+- The host holds owned snapshots: `members`, `sessions`, `plugins`. Member/session backfill refreshes (`show active_users`, `sessions list`) run as silent background jobs and update only these snapshots. The `plugins` snapshot is rebuilt directly from core (`get_all_plugins` + `is_namespace_active`) after a plugin/namespace mutation; this does not depend on a routable `plugin list` command, so detaching a namespace cannot leave a stale active star. The drained `plugin list` / `show plugins` text remains only a fallback when those core symbols are unavailable.
 - Reconciliation normalizes each snapshot with a stable sort and name-based dedupe: members by string, plugins by name, sessions by `(!current, name)` (current session first). Snapshots are replaced only when the normalized list differs (`PartialEq` guard), so order jitter does not repaint the whole section.
 - UI is registry-driven: the host fetches flat record rows from core (`Out<Vec<String>>`, fields `|`-separated) for menu items, form specs, sidebar sections/items, and bottom fragments, parses them into owned models, and renders.
 - Menu groups and sidebar section/item templates are cached in the host. After any plugin/namespace load or unload command (whether it reports success or not), the idle event loop re-fetches the menu and sidebar registries, rebuilds the menu groups, and re-fills the sidebar templates (bottom fragments are re-fetched every frame). The runtime roster/session/plugin-name snapshots are a separate silent-backfill path; a zero-match namespace unload still triggers the refetch so stale entries do not linger.
@@ -151,7 +151,7 @@ Placeholders such as `{user}`, `{ip}`, `{target}` are never translated here; the
 
 ### 9.3 Build-time generated lookup module
 
-`crates/i18n-build` is a std-only helper that parses a dictionary TOML and emits a Rust source module. The emitted module exposes:
+`crates/helper/i18n-build` is a std-only helper that parses a dictionary TOML and emits a Rust source module. The emitted module exposes:
 
 - a `Lang` enum (`En`/`ZhCn`/`ZhTw`/`Ja`);
 - `detect_lang_env()`, cached behind a `OnceLock`;

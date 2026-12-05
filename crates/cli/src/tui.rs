@@ -498,9 +498,9 @@ struct App {
     current_freq: Option<String>,
     /// 侧栏快照：收集到的成员名。
     members: Vec<String>,
-    /// 侧栏快照：当前 + 后台会话列表（来自 `sessions -l` 输出）。
+    /// 侧栏快照：当前 + 后台会话列表（来自 `sessions list` 输出）。
     sessions: Vec<SessionEntry>,
-    /// 待拉取一次会话列表；空闲时投递 `sessions -l`。
+    /// 待拉取一次会话列表；空闲时投递 `sessions list`。
     pending_sessions: bool,
     /// 侧栏快照：已加载插件及其命令命名空间（来自 `plugin list` / `show plugins`）。
     plugins: Vec<PluginEntry>,
@@ -742,7 +742,7 @@ impl App {
         }
     }
 
-    /// 用 `sessions -l` 输出回填侧栏会话列表快照。
+    /// 用 `sessions list` 输出回填侧栏会话列表快照。
     ///
     /// 支持行格式：
     /// - `  [0] session \`{freq}\` (current)`
@@ -1297,17 +1297,11 @@ impl App {
                 }
             }
             "leave_freq" | "disband" | "background" => self.current_freq = None,
-            // `sessions -i <freq>` 切换到后台频点；回填目标频点快照。
+            // `sessions interact <freq>` 切换到后台频点；回填目标频点快照。
             "sessions" => {
-                let mut it = argv.iter().skip(1);
-                while let Some(arg) = it.next() {
-                    match arg.as_str() {
-                        "-i" | "--interact" => {
-                            if let Some(f) = it.next() {
-                                self.current_freq = Some(f.clone());
-                            }
-                        }
-                        _ => {}
+                if argv.get(1).map(|s| s.as_str()) == Some("interact") {
+                    if let Some(f) = argv.get(2) {
+                        self.current_freq = Some(f.clone());
                     }
                 }
             }
@@ -1756,7 +1750,7 @@ fn event_loop(
                     app,
                     run_command,
                     output_drain,
-                    &["sessions".to_string(), "-l".to_string()],
+                    &["sessions".to_string(), "list".to_string()],
                     true,
                     false,
                 );
@@ -3022,7 +3016,7 @@ fn is_silent_refresh(argv: &[String]) -> bool {
     match parts.next() {
         Some("show") => matches!(parts.next(), Some("active_users") | Some("plugins")),
         Some("plugin") => parts.next() == Some("list"),
-        Some("sessions") => argv.iter().any(|a| a == "-l" || a == "--list" || a == "list"),
+        Some("sessions") => argv.get(1).map(|s| s.as_str()) == Some("list"),
         _ => false,
     }
 }
@@ -3036,9 +3030,9 @@ fn apply_member_side_effects(app: &mut App, argv: &[String], drained_text: &str,
     if argv.iter().any(|a| a == "freq_info" || a == "active_users") {
         app.reconcile_members(drained_text);
     }
-    let has_interact = argv.windows(2).any(|w| matches!(w[0].as_str(), "-i" | "--interact"));
-    let has_kill = argv.windows(2).any(|w| matches!(w[0].as_str(), "-k" | "--kill"));
-    // `sessions -l` 返回会话列表，回填侧栏会话快照（切换 / 丢弃子命令不回填）。
+    let has_interact = argv.get(1).map(|s| s.as_str()) == Some("interact");
+    let has_kill = argv.get(1).map(|s| s.as_str()) == Some("kill");
+    // `sessions list` 返回会话列表，回填侧栏会话快照（切换 / 丢弃子命令不回填）。
     if cmd == "sessions" && !has_interact && !has_kill {
         app.reconcile_sessions(drained_text);
     }
@@ -3084,7 +3078,7 @@ fn apply_member_side_effects(app: &mut App, argv: &[String], drained_text: &str,
         app.pending_roster = false;
         app.pending_sessions = true;
     }
-    // `sessions -i <freq>` 切换到后台频点：清掉上一个频点的残留成员，成功后
+    // `sessions interact <freq>` 切换到后台频点：清掉上一个频点的残留成员，成功后
     // 重拉目标频点 roster；不清空会在侧栏留下旧频点成员。
     if cmd == "sessions" {
         if has_interact && success {
@@ -3907,7 +3901,7 @@ mod tests {
             vec!["show".to_string(), "active_users".to_string()],
             vec!["show".to_string(), "plugins".to_string()],
             vec!["plugin".to_string(), "list".to_string()],
-            vec!["sessions".to_string(), "-l".to_string()],
+            vec!["sessions".to_string(), "list".to_string()],
         ];
         // 后台自动投递：静默，不写输出区。
         let before = app.log.len();
@@ -5271,7 +5265,7 @@ mod tests {
         app.members = vec!["old-a".to_string().into(), "old-b".to_string().into()];
         apply_member_side_effects(
             &mut app,
-            &["sessions".into(), "-i".into(), "1.0".into()],
+            &["sessions".into(), "interact".into(), "1.0".into()],
             "",
             true,
         );
@@ -5286,7 +5280,7 @@ mod tests {
         app.members = vec!["old-a".to_string().into()];
         apply_member_side_effects(
             &mut app,
-            &["sessions".into(), "--interact".into(), "1.0".into()],
+            &["sessions".into(), "interact".into(), "1.0".into()],
             "",
             false,
         );
