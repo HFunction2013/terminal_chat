@@ -54,10 +54,14 @@ Cross-boundary data follows `safer-ffi` rules:
 
 ## 5. Wire protocol
 
-No gRPC/tonic. The protocol is a custom frame with prost-encoded payloads:
+No gRPC/tonic. The protocol is a custom frame with prost-encoded payloads, implemented once in the shared crate `crates/net-frame` and used by both the server and the client plugin. Neither side keeps a second frame implementation, and plugins never receive a bare `TcpStream`, so they cannot bypass encryption when sending.
 
-- **Frame**: `u32` big-endian length prefix followed by the prost message bytes.
-- **Handshake**: client sends `ConnectRequest`; server replies `ConnectResponse`.
+- **Frame**: 1-byte frame type, then a `u32` big-endian length prefix, then the payload. Frame types: `1` = `Packet`, `2` = `ConnectRequest`, `3` = `ConnectResponse`.
+- **Handshake (plaintext)**: client sends `ConnectRequest` carrying an ephemeral X25519 public key in `ecdh_pubkey`; the server answers with `ConnectResponse` carrying its own `ecdh_pubkey`.
+- **Key schedule**: both sides run X25519 ECDH, then HKDF-SHA256 with `salt = client_pub || server_pub` and `info = terminal_chat/aes-256-gcm/c2s` and `.../s2c`. The two derivations produce direction-isolated 32-byte keys: the client encrypts with `c2s` and decrypts with `s2c`, the server the other way round. A non-32-byte peer key or an all-zero shared secret (low-order point) is rejected.
+- **Encryption**: every frame after the handshake is AES-256-GCM. The 12-byte nonce is random per frame and the frame type byte is the AAD, so a flipped type byte fails authentication. Wire layout of an encrypted payload is `nonce(12) || ciphertext || tag(16)`.
+- **Enforcement**: encryption lives in the frame reader/writer inside `net-frame`, not at the call sites. Writing a data frame without an installed cipher fails before a single byte is written; a handshake frame on an already-encrypted connection is rejected; reading a data frame with no key, or failing authentication, is an error. `TcpFramed` bundles the socket with its read/write ciphers and only exposes `read_frame`/`write_frame`.
+- **Known tradeoff**: the handshake itself is plaintext, so the username, platform, and version in `ConnectRequest` are readable on the wire, and an active man-in-the-middle could substitute public keys. Confidentiality applies to everything exchanged after the handshake. Closing that gap needs a pre-shared key or certificate pinning, which is out of scope for now.
 - **Data**: both sides exchange `models.packet.Packet`:
 
   ```

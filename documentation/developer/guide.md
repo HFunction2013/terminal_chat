@@ -234,6 +234,10 @@ tc> my hello world
 
 A server plugin does not implement `run_command`. In `on_init_plugin` it opens `srv-core`, registers a channel per RPC, and binds a `ChannelHandlerFn`. See `crates/plugins/srv-standard/src/lib.rs` and the [server hooks section](hooks.md#server-hooks). Handlers decode the base64/prost request from `Packet.payload`, process it against plugin-owned state, and return a `PacketResult` with the encoded response. A server plugin resolves its own dictionary through the generated module (`crate::i18n::t` / `t_lang`) at the point of use; it does not report entries into a shared core runtime dictionary.
 
+## Talking to the server
+
+Client plugins talk to the server through `cli-standard`'s connection API (`send_request`, `connect_now`, `disconnect_now`). Encryption is not something a plugin does: the shared `net-frame` codec encrypts every frame after the handshake inside its own read/write path, and the connection handle is a `TcpFramed` that never hands out a bare `TcpStream`. So a plugin only decides *what* to send; the ciphertext is produced below it. Do not open your own socket to the server — that traffic would bypass the session keys and stand out as plaintext.
+
 ## Next steps
 
 - Re-read the [FFI contract](plugin-contract.md) for metadata fields and return codes.

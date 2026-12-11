@@ -4,7 +4,8 @@ A terminal chat tool written in Rust. The client provides two interfaces — a R
 
 - Language: Rust (edition 2024, rustc 1.93+)
 - Localization: four built-in UI languages — English (`en-us`), Simplified Chinese (`zh-cn`), Traditional Chinese (`zh-tw`), Japanese (`ja`) — with locale alias matching, environment/option resolution, and a per-language fallback chain to English; the client switches at runtime with `setg LANGUAGE …`
-- Protocol: custom frames (u32 big-endian length prefix + [prost](https://github.com/tokio-rs/prost) encoding); no gRPC/tonic dependency
+- Protocol: custom frames (1-byte frame type + u32 big-endian length prefix + [prost](https://github.com/tokio-rs/prost) encoding); no gRPC/tonic dependency
+- Transport encryption: the handshake is plaintext and carries ephemeral X25519 public keys; both sides derive directional AES-256-GCM session keys with HKDF-SHA256, and every later frame is encrypted inside the shared frame codec (`crates/net-frame`), so plugins never touch plaintext on the wire
 - Plugin mechanism: `cdylib` dynamic libraries exposing a C ABI via `safer-ffi`/`hook_macro`, loaded by the host through `libloading`
 - License: MIT
 

@@ -84,10 +84,14 @@ The server exposes no separate admin shell. Moderation commands are run from the
 
 Custom frames, no gRPC/tonic dependency:
 
-- Frame: `u32` big-endian length prefix followed by prost-encoded message bytes.
-- Handshake: client sends `ConnectRequest`; server replies with `ConnectResponse`.
+- Frame: 1-byte frame type, then a `u32` big-endian length prefix, then prost-encoded message bytes.
+- Handshake: client sends `ConnectRequest` with an ephemeral X25519 public key; server replies with `ConnectResponse` carrying its own key. These two frames are plaintext.
+- Session keys: both sides complete X25519 ECDH and derive directional AES-256-GCM keys with HKDF-SHA256, so the client and server each use a different key per direction.
+- Encryption: every frame after the handshake is AES-256-GCM (`nonce || ciphertext || tag`, random 12-byte nonce per frame, frame type bound as AAD). This happens inside the shared frame codec, so no plaintext business payload ever reaches the socket.
 - Data: both sides exchange `models.packet.Packet`; the server routes each packet by its channel to the registered handler.
 - Disconnect: client sends `DisconnectRequest`; the server replies with `DisconnectResponse` before closing the connection and deregistering the session.
+
+Because the handshake is plaintext, an observer can still read the connecting username, platform, and client version, and cannot be protected against an active man-in-the-middle on that first exchange. Everything after it is encrypted; if you need to hide the connecting identity too, tunnel the connection instead (for example over SSH port forwarding).
 
 ## Contents of the server release package
 
