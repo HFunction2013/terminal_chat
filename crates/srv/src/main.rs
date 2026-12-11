@@ -26,11 +26,10 @@ use srv_core_types::{
 };
 use std::collections::HashMap;
 use std::ffi::CString;
-use std::io::{Read, Write};
 use std::net::{Ipv6Addr, SocketAddrV6, TcpListener, TcpStream};
 use std::os::raw::c_void;
 use std::sync::mpsc;
-use std::sync::{LazyLock, Mutex, OnceLock};
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use which_dylib::{FindError, FindLibBuilder};
@@ -73,54 +72,23 @@ fn now_ts() -> u64 {
 }
 
 /// 帧消息类型（帧头第 1 字节；空消息（如 DisconnectRequest）也能明确区分）。
-mod frame_type {
-    /// 数据包（models.packet.Packet）。
-    pub const PACKET: u8 = 1;
-    /// 握手请求（connect.ConnectRequest）。
-    pub const CONNECT_REQUEST: u8 = 2;
-    /// 握手响应（connect.ConnectResponse）。
-    pub const CONNECT_RESPONSE: u8 = 3;
-    /// 断开请求（connection.session.DisconnectRequest）。
-    pub const DISCONNECT_REQUEST: u8 = 4;
-    /// 断开响应（connection.session.DisconnectResponse）。
-    pub const DISCONNECT_RESPONSE: u8 = 5;
-}
-
-/// 读取一个帧：1 字节 type + u32 大端长度 + 内容。
-fn read_frame(stream: &mut TcpStream) -> Result<(u8, Vec<u8>)> {
-    let mut type_buf = [0u8; 1];
-    stream.read_exact(&mut type_buf)?;
-    let mut len_buf = [0u8; 4];
-    stream.read_exact(&mut len_buf)?;
-    let len = u32::from_be_bytes(len_buf) as usize;
-    if len > 64 * 1024 * 1024 {
-        return Err(anyhow!("frame too large: {len}"));
-    }
-    let mut buf = vec![0u8; len];
-    stream.read_exact(&mut buf)?;
-    Ok((type_buf[0], buf))
-}
-
-/// 写入一个帧。
-fn write_frame(stream: &mut TcpStream, frame_type: u8, bytes: &[u8]) -> Result<()> {
-    stream.write_all(&[frame_type])?;
-    stream.write_all(&(bytes.len() as u32).to_be_bytes())?;
-    stream.write_all(bytes)?;
-    Ok(())
-}
+use net_frame::frame_type;
+use net_frame::{SessionCipher, TcpFramed};
 
 /// 处理单个客户端连接：握手 → 会话注册 → 帧循环 → 断开清理。
-fn handle_client(mut stream: TcpStream, symbols: SrvSymbols) {
+fn handle_client(stream: TcpStream, symbols: SrvSymbols) {
     let peer = match stream.peer_addr() {
         Ok(a) => a.to_string(),
         Err(_) => "unknown".to_string(),
     };
     let _ = stream.set_read_timeout(Some(Duration::from_secs(300)));
+    let mut framed = TcpFramed::new(stream);
 
-    // 握手：读 ConnectRequest → 回 ConnectResponse。
+    // 握手：读 ConnectRequest（含客户端 ECDH 公钥）→ 回 ConnectResponse（含服务端公钥）。
     let mut username = "anonymous".to_string();
-    let handshake_ok = match read_frame(&mut stream) {
-        Ok((frame_type, buf)) if frame_type == frame_type::CONNECT_REQUEST => {
+    let mut session_keys: Option<net_frame::SessionKeys> = None;
+    let handshake_ok = match framed.read_frame() {
+        Ok((ty, buf)) if ty == frame_type::CONNECT_REQUEST => {
             match protos::connect::ConnectRequest::decode(&buf[..]) {
                 Ok(req) => {
                     // 提取用户名（cli 侧强制 `setg USERNAME`；此处兜底 anonymous）。
@@ -132,19 +100,39 @@ fn handle_client(mut stream: TcpStream, symbols: SrvSymbols) {
                         .unwrap_or_else(|| "anonymous".to_string());
                     SESSION_USERS.lock().unwrap().insert(peer.clone(), username.clone());
                     println!("[srv] handshake from {peer}: user={username} vers={}", req.prog_vers);
-                    let welcome = crate::i18n::t("srv.welcome")
-                        .replace("{user}", &username)
-                        .replace("{ip}", &peer_ip(&peer));
-                    let resp = protos::connect::ConnectResponse {
-                        status: protos::connect::ConnectStatus::ConnectSuccess as i32,
-                        message: Some(welcome),
-                    };
-                    let _ = write_frame(
-                        &mut stream,
-                        frame_type::CONNECT_RESPONSE,
-                        &resp.encode_to_vec(),
-                    );
-                    true
+
+                    // 协商会话密钥：客户端公钥 → 服务端临时密钥对 → HKDF 派生双向 AES-256 密钥。
+                    match negotiate_keys(&req.ecdh_pubkey) {
+                        Ok((server_public, keys)) => {
+                            let welcome = crate::i18n::t("srv.welcome")
+                                .replace("{user}", &username)
+                                .replace("{ip}", &peer_ip(&peer));
+                            let resp = protos::connect::ConnectResponse {
+                                status: protos::connect::ConnectStatus::ConnectSuccess as i32,
+                                message: Some(welcome),
+                                ecdh_pubkey: server_public.to_vec(),
+                            };
+                            // 握手帧必须保持明文，故在装配密钥之前写出。
+                            match framed
+                                .write_frame(frame_type::CONNECT_RESPONSE, &resp.encode_to_vec())
+                            {
+                                Ok(()) => {
+                                    session_keys = Some(keys);
+                                    true
+                                }
+                                Err(e) => {
+                                    println!(
+                                        "[srv] failed to write ConnectResponse to {peer}: {e}"
+                                    );
+                                    false
+                                }
+                            }
+                        }
+                        Err(e) => {
+                            println!("[srv] key negotiation failed for {peer}: {e}");
+                            false
+                        }
+                    }
                 }
                 Err(e) => {
                     println!("[srv] bad ConnectRequest from {peer}: {e}");
@@ -161,15 +149,20 @@ fn handle_client(mut stream: TcpStream, symbols: SrvSymbols) {
             false
         }
     };
-    if !handshake_ok {
+    let Some(keys) = session_keys.filter(|_| handshake_ok) else {
         return;
-    }
+    };
+    // 握手完成：此后所有帧都用 AES-256-GCM 加解密（读用 c→s 密钥，写用 s→c 密钥）。
+    framed.install_ciphers(
+        Arc::new(SessionCipher::new(&keys.client_to_server)),
+        Arc::new(SessionCipher::new(&keys.server_to_client)),
+    );
 
-    // 注册推送通道：写线程消费 mpsc，向本连接的 try_clone stream 写 PACKET 帧。
+    // 注册推送通道：写线程消费 mpsc，向本连接的克隆连接写 PACKET 帧。
     let full_user = format!("{username}@{}", peer_ip(&peer));
     let (push_tx, push_rx) = mpsc::channel::<Vec<u8>>();
-    let mut writer_stream = match stream.try_clone() {
-        Ok(s) => s,
+    let mut writer_framed = match framed.try_clone() {
+        Ok(f) => f,
         Err(e) => {
             println!("[srv] try_clone failed for {peer}: {e}");
             return;
@@ -177,7 +170,7 @@ fn handle_client(mut stream: TcpStream, symbols: SrvSymbols) {
     };
     thread::spawn(move || {
         while let Ok(bytes) = push_rx.recv() {
-            if write_frame(&mut writer_stream, frame_type::PACKET, &bytes).is_err() {
+            if writer_framed.write_frame(frame_type::PACKET, &bytes).is_err() {
                 break;
             }
         }
@@ -202,11 +195,11 @@ fn handle_client(mut stream: TcpStream, symbols: SrvSymbols) {
 
     // 帧循环：Packet 分发 / DisconnectRequest 断开 / EOF 清理。
     loop {
-        let (frame_type, buf) = match read_frame(&mut stream) {
+        let (ty, buf) = match framed.read_frame() {
             Ok(f) => f,
-            Err(_) => break, // EOF 或超时 → 视为断开
+            Err(_) => break, // EOF、超时或解密失败 → 视为断开
         };
-        match frame_type {
+        match ty {
             frame_type::PACKET => {
                 if let Ok(packet) = protos::models::packet::Packet::decode(&buf[..]) {
                     // 用户标识统一为握手注册的 `USERNAME@ip`（以服务端记录为准）。
@@ -238,11 +231,9 @@ fn handle_client(mut stream: TcpStream, symbols: SrvSymbols) {
                             timestamp: now_ts(),
                             seq: sp.seq,
                         };
-                        if let Err(e) = write_frame(
-                            &mut stream,
-                            frame_type::PACKET,
-                            &resp_packet.encode_to_vec(),
-                        ) {
+                        if let Err(e) =
+                            framed.write_frame(frame_type::PACKET, &resp_packet.encode_to_vec())
+                        {
                             println!("[srv] failed to write response to {peer}: {e}");
                             break;
                         }
@@ -254,11 +245,7 @@ fn handle_client(mut stream: TcpStream, symbols: SrvSymbols) {
                     result: protos::connection::session::DisconnectResult::DisconnectSuccess as i32,
                     message: crate::i18n::t("srv.bye").to_string(),
                 };
-                let _ = write_frame(
-                    &mut stream,
-                    frame_type::DISCONNECT_RESPONSE,
-                    &resp.encode_to_vec(),
-                );
+                let _ = framed.write_frame(frame_type::DISCONNECT_RESPONSE, &resp.encode_to_vec());
                 println!("[srv] disconnect requested by {peer}");
                 break;
             }
@@ -275,6 +262,26 @@ fn handle_client(mut stream: TcpStream, symbols: SrvSymbols) {
     SESSION_USERS.lock().unwrap().remove(&peer);
     let removed = (symbols.remove_session)(&peer.clone().into());
     println!("[srv] session removed: {peer} removed={}", removed.code == 0);
+}
+
+/// 用客户端公钥完成一次 ECDH 协商，返回（服务端临时公钥，双向会话密钥）。
+///
+/// 服务端每次连接都生成新的临时密钥对，因此会话密钥不复用。
+fn negotiate_keys(
+    client_public: &[u8],
+) -> Result<([u8; net_frame::PUBLIC_KEY_LEN], net_frame::SessionKeys)> {
+    if client_public.len() != net_frame::PUBLIC_KEY_LEN {
+        return Err(anyhow!(
+            "handshake carries no valid ECDH public key ({} bytes, expected {})",
+            client_public.len(),
+            net_frame::PUBLIC_KEY_LEN
+        ));
+    }
+    let handshake = net_frame::Handshake::generate();
+    let server_public = handshake.public_bytes();
+    let shared = handshake.shared_secret(client_public)?;
+    let keys = net_frame::derive_session_keys(&shared, client_public, &server_public)?;
+    Ok((server_public, keys))
 }
 
 /// 线程内需要的 srv-core fn 指针（fn 指针是 Copy+Send，可直接跨线程）。

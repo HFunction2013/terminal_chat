@@ -16,11 +16,13 @@ message ConnectRequest {
     map<string, string> sync_keys = 1;            // 需要同步的键值对集合
     models.system.SystemInfo system_info = 2;     // 系统信息
     string prog_vers = 3;                         // 程序版本
+    bytes ecdh_pubkey = 4;                        // 客户端 X25519 临时公钥（32 字节），用于协商会话密钥
 }
 
 message ConnectResponse {
     ConnectStatus status = 1;                     // 连接结果
     optional string message = 2;                  // 附加说明
+    bytes ecdh_pubkey = 3;                        // 服务端 X25519 临时公钥（32 字节）
 }
 
 service ConnectService {

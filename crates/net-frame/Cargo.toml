@@ -1,0 +1,19 @@
+[package]
+name = "net-frame"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+description = "Framed TCP transport with ECDH handshake and AES-256-GCM payload encryption"
+
+[dependencies]
+anyhow = { workspace = true }
+aes-gcm = { workspace = true }
+x25519-dalek = { workspace = true }
+hkdf = { workspace = true }
+sha2 = { workspace = true }
+
+[lints]
+workspace = true

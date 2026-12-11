@@ -1,19 +1,22 @@
 //! TCP 连接管理：connect / disconnect / reconnect 命令的公共逻辑。
 //!
 //! 服务器地址来自全局配置（`setg SERVER <addr>` / `setg PORT <port>`，
-//! PORT 缺省 50051）。传输协议为自定义帧：
-//! u32 大端长度前缀 + prost 编码消息（不用 tonic）。
+//! PORT 缺省 50051）。传输层使用 `net-frame`：自定义帧
+//! （1 字节 type + u32 大端长度 + 内容），握手期明文交换 ECDH 公钥，
+//! 之后所有帧由该 crate 内部用 AES-256-GCM 加解密——插件只递交明文
+//! prost 字节，不接触密钥。
 
 use crate::LIB;
 use anyhow::{Context, Result, anyhow};
+use net_frame::frame_type;
+use net_frame::{SessionCipher, TcpFramed};
 use prost::Message;
 use safer_ffi::option::TaggedOption;
 use safer_ffi::prelude::*;
 use std::collections::{HashMap, VecDeque};
-use std::io::{Read, Write};
 use std::mem::ManuallyDrop;
 use std::net::TcpStream;
-use std::sync::{LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::thread;
 
 /// 经 coreapi 读取一个全局选项；未设置或调用失败返回 `None`。
@@ -29,8 +32,8 @@ fn read_global(key: &str) -> Option<safer_ffi::String> {
     }
 }
 
-/// 当前活动连接（`None` = 未连接）。
-pub static CONNECTION: LazyLock<Mutex<Option<TcpStream>>> = LazyLock::new(|| Mutex::new(None));
+/// 当前活动连接（`None` = 未连接）。加密帧封装由 `net-frame` 持有。
+pub static CONNECTION: LazyLock<Mutex<Option<TcpFramed>>> = LazyLock::new(|| Mutex::new(None));
 
 /// 响应帧队列：后台读线程把非推送的 PACKET 帧入队，`send_request` 取出匹配。
 pub static RESP_QUEUE: LazyLock<Mutex<VecDeque<protos::models::packet::Packet>>> =
@@ -44,44 +47,6 @@ fn drop_connection() {
 }
 
 const DEFAULT_PORT: &str = "50051";
-
-/// 帧消息类型（帧头第 1 字节；避免空消息被误判为其它消息类型）。
-#[allow(dead_code)] // PACKET 暂未使用，供后续 send_packet 通路使用。
-pub mod frame_type {
-    /// 数据包（models.packet.Packet）。
-    pub const PACKET: u8 = 1;
-    /// 握手请求（connect.ConnectRequest）。
-    pub const CONNECT_REQUEST: u8 = 2;
-    /// 握手响应（connect.ConnectResponse）。
-    pub const CONNECT_RESPONSE: u8 = 3;
-    /// 断开请求（connection.session.DisconnectRequest）。
-    pub const DISCONNECT_REQUEST: u8 = 4;
-    /// 断开响应（connection.session.DisconnectResponse）。
-    pub const DISCONNECT_RESPONSE: u8 = 5;
-}
-
-/// 读取一个帧：1 字节 type + u32 大端长度 + 内容。
-pub fn read_frame(stream: &mut TcpStream) -> Result<(u8, Vec<u8>)> {
-    let mut type_buf = [0u8; 1];
-    stream.read_exact(&mut type_buf)?;
-    let mut len_buf = [0u8; 4];
-    stream.read_exact(&mut len_buf)?;
-    let len = u32::from_be_bytes(len_buf) as usize;
-    if len > 64 * 1024 * 1024 {
-        return Err(anyhow!("frame too large: {len}"));
-    }
-    let mut buf = vec![0u8; len];
-    stream.read_exact(&mut buf)?;
-    Ok((type_buf[0], buf))
-}
-
-/// 写入一个帧。
-pub fn write_frame(stream: &mut TcpStream, frame_type: u8, bytes: &[u8]) -> Result<()> {
-    stream.write_all(&[frame_type])?;
-    stream.write_all(&(bytes.len() as u32).to_be_bytes())?;
-    stream.write_all(bytes)?;
-    Ok(())
-}
 
 /// 把 `host:port` 拆成 `(host, 可选 port)`；末段非纯数字时整串视为 host。
 pub(crate) fn split_host_port(input: &str) -> (String, Option<String>) {
@@ -131,10 +96,13 @@ pub fn connect_now() -> Result<()> {
     let username = require_username()?;
 
     let addr = format!("{server}:{port}");
-    let mut stream =
+    let stream =
         TcpStream::connect(&addr).with_context(|| format!("Failed to connect to {addr}"))?;
+    let mut framed = TcpFramed::new(stream);
 
-    // 握手：ConnectRequest → ConnectResponse，携带用户名。
+    // 握手：ConnectRequest → ConnectResponse，携带用户名与 ECDH 临时公钥。
+    let handshake = net_frame::Handshake::generate();
+    let client_public = handshake.public_bytes();
     let mut sync_keys = HashMap::new();
     sync_keys.insert("username".to_string(), username);
     let req = protos::connect::ConnectRequest {
@@ -146,12 +114,13 @@ pub fn connect_now() -> Result<()> {
             vers: "unknown".to_string(),
         }),
         prog_vers: env!("CARGO_PKG_VERSION").to_string(),
+        ecdh_pubkey: client_public.to_vec(),
     };
-    write_frame(&mut stream, frame_type::CONNECT_REQUEST, &req.encode_to_vec())?;
+    framed.write_frame(frame_type::CONNECT_REQUEST, &req.encode_to_vec())?;
 
-    let (frame_type, resp_buf) = read_frame(&mut stream)?;
-    if frame_type != frame_type::CONNECT_RESPONSE {
-        return Err(anyhow!("unexpected frame type {frame_type} during handshake"));
+    let (ty, resp_buf) = framed.read_frame()?;
+    if ty != frame_type::CONNECT_RESPONSE {
+        return Err(anyhow!("unexpected frame type {ty} during handshake"));
     }
     let resp = protos::connect::ConnectResponse::decode(&resp_buf[..])
         .context("Failed to decode ConnectResponse")?;
@@ -166,11 +135,28 @@ pub fn connect_now() -> Result<()> {
         return Err(anyhow!("server rejected the connection"));
     }
 
+    // 用服务端公钥收敛会话密钥：读用 s→c，写用 c→s，之后所有帧自动 AES-256-GCM 加密。
+    let server_public = resp.ecdh_pubkey;
+    if server_public.len() != net_frame::PUBLIC_KEY_LEN {
+        return Err(anyhow!(
+            "server returned no valid ECDH public key ({} bytes, expected {})",
+            server_public.len(),
+            net_frame::PUBLIC_KEY_LEN
+        ));
+    }
+    let shared = handshake.shared_secret(&server_public).context("ECDH key agreement failed")?;
+    let keys = net_frame::derive_session_keys(&shared, &client_public, &server_public)
+        .context("Failed to derive session keys")?;
+    framed.install_ciphers(
+        Arc::new(SessionCipher::new(&keys.server_to_client)),
+        Arc::new(SessionCipher::new(&keys.client_to_server)),
+    );
+
     // 常驻后台读线程：持续读帧，推送帧旁路收集，其余响应入队供 send_request 取用。
-    let mut reader_stream = stream.try_clone().context("Failed to clone stream for reader")?;
+    let mut reader = framed.try_clone().context("Failed to clone framed connection for reader")?;
     thread::spawn(move || {
         loop {
-            match read_frame(&mut reader_stream) {
+            match reader.read_frame() {
                 Ok((ft, buf)) => {
                     if ft != frame_type::PACKET {
                         // 非 PACKET 帧（如 DisconnectResponse）由主流程处理/忽略。
@@ -196,7 +182,7 @@ pub fn connect_now() -> Result<()> {
 
     // 清掉上一条连接遗留的响应帧，避免旧 seq 帧混入新会话的匹配。
     RESP_QUEUE.lock().unwrap().clear();
-    *CONNECTION.lock().unwrap() = Some(stream);
+    *CONNECTION.lock().unwrap() = Some(framed);
     print_content(&crate::tr("std.prompt.conn.connected").replace("{addr}", &addr).into());
     Ok(())
 }
@@ -208,9 +194,9 @@ pub fn disconnect_now() -> Result<()> {
 
     let mut guard = CONNECTION.lock().unwrap();
     match guard.take() {
-        Some(mut stream) => {
+        Some(mut framed) => {
             let req = protos::connection::session::DisconnectRequest {};
-            let _ = write_frame(&mut stream, frame_type::DISCONNECT_REQUEST, &req.encode_to_vec());
+            let _ = framed.write_frame(frame_type::DISCONNECT_REQUEST, &req.encode_to_vec());
             // 读线程收到 DisconnectResponse 后读到 EOF 自然退出；
             // 这里稍等让响应帧有机会到达，再关闭连接。
             std::thread::sleep(std::time::Duration::from_millis(100));
@@ -249,7 +235,7 @@ fn require_username() -> Result<String> {
 /// - 返回：响应 proto 的编码字节。
 pub fn send_request(channel: &str, payload: &[u8]) -> Result<Vec<u8>> {
     let mut guard = CONNECTION.lock().unwrap();
-    let stream =
+    let framed =
         guard.as_mut().ok_or_else(|| anyhow!("{}", crate::tr("std.err.conn.not_connected")))?;
     // 未设置 USERNAME 不允许参与任何云端操作（加入约束）。
     let user = require_username()?;
@@ -264,7 +250,7 @@ pub fn send_request(channel: &str, payload: &[u8]) -> Result<Vec<u8>> {
             .unwrap_or(0),
         seq: SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
     };
-    if let Err(e) = write_frame(stream, frame_type::PACKET, &req.encode_to_vec()) {
+    if let Err(e) = framed.write_frame(frame_type::PACKET, &req.encode_to_vec()) {
         drop(guard);
         // 写失败通常意味着对端已断开：清掉死连接与残留队列，下次可重新 `connect`。
         drop_connection();
