@@ -55,6 +55,34 @@ cargo runClient -- --count 2       # open N clients; assumes the server is runni
 
 The client's `--auto-connect` flag replays the startup seed: fill `127.0.0.1:50051` and a random `hfxx` nickname only when unset, then connect. It is opt-in; debug builds no longer connect automatically.
 
+### Issue regression suite
+
+`tester issue` keeps one regression scenario per closed issue, so a fixed bug cannot quietly come back. Scenarios live in `crates/tester/src/issue/scenarios.rs`; the table is plain data, which makes it easy to see which issues are covered and which are not.
+
+```sh
+cargo run -p tester -- issue list                  # scenario table (id, kind, title)
+cargo run -p tester -- issue run                   # build the workspace, run everything
+cargo run -p tester -- issue run 12 130            # selected issues only
+cargo run -p tester -- issue run --no-build -k     # reuse the last build, keep going on failure
+```
+
+A scenario is one of four kinds:
+
+| Kind | What it does | Used for |
+| --- | --- | --- |
+| `Live` | Starts a `cli` process, connects it to a shared `srv` started on a free port, and asserts on the text the user would see. Server-side features, pushes, and anything that needs a real peer | Frequencies, messaging, calls, moderation, the remote VFS, upload/download |
+| `Cli` | Starts a `cli` process without a server and asserts on local behaviour | Workspaces, logs, banners, namespace load/unload, `shell` |
+| `Unit` | Looks the test up in the output of one `cargo test` run per package/target | TUI, completion, sidebar, i18n and core registry behaviour that the in-memory `Tui` harness already covers |
+| `Source` | Reads a file and checks a marker is present (or absent) | Structural contracts: removed plugins, release archive layout, crate wiring |
+
+Design notes worth keeping when adding scenarios:
+
+- Each scenario drives the real `target/debug/srv` and `target/debug/cli` binaries. Nothing is re-implemented in the test, so an assertion matches what a user sees.
+- Every child process gets a private `HOME` under the suite's temp root. The server persists its virtual filesystem and the client persists workspaces and history, so a shared home makes runs order-dependent ("already exists", stale workspaces).
+- The client echoes every typed line as `tc> <line>` in pipe mode, and the harness strips those lines before matching; otherwise an assertion would match its own command. Prompt/banner checks use `run_with_echo`.
+- Commands are also retried when the REPL answers `Previous command still running`, because tests type faster than the serial worker finishes.
+- `Unit` scenarios resolve to a full module path (`tests::name`, `tui::tests::name`) and the run fails when the name disappears, instead of silently running zero tests.
+
 ### Test isolation
 
 Tests that share static stub state (command stubs, call counters, registered option/global fixtures) must hold the shared test lock (`OPT_TEST_LOCK` in `crates/cli/src/tui.rs`) so parallel cases do not pollute one another. When a test passes in isolation but fails intermittently in the full suite, check for a shared static missing this lock first.

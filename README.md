@@ -54,6 +54,15 @@ cargo runClient -- --count 2       # open N clients; assumes the server is runni
 
 The client accepts `--auto-connect` to connect to `127.0.0.1:50051` with a random nickname on startup (used by `tester`); without it, the client waits for you to connect manually.
 
+`tester` also hosts the issue regression suite, which replays one scenario per closed issue:
+
+```sh
+cargo run -p tester -- issue list          # print the scenario table
+cargo run -p tester -- issue run           # build, then run every scenario
+cargo run -p tester -- issue run 12 130    # run selected issues only
+cargo run -p tester -- issue run --no-build -k   # skip the build, keep going after a failure
+```
+
 ### 3. Shell completion (optional)
 
 ```sh
@@ -96,7 +105,7 @@ Pre-built `cli` / `srv` archives for Linux, macOS (Apple Silicon and Intel), and
 | `crates/edit-tui` | Built-in TUI framework (retained-mode component tree, framebuffer diff, layout, input) |
 | `crates/protos/standard-protos` | prost-generated standard protocol messages. Each plugin's own `.proto` package lives in its own `crates/protos/<plugin>-protos/` crate |
 | `crates/helper/cmd-gen` | Helper that generates command skeletons from `commands.yaml` |
-| `crates/tester` | Dev-only helper that launches server/client instances in separate terminal windows; not shipped in release archives |
+| `crates/tester` | Dev-only helper: launches server/client instances in separate terminal windows and hosts the `issue` regression suite; not shipped in release archives |
 | `crates/helper/i18n-build` | Helper that parses a four-language (`en`/`zh`/`zh-tw`/`ja`) dictionary TOML and emits a lookup module; hosts compile theirs via `build.rs`, plugins get a static `src/trans.rs` from `cmd-gen`. Plugins register entries into the core runtime dictionary via the `register_i18n_entry` hook |
 
 For the full crate map and low-level implementation, see the [contributor documentation](documentation/contributor/README.md).

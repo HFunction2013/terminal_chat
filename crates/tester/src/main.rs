@@ -5,10 +5,15 @@
 //!   `--count` client windows (default 2), each launched with `--auto-connect`.
 //! - `server`: launch the server in the foreground.
 //! - `client`: open `--count` client windows; assumes the server is already running.
+//! - `issue`: run the per-issue regression suite. Scenarios that need a server
+//!   and a client at the same time are driven here; the rest are pinned by
+//!   in-crate unit tests or source contracts.
 //!
 //! The workspace is built once via `cargo build --workspace`, then host
 //! instances are launched straight from `target/debug`. This crate is a
 //! dev-only tool and is not shipped in the release archives.
+
+mod issue;
 
 use anyhow::{Context, Result, anyhow};
 use clap::{Arg, ArgMatches, Command};
@@ -53,6 +58,34 @@ fn build_cli() -> Command {
                 )
                 .arg(Arg::new("tui").long("tui").help("Launch clients in the full-screen TUI"))
                 .arg(extra_arg()),
+        )
+        .subcommand(
+            Command::new("issue")
+                .about("Run the per-issue regression suite")
+                .subcommand(Command::new("list").about("Print every issue scenario"))
+                .subcommand(
+                    Command::new("run")
+                        .about("Execute issue scenarios (all of them when no id is given)")
+                        .arg(
+                            Arg::new("ids")
+                                .value_name("ISSUE")
+                                .num_args(0..)
+                                .value_parser(clap::value_parser!(u32)),
+                        )
+                        .arg(
+                            Arg::new("no_build")
+                                .long("no-build")
+                                .action(clap::ArgAction::SetTrue)
+                                .help("Skip the workspace build before running"),
+                        )
+                        .arg(
+                            Arg::new("keep_going")
+                                .long("keep-going")
+                                .short('k')
+                                .action(clap::ArgAction::SetTrue)
+                                .help("Keep running after a failure instead of stopping"),
+                        ),
+                ),
         )
 }
 
@@ -117,6 +150,23 @@ fn main() -> Result<()> {
         Some(("test", sub)) => run_test(sub),
         Some(("server", sub)) => run_server(sub),
         Some(("client", sub)) => run_client(sub),
+        Some(("issue", sub)) => match sub.subcommand() {
+            Some(("list", _)) => issue::list(),
+            Some(("run", run)) => {
+                let ids: Vec<u32> =
+                    run.get_many::<u32>("ids").map(|v| v.copied().collect()).unwrap_or_default();
+                let skip_build = run.get_flag("no_build");
+                let keep_going = run.get_flag("keep_going");
+                issue::run(&ids, skip_build, keep_going)
+            }
+            _ => {
+                let mut cmd = build_cli();
+                if let Some(sub) = cmd.find_subcommand_mut("issue") {
+                    sub.print_help()?;
+                }
+                Ok(())
+            }
+        },
         _ => {
             build_cli().print_help()?;
             Ok(())

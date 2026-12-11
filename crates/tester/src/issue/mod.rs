@@ -1,0 +1,226 @@
+//! Issue regression runner.
+//!
+//! `tester issue list` prints the table; `tester issue run [IDS…]` executes it.
+//! Scenarios that need a live server share one `srv` process started on a free
+//! port; each gets its own `cli` process. Unit and source checks do not touch
+//! the network at all, so a partial run (for example `tester issue run 130`)
+//! stays fast.
+
+mod harness;
+mod scenarios;
+
+use anyhow::{Context, Result, anyhow};
+use harness::{Client, Server, workspace_root};
+use scenarios::{Kind, Scenario, UnitTarget};
+use std::collections::HashMap;
+use std::process::Command;
+use std::time::Instant;
+
+/// Print the scenario table.
+pub fn list() -> Result<()> {
+    let table = scenarios::all();
+    for scenario in &table {
+        println!("{}", scenario.label());
+    }
+    println!("\n{} scenario(s)", table.len());
+    Ok(())
+}
+
+/// Run the selected scenarios (all of them when `only` is empty).
+pub fn run(only: &[u32], skip_build: bool, keep_going: bool) -> Result<()> {
+    if !skip_build {
+        crate::build_workspace()?;
+    }
+
+    let table = scenarios::all();
+    let selected: Vec<&Scenario> = if only.is_empty() {
+        table.iter().collect()
+    } else {
+        let mut picked = Vec::new();
+        for id in only {
+            let scenario = table
+                .iter()
+                .find(|s| s.issue == *id)
+                .ok_or_else(|| anyhow!("issue #{id} has no scenario"))?;
+            picked.push(scenario);
+        }
+        picked
+    };
+
+    let mut units = Units::new();
+    let mut server: Option<Server> = None;
+    let mut failures: Vec<u32> = Vec::new();
+    let mut passed = 0usize;
+    let started = Instant::now();
+
+    for scenario in &selected {
+        print!("{} … ", scenario.label());
+        {
+            use std::io::Write;
+            let _ = std::io::stdout().flush();
+        }
+
+        let outcome = match &scenario.kind {
+            Kind::Live(check) => {
+                if server.is_none() {
+                    server = Some(Server::start()?);
+                }
+                let srv = server.as_ref().unwrap();
+                match Client::connect(srv.port(), &format!("u{}", scenario.issue)) {
+                    Ok(mut client) => {
+                        let result = check(&mut client, srv, scenario.issue);
+                        let _ = client.quit();
+                        result
+                    }
+                    Err(err) => Err(err),
+                }
+            }
+            Kind::Cli(check) => match Client::spawn() {
+                Ok(mut client) => {
+                    let result = check(&mut client);
+                    let _ = client.quit();
+                    result
+                }
+                Err(err) => Err(err),
+            },
+            Kind::Unit { pkg, target, filter } => units.check(pkg, *target, filter),
+            Kind::Source { file, needle, present } => run_source(file, needle, *present),
+        };
+
+        match outcome {
+            Ok(()) => {
+                passed += 1;
+                println!("ok");
+            }
+            Err(err) => {
+                println!("FAIL");
+                println!("    {err:#}");
+                failures.push(scenario.issue);
+                if !keep_going {
+                    break;
+                }
+            }
+        }
+    }
+
+    harness::cleanup_run_root();
+    println!(
+        "\n{} passed, {} failed, {} selected, {:.1}s",
+        passed,
+        failures.len(),
+        selected.len(),
+        started.elapsed().as_secs_f32()
+    );
+    if failures.is_empty() {
+        return Ok(());
+    }
+    println!("\nfailed issues: {failures:?}");
+    Err(anyhow!("{} issue scenario(s) failed", failures.len()))
+}
+
+/// Locate the cargo binary.
+///
+/// The suite is often started from a shell that does not export the rustup
+/// directory, so a bare `cargo` lookup can fail with ENOENT even though the
+/// toolchain is installed. `CARGO` (set by cargo itself for child processes)
+/// wins, then PATH, then the rustup default location.
+fn cargo_bin() -> String {
+    if let Ok(cargo) = std::env::var("CARGO") {
+        return cargo;
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        let candidate = format!("{home}/.cargo/bin/cargo");
+        if std::path::Path::new(&candidate).exists() {
+            return candidate;
+        }
+    }
+    "cargo".to_string()
+}
+
+/// Cached unit-test results.
+///
+/// One filtered `cargo test` per scenario spends more time in cargo bookkeeping
+/// than in the tests, so every (package, target) pair runs once and each
+/// scenario then looks its own test name up in the parsed output.
+struct Units {
+    results: HashMap<(String, UnitTarget), HashMap<String, bool>>,
+}
+
+impl Units {
+    fn new() -> Self {
+        Self { results: HashMap::new() }
+    }
+
+    fn check(&mut self, pkg: &str, target: UnitTarget, filter: &str) -> Result<()> {
+        let key = (pkg.to_string(), target);
+        if !self.results.contains_key(&key) {
+            let table = run_package(pkg, target)?;
+            self.results.insert(key.clone(), table);
+        }
+        match self.results[&key].get(filter) {
+            Some(true) => Ok(()),
+            Some(false) => Err(anyhow!("unit test `{filter}` in `{pkg}` fails")),
+            None => Err(anyhow!(
+                "unit test `{filter}` no longer exists in `{pkg}` (renamed or removed?)"
+            )),
+        }
+    }
+}
+
+/// Run a whole test target and return `name → passed` for every test it lists.
+///
+/// A non-zero exit is expected when the package has an unrelated failing test,
+/// so only a run that never reported a `test result:` line counts as an error.
+fn run_package(pkg: &str, target: UnitTarget) -> Result<HashMap<String, bool>> {
+    let output = Command::new(cargo_bin())
+        .current_dir(workspace_root())
+        .arg("test")
+        .arg("-p")
+        .arg(pkg)
+        .arg(match target {
+            UnitTarget::Lib => "--lib",
+            UnitTarget::Bins => "--bins",
+        })
+        .arg("--")
+        .arg("--test-threads=1")
+        .output()
+        .with_context(|| format!("failed to run cargo test for {pkg}"))?;
+    let combined = format!(
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    if !combined.contains("test result:") {
+        return Err(anyhow!("cargo test for `{pkg}` did not run:\n{combined}"));
+    }
+    let mut table = HashMap::new();
+    for line in combined.lines() {
+        let Some(rest) = line.trim().strip_prefix("test ") else {
+            continue;
+        };
+        let Some((name, status)) = rest.rsplit_once(" ... ") else {
+            continue;
+        };
+        table.insert(name.trim().to_string(), status.trim() == "ok");
+    }
+    Ok(table)
+}
+
+fn run_source(file: &str, needle: &str, present: bool) -> Result<()> {
+    let path = workspace_root().join(file);
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        // A missing file cannot contain the needle; that satisfies an
+        // "absent" contract (removed plugin) but fails a "present" one.
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound && !present => return Ok(()),
+        Err(err) => return Err(anyhow!("cannot read {}: {err}", path.display())),
+    };
+    if text.contains(needle) == present {
+        return Ok(());
+    }
+    if present {
+        Err(anyhow!("{} no longer contains {needle:?}", path.display()))
+    } else {
+        Err(anyhow!("{} still contains {needle:?}", path.display()))
+    }
+}
