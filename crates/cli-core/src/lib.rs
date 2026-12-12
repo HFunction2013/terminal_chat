@@ -5,6 +5,7 @@ mod global_settings;
 mod i18n;
 mod init;
 mod macros;
+mod network;
 mod plugins;
 mod print_content;
 mod push_queue;

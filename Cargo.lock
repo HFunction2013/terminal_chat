@@ -372,11 +372,14 @@ dependencies = [
  "cli-core-types",
  "hook_macro",
  "libloading",
+ "net-frame",
  "process_path",
+ "prost",
  "safer-ffi",
  "serde",
  "serde_yaml",
  "shell-words",
+ "standard-protos",
  "which_dylib",
 ]
 

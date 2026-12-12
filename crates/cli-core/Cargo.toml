@@ -21,6 +21,9 @@ shell-words = "1.1.1"
 base64 = { workspace = true }
 serde = { workspace = true }
 serde_yaml = { workspace = true }
+net-frame = { workspace = true }
+prost = { workspace = true }
+protos = { workspace = true }
 
 [lints]
 workspace = true
