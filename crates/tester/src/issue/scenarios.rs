@@ -1214,10 +1214,9 @@ fn kind_banner() -> Kind {
     // The startup animation is replaced by a plain banner; the REPL must not
     // leave progress artefacts in the transcript.
     Kind::Cli(|c: &mut Client| {
-        let text = c.transcript();
-        if !text.contains("TerminaL Chat Starting") {
-            return Err(anyhow!("banner missing:\n{text}"));
-        }
+        // The banner may still be streaming when the REPL is ready, so wait for
+        // it instead of sampling the transcript once.
+        let text = c.wait("Terminal Chat Starting", std::time::Duration::from_secs(10))?;
         for artefact in ["100%", "Downloading", "Fetching"] {
             if text.contains(artefact) {
                 return Err(anyhow!("startup left {artefact:?} in the transcript:\n{text}"));
