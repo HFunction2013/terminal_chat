@@ -52,7 +52,15 @@ fn run_command(args: &safer_ffi::Vec<safer_ffi::String>) -> Result {
     expand_aliases(&mut args_vec);
     args = safer_ffi::Vec::from(args_vec);
 
-    let first_name = args.first().unwrap().to_string();
+    // yaml 别名（如 `away` → `status`）在路由前归一到本名，插件 clap 只需认识本名。
+    let mut first_name = args.first().unwrap().to_string();
+    let canonical = crate::registered_commands::canonical_name(&first_name);
+    if canonical != first_name {
+        let mut rewritten: Vec<safer_ffi::String> = args.iter().cloned().collect();
+        rewritten[0] = canonical.clone().into();
+        args = safer_ffi::Vec::from(rewritten);
+        first_name = canonical;
+    }
 
     // 路由：先匹配显式 namespace（command_name）；未命中再查全局命令表，按归属插件
     // 解析。全局命中时由 core 内部补 namespace 首词以适配插件 clap，不在用户指令

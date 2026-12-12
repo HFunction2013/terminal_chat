@@ -1354,6 +1354,7 @@ fn needs_connection(cmd: &str) -> bool {
             | "leave_freq"
             | "disband"
             | "sessions"
+            | "ping"
             | "status"
             | "whoami"
             | "pwd"
@@ -4408,6 +4409,7 @@ mod tests {
             "ban",
             "op",
             "freq_info",
+            "ping",
             "status",
             "whoami",
             "route",
@@ -4488,9 +4490,9 @@ mod tests {
             ("msg".to_string(), 1, 1, String::new()),
             ("msg".to_string(), 2, 8, String::new()),
             ("kick".to_string(), 1, 1, String::new()),
-            ("away".to_string(), 1, 8, String::new()),
-            ("reply".to_string(), 1, 8, String::new()),
             ("status".to_string(), 1, 8, String::new()),
+            ("reply".to_string(), 1, 8, String::new()),
+            ("ping".to_string(), 1, 8, String::new()),
         ];
         let mut kind_of = |input: &str| {
             app.input = input.into();

@@ -8,6 +8,10 @@ rust-version.workspace = true
 repository.workspace = true
 authors.workspace = true
 
+[[bin]]
+name = "tccli"
+path = "src/main.rs"
+
 [dependencies]
 clap = { workspace = true }
 shell-words = "1.1.1"

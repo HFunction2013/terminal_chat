@@ -132,7 +132,8 @@ fn s8_mod_count(c: &mut Client, _s: &Server, issue: u32) -> Result<()> {
 
 fn s9_away_off(c: &mut Client, _s: &Server, issue: u32) -> Result<()> {
     open_freq(c, issue)?;
-    c.run("away busy", "busy")?;
+    c.run("status busy", "busy")?;
+    // `away` survives as an alias of the renamed presence command.
     let out = c.run("away off", "online")?;
     if !out.contains("presence set to `online`") {
         return Err(anyhow!("`away off` did not clear presence:\n{out}"));
@@ -364,7 +365,7 @@ fn s59_upload_requires_freq(c: &mut Client, _s: &Server, issue: u32) -> Result<(
 
 fn s68_push_login(c: &mut Client, _s: &Server, issue: u32) -> Result<()> {
     open_freq(c, issue)?;
-    c.run("status", "pong")?;
+    c.run("ping", "pong")?;
     Ok(())
 }
 

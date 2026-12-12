@@ -8,7 +8,6 @@ pub trait CommandExecutor {
 
     fn run(&self, matches: &ArgMatches) -> Result<()>;
 }
-pub mod away;
 pub mod background;
 pub mod ban;
 pub mod call;
@@ -49,6 +48,7 @@ pub mod mv;
 pub mod namespace;
 pub mod notifications;
 pub mod op;
+pub mod ping;
 pub mod plugin;
 pub mod proxy;
 pub mod pwd;
@@ -132,7 +132,7 @@ pub fn all_commands() -> Vec<Arc<dyn CommandExecutor>> {
         Arc::new(ignore::IgnoreCommand),
         Arc::new(unignore::UnignoreCommand),
         Arc::new(user_info::UserInfoCommand),
-        Arc::new(away::AwayCommand),
+        Arc::new(ping::PingCommand),
         Arc::new(foreground::ForegroundCommand),
         Arc::new(disconnect::DisconnectCommand),
         Arc::new(reconnect::ReconnectCommand),

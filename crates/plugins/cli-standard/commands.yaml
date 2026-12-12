@@ -663,8 +663,8 @@ commands:
             value_name: macro_NAME
             required: true 
             help: macro to delete
-  - name: status
-    about: Test network
+  - name: ping
+    about: Measure round-trip latency to the server
   - name: freq_info
     about: Get frequency information
     args:
@@ -705,8 +705,10 @@ commands:
         value_name: USER
         required: true 
         help: the full username, e.g., HZFY@192.168.78.91
-  - name: away
-    about: Set your status to be busy or away
+  - name: status
+    aliases:
+      - away
+    about: Set your presence (away / busy / online)
     args:
       - name: status
         value_name: STATUS

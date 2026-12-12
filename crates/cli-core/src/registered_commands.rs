@@ -39,6 +39,8 @@ struct CommandEntry {
     args: Vec<ArgSpec>,
     /// 归属插件名；内置命令为空串。
     owner: String,
+    /// 该命令的别名（yaml `aliases`）；别名不单独建条目，只在路由时归一到本名。
+    aliases: Vec<String>,
 }
 
 /// 宿主内置命令：本地分发，不归属任何插件，卸载插件时保留。
@@ -67,6 +69,7 @@ static TABLE: LazyLock<Mutex<Vec<CommandEntry>>> = LazyLock::new(|| {
             parent: None,
             args: Vec::new(),
             owner: String::new(),
+            aliases: Vec::new(),
         })
         .collect();
     // 插件条目在 load 时追加。
@@ -98,6 +101,8 @@ struct YamlDoc {
 #[derive(serde::Deserialize)]
 struct YamlCmd {
     name: String,
+    #[serde(default)]
+    aliases: Vec<String>,
     #[serde(default)]
     hidden: bool,
     #[serde(default)]
@@ -144,7 +149,13 @@ impl YamlCmd {
         for sub in self.subcommands {
             sub.into_entries(Some(name.clone()), owner, out);
         }
-        out.push(CommandEntry { name, parent, args, owner: owner.to_string() });
+        out.push(CommandEntry {
+            name,
+            parent,
+            args,
+            owner: owner.to_string(),
+            aliases: self.aliases,
+        });
     }
 }
 
@@ -167,6 +178,22 @@ pub(crate) fn register_yaml(yaml: &str, owner: &str) {
             table.push(entry);
         }
     }
+}
+
+/// 把别名归一为命令本名；未知名字原样返回。
+///
+/// yaml 的 `aliases` 只影响路由，不进入补全候选表，也不允许遮蔽真实命令：
+/// 真实命令名优先，别名只在其本名未被占用时解析。
+pub(crate) fn canonical_name(name: &str) -> String {
+    let table = TABLE.lock().unwrap();
+    if table.iter().any(|e| e.name == name) {
+        return name.to_string();
+    }
+    table
+        .iter()
+        .find(|e| e.aliases.iter().any(|a| a == name))
+        .map(|e| e.name.clone())
+        .unwrap_or_else(|| name.to_string())
 }
 
 /// 移除归属为 `owner` 的全部命令条目（卸载插件时调用）；内置条目保留。

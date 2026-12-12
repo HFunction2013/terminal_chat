@@ -1,7 +1,7 @@
 //! Process harness for the issue regression suite.
 //!
-//! Scenarios drive the real binaries (`target/debug/srv` and
-//! `target/debug/cli`) instead of re-implementing their behaviour, so a check
+//! Scenarios drive the real binaries (`target/debug/tcsrv` and
+//! `target/debug/tccli`) instead of re-implementing their behaviour, so a check
 //! asserts what a user would actually see. One server is started per run and
 //! shared by every scenario; each scenario gets a fresh client process so
 //! state cannot leak between checks.
@@ -168,7 +168,7 @@ impl Server {
     pub fn start() -> Result<Server> {
         let port = free_port()?;
         let home = isolated_home("srv");
-        let mut command = Command::new(debug_bin("srv"));
+        let mut command = Command::new(debug_bin("tcsrv"));
         command
             .arg("--port")
             .arg(port.to_string())
@@ -177,7 +177,7 @@ impl Server {
             .stderr(Stdio::piped());
         let mut child = with_home(&mut command, &home)
             .spawn()
-            .context("failed to spawn target/debug/srv (run `cargo build --workspace` first)")?;
+            .context("failed to spawn target/debug/tcsrv (run `cargo build --workspace` first)")?;
 
         let log = Arc::new(Mutex::new(Vec::new()));
         if let Some(out) = child.stdout.take() {
@@ -236,11 +236,11 @@ impl Client {
         static SEQUENCE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let index = SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let home = isolated_home(&format!("cli{index}"));
-        let mut command = Command::new(debug_bin("cli"));
+        let mut command = Command::new(debug_bin("tccli"));
         command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut child = with_home(&mut command, &home)
             .spawn()
-            .context("failed to spawn target/debug/cli (run `cargo build --workspace` first)")?;
+            .context("failed to spawn target/debug/tccli (run `cargo build --workspace` first)")?;
         let stdin = child.stdin.take().expect("piped stdin");
         let out = Arc::new(Mutex::new(Vec::new()));
         if let Some(stdout) = child.stdout.take() {

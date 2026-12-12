@@ -54,7 +54,7 @@ jobs:
           mkdir -p "$STAGE/cli/docs/user" "$STAGE/cli/docs/developer" "$STAGE/srv/docs/server" dist
 
           # Client package: cli host + cli_core + cli_standard + docs + license/readme
-          cp "$REL/cli" "$STAGE/cli/"
+          cp "$REL/tccli" "$STAGE/cli/"
           cp "$REL"/libcli_core.* "$STAGE/cli/"
           cp "$REL"/libcli_standard.* "$STAGE/cli/"
           cp README.md LICENSE "$STAGE/cli/"
@@ -62,7 +62,7 @@ jobs:
           cp documentation/developer/*.md "$STAGE/cli/docs/developer/"
 
           # Server package: srv host + srv_core + srv_standard + server guide + license/readme
-          cp "$REL/srv" "$STAGE/srv/"
+          cp "$REL/tcsrv" "$STAGE/srv/"
           cp "$REL"/libsrv_core.* "$STAGE/srv/"
           cp "$REL"/libsrv_standard.* "$STAGE/srv/"
           cp README.md LICENSE "$STAGE/srv/"
@@ -85,7 +85,7 @@ jobs:
           New-Item -ItemType Directory -Force "$Stage/cli/docs/user", "$Stage/cli/docs/developer", "$Stage/srv/docs/server", "dist" | Out-Null
 
           # Client package
-          Copy-Item "$Rel/cli.exe" "$Stage/cli/"
+          Copy-Item "$Rel/tccli.exe" "$Stage/cli/"
           Copy-Item "$Rel/cli_core.dll" "$Stage/cli/"
           Copy-Item "$Rel/cli_standard.dll" "$Stage/cli/"
           Copy-Item "README.md", "LICENSE" "$Stage/cli/"
@@ -93,7 +93,7 @@ jobs:
           Copy-Item "documentation/developer/*.md" "$Stage/cli/docs/developer/"
 
           # Server package
-          Copy-Item "$Rel/srv.exe" "$Stage/srv/"
+          Copy-Item "$Rel/tcsrv.exe" "$Stage/srv/"
           Copy-Item "$Rel/srv_core.dll" "$Stage/srv/"
           Copy-Item "$Rel/srv_standard.dll" "$Stage/srv/"
           Copy-Item "README.md", "LICENSE" "$Stage/srv/"

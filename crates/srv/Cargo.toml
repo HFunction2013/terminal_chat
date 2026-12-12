@@ -7,6 +7,10 @@ authors.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 
+[[bin]]
+name = "tcsrv"
+path = "src/main.rs"
+
 [dependencies]
 anyhow = { workspace = true }
 libloading = { workspace = true }

@@ -114,7 +114,7 @@ fn debug_bin(name: &str) -> PathBuf {
 
 /// Build the argv for one client window, launching the built `cli` binary directly.
 fn client_argv(tui: bool, extra: &[String]) -> Vec<String> {
-    let mut argv = vec![debug_bin("cli").to_string_lossy().into_owned()];
+    let mut argv = vec![debug_bin("tccli").to_string_lossy().into_owned()];
     if tui {
         argv.push("--tui".to_string());
     }
@@ -180,9 +180,9 @@ fn run_test(m: &ArgMatches) -> Result<()> {
     let extra = extra_values(m);
     build_workspace()?;
 
-    eprintln!("[tester] starting server (target/debug/srv)…");
+    eprintln!("[tester] starting server (target/debug/tcsrv)…");
     let mut server =
-        ProcCommand::new(debug_bin("srv")).spawn().context("failed to spawn server")?;
+        ProcCommand::new(debug_bin("tcsrv")).spawn().context("failed to spawn server")?;
 
     wait_port(DEFAULT_PORT, Duration::from_secs(20))?;
     eprintln!("[tester] server is up; opening {count} client window(s)…");
@@ -200,8 +200,10 @@ fn run_test(m: &ArgMatches) -> Result<()> {
 fn run_server(m: &ArgMatches) -> Result<()> {
     let extra = extra_values(m);
     build_workspace()?;
-    let status =
-        ProcCommand::new(debug_bin("srv")).args(extra).status().context("failed to run server")?;
+    let status = ProcCommand::new(debug_bin("tcsrv"))
+        .args(extra)
+        .status()
+        .context("failed to run server")?;
     if !status.success() {
         anyhow::bail!("server exited with status {status}");
     }
