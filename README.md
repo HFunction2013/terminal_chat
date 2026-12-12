@@ -101,7 +101,6 @@ Pre-built `cli` / `srv` archives for Linux, macOS (Apple Silicon and Intel), and
 | `crates/plugins/cli-standard` | Standard client commands and default UI registration |
 | `crates/plugins/example` | Minimal compilable example client plugin: single `example hello [who]` command, scaffold reference |
 | `crates/plugins/srv-standard` | Standard server business: frequencies, users, messages, calls, remote files |
-| `crates/plugins/werewolf` | Optional example plugin |
 | `crates/edit-tui` | Built-in TUI framework (retained-mode component tree, framebuffer diff, layout, input) |
 | `crates/protos/standard-protos` | prost-generated standard protocol messages. Each plugin's own `.proto` package lives in its own `crates/protos/<plugin>-protos/` crate |
 | `crates/helper/cmd-gen` | Helper that generates command skeletons from `commands.yaml` |

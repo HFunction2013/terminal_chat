@@ -5,7 +5,6 @@ members = [
     "crates/srv",
     "crates/srv-core",
     "crates/srv-core-types",
-	"crates/plugins/werewolf", 
     "crates/plugins/srv-standard",
     "crates/helper/cmd-gen",
     "crates/sl-rs",
