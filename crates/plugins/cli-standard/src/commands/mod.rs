@@ -37,8 +37,7 @@ pub mod lcd;
 pub mod leave_freq;
 pub mod lls;
 pub mod load;
-#[cfg(debug_assertions)]
-pub mod logs;
+pub mod log;
 pub mod lpwd;
 pub mod ls;
 pub mod mkdir;
@@ -138,8 +137,7 @@ pub fn all_commands() -> Vec<Arc<dyn CommandExecutor>> {
         Arc::new(reconnect::ReconnectCommand),
         Arc::new(restart::RestartCommand),
         Arc::new(connect::ConnectCommand),
-        #[cfg(debug_assertions)]
-        Arc::new(logs::LogsCommand),
+        Arc::new(log::LogCommand),
         Arc::new(kick::KickCommand),
         Arc::new(lcd::LcdCommand),
         Arc::new(lls::LlsCommand),

@@ -164,5 +164,5 @@ tc> workspace import ./work-project.toml
 
 ## Debug & hidden commands
 
-- `logs [open|close]`: toggle logging (debug builds only).
+- `log [on|off|error|info|verbose|silly]`: turn client logging on or off and choose how much it records; `silly`/`verbose` add connection and push traffic, `error` keeps only failures. `logs` still works as an alias.
 - `sleep <TIME>`: hidden placeholder command.

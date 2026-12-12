@@ -13,22 +13,84 @@ pub const LOGGING_FILE: &str = "logging";
 pub const PROXY_FILE: &str = "proxy";
 pub const FEEDBACK_FILE: &str = "feedback.log";
 
-/// 日志文件（`logs open` 后追加实际日志）。
+/// 日志文件（`log on` 后追加实际日志）。
 pub const LOG_FILE: &str = "logging.log";
 
-/// `logs open` 是否已开启（logging 开关文件内容为 "on"）。
+/// 日志级别文件（`log <level>` 写入级别名）。
+pub const LOG_LEVEL_FILE: &str = "logging_level";
+
+/// 日志级别：数值越大越啰嗦，记录时按“当前级别 >= 行级别”过滤。
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum LogLevel {
+    Error,
+    Info,
+    Verbose,
+    Silly,
+}
+
+impl LogLevel {
+    pub fn parse(raw: &str) -> Option<LogLevel> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "error" | "err" => Some(LogLevel::Error),
+            "info" => Some(LogLevel::Info),
+            "verbose" | "debug" => Some(LogLevel::Verbose),
+            "silly" | "trace" => Some(LogLevel::Silly),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            LogLevel::Error => "error",
+            LogLevel::Info => "info",
+            LogLevel::Verbose => "verbose",
+            LogLevel::Silly => "silly",
+        }
+    }
+}
+
+/// `log on` 是否已开启（logging 开关文件内容为 "on"）。
 pub fn logging_enabled() -> bool {
     fs::read_to_string(base_dir().join(LOGGING_FILE)).map(|s| s.trim() == "on").unwrap_or(false)
 }
 
-/// 追加一行到日志文件（`logs open` 后生效；文件不存在则创建）。
+/// 当前日志级别（未设置时为 `info`）。
+pub fn logging_level() -> LogLevel {
+    fs::read_to_string(base_dir().join(LOG_LEVEL_FILE))
+        .ok()
+        .and_then(|s| LogLevel::parse(&s))
+        .unwrap_or(LogLevel::Info)
+}
+
+/// 设置日志级别（持久化，供后续会话沿用）。
+pub fn set_logging_level(level: LogLevel) {
+    let _ = fs::write(base_dir().join(LOG_LEVEL_FILE), level.as_str());
+}
+
+/// 追加一行到日志文件（`log on` 后生效；文件不存在则创建）。
 pub fn append_log(line: &str) {
+    append_log_at(LogLevel::Info, line);
+}
+
+/// 按级别追加日志：未开启或行级别高于当前级别时丢弃。
+pub fn append_log_at(level: LogLevel, line: &str) {
     use std::io::Write;
+    if !logging_enabled() || level > logging_level() {
+        return;
+    }
     if let Ok(mut f) =
         fs::OpenOptions::new().create(true).append(true).open(state_dir().join(LOG_FILE))
     {
         let _ = writeln!(f, "{}", line);
     }
+}
+
+/// 当前 unix 秒，供日志行前缀使用。
+pub fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
 }
 
 /// 配置根目录 `~/.terminal_chat`（创建缺失目录）。

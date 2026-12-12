@@ -11,7 +11,7 @@
 //! 用户身份：`packet.sender` 由 srv 主程序规范化为 `user@ip` 形式。
 
 mod i18n {
-    include!("./trans.rs");
+    include!(concat!(env!("OUT_DIR"), "/trans.rs"));
 }
 
 use libloading::{Library, Symbol};

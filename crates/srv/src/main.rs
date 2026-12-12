@@ -34,6 +34,9 @@ use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use which_dylib::{FindError, FindLibBuilder};
 
+mod logging;
+use logging::{Level, srv_log};
+
 mod i18n {
     include!(concat!(env!("OUT_DIR"), "/i18n_srv.rs"));
 }
@@ -99,7 +102,11 @@ fn handle_client(stream: TcpStream, symbols: SrvSymbols) {
                         .filter(|u| !u.trim().is_empty())
                         .unwrap_or_else(|| "anonymous".to_string());
                     SESSION_USERS.lock().unwrap().insert(peer.clone(), username.clone());
-                    println!("[srv] handshake from {peer}: user={username} vers={}", req.prog_vers);
+                    srv_log!(
+                        Level::Info,
+                        "[srv] handshake from {peer}: user={username} vers={}",
+                        req.prog_vers
+                    );
 
                     // 协商会话密钥：客户端公钥 → 服务端临时密钥对 → HKDF 派生双向 AES-256 密钥。
                     match negotiate_keys(&req.ecdh_pubkey) {
@@ -121,7 +128,8 @@ fn handle_client(stream: TcpStream, symbols: SrvSymbols) {
                                     true
                                 }
                                 Err(e) => {
-                                    println!(
+                                    srv_log!(
+                                        Level::Info,
                                         "[srv] failed to write ConnectResponse to {peer}: {e}"
                                     );
                                     false
@@ -129,23 +137,23 @@ fn handle_client(stream: TcpStream, symbols: SrvSymbols) {
                             }
                         }
                         Err(e) => {
-                            println!("[srv] key negotiation failed for {peer}: {e}");
+                            srv_log!(Level::Info, "[srv] key negotiation failed for {peer}: {e}");
                             false
                         }
                     }
                 }
                 Err(e) => {
-                    println!("[srv] bad ConnectRequest from {peer}: {e}");
+                    srv_log!(Level::Info, "[srv] bad ConnectRequest from {peer}: {e}");
                     false
                 }
             }
         }
         Ok((ft, _)) => {
-            println!("[srv] unexpected handshake frame type {ft} from {peer}");
+            srv_log!(Level::Info, "[srv] unexpected handshake frame type {ft} from {peer}");
             false
         }
         Err(e) => {
-            println!("[srv] handshake read failed from {peer}: {e}");
+            srv_log!(Level::Info, "[srv] handshake read failed from {peer}: {e}");
             false
         }
     };
@@ -164,7 +172,7 @@ fn handle_client(stream: TcpStream, symbols: SrvSymbols) {
     let mut writer_framed = match framed.try_clone() {
         Ok(f) => f,
         Err(e) => {
-            println!("[srv] try_clone failed for {peer}: {e}");
+            srv_log!(Level::Info, "[srv] try_clone failed for {peer}: {e}");
             return;
         }
     };
@@ -178,7 +186,7 @@ fn handle_client(stream: TcpStream, symbols: SrvSymbols) {
     let push_name = CString::new(full_user.clone()).unwrap_or_default();
     let push_tx_ptr = Box::into_raw(Box::new(push_tx)) as *mut c_void;
     (symbols.pusher_register)(push_name.as_ptr(), push_tx_ptr);
-    println!("[srv] pusher registered for {full_user}");
+    srv_log!(Level::Info, "[srv] pusher registered for {full_user}");
 
     // 注册会话。
     let session = SessionInfo {
@@ -191,7 +199,7 @@ fn handle_client(stream: TcpStream, symbols: SrvSymbols) {
     let _ = (symbols.add_session)(&session);
     let mut count_buf = 0i32;
     let _ = (symbols.session_count)(Out::from(&mut count_buf));
-    println!("[srv] session registered: {peer} (total={count_buf})");
+    srv_log!(Level::Info, "[srv] session registered: {peer} (total={count_buf})");
 
     // 帧循环：Packet 分发 / DisconnectRequest 断开 / EOF 清理。
     loop {
@@ -218,9 +226,13 @@ fn handle_client(stream: TcpStream, symbols: SrvSymbols) {
                         seq: packet.seq,
                     };
                     let res = (symbols.on_recieve_packet)(&sp);
-                    println!(
+                    srv_log!(
+                        Level::Info,
                         "[srv] packet from {peer}: channel={} handled={} code={} msg={}",
-                        sp.channel, res.handled, res.code, res.message
+                        sp.channel,
+                        res.handled,
+                        res.code,
+                        res.message
                     );
                     // 若 handler 携带了响应负载（base64），构造响应 Packet 写回客户端。
                     if !res.payload.is_empty() {
@@ -234,7 +246,7 @@ fn handle_client(stream: TcpStream, symbols: SrvSymbols) {
                         if let Err(e) =
                             framed.write_frame(frame_type::PACKET, &resp_packet.encode_to_vec())
                         {
-                            println!("[srv] failed to write response to {peer}: {e}");
+                            srv_log!(Level::Info, "[srv] failed to write response to {peer}: {e}");
                             break;
                         }
                     }
@@ -246,11 +258,11 @@ fn handle_client(stream: TcpStream, symbols: SrvSymbols) {
                     message: crate::i18n::t("srv.bye").to_string(),
                 };
                 let _ = framed.write_frame(frame_type::DISCONNECT_RESPONSE, &resp.encode_to_vec());
-                println!("[srv] disconnect requested by {peer}");
+                srv_log!(Level::Info, "[srv] disconnect requested by {peer}");
                 break;
             }
             other => {
-                println!("[srv] unknown frame type {other} from {peer}, ignoring");
+                srv_log!(Level::Info, "[srv] unknown frame type {other} from {peer}, ignoring");
             }
         }
     }
@@ -258,10 +270,10 @@ fn handle_client(stream: TcpStream, symbols: SrvSymbols) {
     // 清理会话与推送通道。
     let cleanup_name = CString::new(full_user.clone()).unwrap_or_default();
     (symbols.pusher_unregister)(cleanup_name.as_ptr());
-    println!("[srv] pusher removed for {full_user}");
+    srv_log!(Level::Info, "[srv] pusher removed for {full_user}");
     SESSION_USERS.lock().unwrap().remove(&peer);
     let removed = (symbols.remove_session)(&peer.clone().into());
-    println!("[srv] session removed: {peer} removed={}", removed.code == 0);
+    srv_log!(Level::Info, "[srv] session removed: {peer} removed={}", removed.code == 0);
 }
 
 /// 用客户端公钥完成一次 ECDH 协商，返回（服务端临时公钥，双向会话密钥）。
@@ -300,6 +312,8 @@ type PusherRegisterFn = extern "C" fn(*const std::os::raw::c_char, *mut c_void) 
 type PusherUnregisterFn = extern "C" fn(*const std::os::raw::c_char) -> i32;
 
 fn main() -> Result<()> {
+    logging::init();
+
     // 获取 srv-core 符号（fn 指针，便于跨线程调用）。
     let load_plugin: LoadPluginFn = *unsafe { get_srv_core().get(b"load_plugin") }
         .map_err(|e| anyhow!("Failed to find symbol 'load_plugin': {e}"))?;
@@ -321,10 +335,15 @@ fn main() -> Result<()> {
     // 默认加载 srv-standard。
     let res = load_plugin(&"srv_standard".into());
     if res.success != 1 {
-        eprintln!("Failed to load srv_standard: exit_code={} msg={:?}", res.exit_code, res.msg);
+        srv_log!(
+            Level::Error,
+            "Failed to load srv_standard: exit_code={} msg={:?}",
+            res.exit_code,
+            res.msg
+        );
         std::process::exit(1);
     }
-    println!("[srv] srv-standard loaded.");
+    srv_log!(Level::Info, "[srv] srv-standard loaded.");
 
     // 端口：--port <N> 参数 > SRV_PORT 环境变量 > 默认 50051。
     let port = std::env::args()
@@ -343,7 +362,7 @@ fn main() -> Result<()> {
     socket.bind(&bind_addr.into())?;
     socket.listen(128)?;
     let listener: TcpListener = socket.into();
-    println!("[srv] listening on [::]:{port} (TCP dual-stack, prost frames)");
+    srv_log!(Level::Info, "[srv] listening on [::]:{port} (TCP dual-stack, prost frames)");
 
     let symbols = SrvSymbols {
         on_recieve_packet,
@@ -361,7 +380,7 @@ fn main() -> Result<()> {
                 thread::spawn(move || handle_client(stream, symbols));
             }
             Err(e) => {
-                println!("[srv] accept error: {e}");
+                srv_log!(Level::Info, "[srv] accept error: {e}");
             }
         }
     }

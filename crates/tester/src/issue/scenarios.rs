@@ -484,8 +484,13 @@ fn c31_namespace_cycle(c: &mut Client) -> Result<()> {
 }
 
 fn c32_logs(c: &mut Client) -> Result<()> {
-    c.run("logs open", "Logging opened")?;
-    c.run("logs close", "Logging closed")?;
+    // `log` replaced the debug-only `logs` command; `logs` survives as alias.
+    c.run("log on", "Logging opened")?;
+    c.run("logs on", "Logging opened")?;
+    c.run("log verbose", "level verbose")?;
+    c.run("log silly", "level silly")?;
+    c.run("log bogus", "invalid log level")?;
+    c.run("log off", "Logging closed")?;
     Ok(())
 }
 
@@ -628,7 +633,7 @@ pub fn all() -> Vec<Scenario> {
             title: "namespace unload really unloads",
             kind: Cli(c31_namespace_cycle),
         },
-        Scenario { issue: 32, title: "log on/off", kind: Cli(c32_logs) },
+        Scenario { issue: 32, title: "log on/off and levels", kind: Cli(c32_logs) },
         Scenario { issue: 33, title: "heartbeat command removed", kind: Cli(c33_no_heartbeat) },
         Scenario { issue: 34, title: "msg delivers", kind: Live(s34_msg) },
         Scenario {

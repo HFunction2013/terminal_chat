@@ -183,6 +183,10 @@ pub fn connect_now() -> Result<()> {
     // 清掉上一条连接遗留的响应帧，避免旧 seq 帧混入新会话的匹配。
     RESP_QUEUE.lock().unwrap().clear();
     *CONNECTION.lock().unwrap() = Some(framed);
+    crate::local::append_log_at(
+        crate::local::LogLevel::Info,
+        &format!("[{}] connected to {addr}", crate::local::now_secs()),
+    );
     print_content(&crate::tr("std.prompt.conn.connected").replace("{addr}", &addr).into());
     Ok(())
 }
@@ -195,6 +199,10 @@ pub fn disconnect_now() -> Result<()> {
     let mut guard = CONNECTION.lock().unwrap();
     match guard.take() {
         Some(mut framed) => {
+            crate::local::append_log_at(
+                crate::local::LogLevel::Info,
+                &format!("[{}] disconnected", crate::local::now_secs()),
+            );
             let req = protos::connection::session::DisconnectRequest {};
             let _ = framed.write_frame(frame_type::DISCONNECT_REQUEST, &req.encode_to_vec());
             // 读线程收到 DisconnectResponse 后读到 EOF 自然退出；
@@ -315,14 +323,9 @@ fn collect_push(frame: &protos::models::packet::Packet) {
             }
         }
     }
-    // `logs open` 时把收到的通知追加到日志文件。
-    if crate::local::logging_enabled() {
-        let ts = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0);
-        crate::local::append_log(&format!("[{ts}] {display}"));
-    }
+    // `log verbose` 及以上把收到的通知追加到日志文件。
+    let ts = crate::local::now_secs();
+    crate::local::append_log_at(crate::local::LogLevel::Verbose, &format!("[{ts}] push {display}"));
     // 写入宿主单实例队列（经 LIB 调 cli_core 的 tc_cli_push_enqueue）。
     if let Some(lib) = LIB.get() {
         type EnqueueFn = extern "C" fn(&safer_ffi::String);

@@ -78,7 +78,11 @@ The server exposes no separate admin shell. Moderation commands are run from the
 
 ## Logs
 
-`[srv] ...` lines go to standard output / standard error and cover: listener startup, plugin load, handshakes, session registration and removal, push registration/removal, disconnects, and accept or write errors. There is no structured log file; redirect output if you need to retain a record.
+`[srv] ...` lines go to standard output and cover: listener startup, plugin load, handshakes, session registration and removal, push registration/removal, disconnects, and accept or write errors.
+
+Every run also writes the same lines to `<data>/logs/<YYYY-MM-DD>/<pid>-<HHMMSS>.log`, where `<data>` is `TC_SRV_DATA_DIR` when set and `~/.terminal_chat/server` otherwise. The file survives the terminal that started the server, so an incident can be inspected afterwards without a restart.
+
+`TC_SRV_LOG_LEVEL` sets how much reaches the file: `error`, `warn`, `info` (default), `verbose` or `silly`. Errors are always kept; the lower levels only add detail. Standard output still receives every line regardless of level, so a live operator keeps full feedback.
 
 ## Wire protocol
 

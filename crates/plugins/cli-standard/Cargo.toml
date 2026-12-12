@@ -30,6 +30,7 @@ sha2 = "0.10"
 
 [build-dependencies]
 yaml2cmd-build = { workspace = true }
+i18n-build = { path = "../../helper/i18n-build" }
 
 [lints]
 workspace = true

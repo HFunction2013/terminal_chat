@@ -1724,6 +1724,12 @@ zh = "无效操作 `{op}`；可用 open 或 close"
 zh-tw = "無效操作 `{op}`；可用 open 或 close"
 ja = "無効な操作 `{op}`。open または close を使用してください"
 
+[std.err.misc.invalid_log_level]
+en = "invalid log level `{op}`; use error, info, verbose or silly"
+zh = "无效日志级别 `{op}`；可用 error、info、verbose 或 silly"
+zh-tw = "無效日誌等級 `{op}`；可用 error、info、verbose 或 silly"
+ja = "無効なログレベル `{op}`。error / info / verbose / silly のいずれかを使用してください"
+
 [std.err.misc.empty_feedback]
 en = "empty feedback; use `feedback -m <content>`"
 zh = "反馈内容为空；请用 `feedback -m <content>`。"
@@ -1753,6 +1759,12 @@ en = "[*] Logging closed."
 zh = "[*] 日志已关闭。"
 zh-tw = "[*] 日誌已關閉。"
 ja = "[*] ロギングを停止しました。"
+
+[std.prompt.misc.log_level_set]
+en = "[*] Logging enabled at level {level}."
+zh = "[*] 日志已开启，级别 {level}。"
+zh-tw = "[*] 日誌已開啟，等級 {level}。"
+ja = "[*] ログを有効化しました（レベル {level}）。"
 
 [std.prompt.misc.sleep_start]
 en = "[*] Aha... Sleep for {time}."
@@ -3013,17 +3025,17 @@ zh = "服务器地址，例如 127.0.0.1:50051"
 zh-tw = "伺服器位址，例如 127.0.0.1:50051"
 ja = "サーバーアドレス。例：127.0.0.1:50051"
 
-[std.help.logs.about]
-en = "open/close logging"
-zh = "开启/关闭日志记录"
-zh-tw = "開啟/關閉日誌記錄"
-ja = "ロギングをオン/オフ"
+[std.help.log.about]
+en = "enable, disable or re-level client logging"
+zh = "开启、关闭客户端日志或调整日志级别"
+zh-tw = "開啟、關閉客戶端日誌或調整日誌等級"
+ja = "クライアントログの有効化・無効化・レベル変更"
 
-[std.help.logs.operation.help]
-en = "Operation (open|close)."
-zh = "操作（open|close）。"
-zh-tw = "操作（open|close）。"
-ja = "操作（open|close）。"
+[std.help.log.operation.help]
+en = "Operation (on|off|error|info|verbose|silly)."
+zh = "操作（on|off|error|info|verbose|silly）。"
+zh-tw = "操作（on|off|error|info|verbose|silly）。"
+ja = "操作（on|off|error|info|verbose|silly）。"
 
 [std.help.kick.about]
 en = "kick user from freq (op)"

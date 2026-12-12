@@ -699,26 +699,14 @@ pub fn all_commands() -> Vec<Arc<dyn CommandExecutor>> {{
         }
     }
 
-    // 若插件提供插件内 `translations.toml`，调用 i18n-build 生成静态
-    // `src/trans.rs`（随仓库提交）；手改过的文件（无 TAG）不被覆盖。
+    // The plugin dictionary is compiled by the plugin's own build script into
+    // `$OUT_DIR/trans.rs` (see `i18n-build`), so nothing generated is written
+    // back into the repository.
     let translations_toml = plugin_dir.join("translations.toml");
     if translations_toml.exists() {
-        let toml = fs::read_to_string(&translations_toml)?;
-        let generated = i18n_build::generate(&toml);
-        let trans_code = format!("{AUTO_GENERATED_TAG}\n{generated}");
-        let src_dir = plugin_dir.join("src");
-        if !src_dir.exists() {
-            fs::create_dir_all(&src_dir)?;
-        }
-        let trans_path = src_dir.join("trans.rs");
-        match should_update_file(&trans_path, &trans_code) {
-            Some(true) => {
-                fs::write(&trans_path, &trans_code)?;
-                println!("[CREATE/UPDATE] trans.rs");
-            }
-            Some(false) => println!("[SKIP] trans.rs (up-to-date)"),
-            None => println!("[SKIP] trans.rs (modified by user)"),
-        }
+        println!(
+            "[INFO] translations.toml is compiled at build time; src/trans.rs is not generated"
+        );
     }
 
     println!("\nDone! {} commands processed.", mod_entries.len());

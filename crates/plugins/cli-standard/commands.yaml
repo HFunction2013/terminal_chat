@@ -744,15 +744,15 @@ commands:
     subcommands:
       - name: hard
         about: Exit and relaunch the client process with the original arguments
-  - name: logs
-    about: open/close logging
-    debug_only: true
+  - name: log
+    about: enable, disable or re-level client logging
+    aliases: [logs]
     args:
       - name: operation
         value_name: OP
         required: false
-        default_value: "open"
-        help: 'Operation (open|close).'  
+        default_value: "on"
+        help: 'Operation (on|off|error|info|verbose|silly).'  
   - name: kick
     about: kick user from freq (op)
     args:
