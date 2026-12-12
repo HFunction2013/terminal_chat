@@ -58,15 +58,16 @@ jobs:
           cp "$REL"/libcli_core.* "$STAGE/cli/"
           cp "$REL"/libcli_standard.* "$STAGE/cli/"
           cp README.md LICENSE "$STAGE/cli/"
-          cp documentation/user/README.md documentation/user/commands.md documentation/user/shortcuts.md "$STAGE/cli/docs/user/"
-          cp documentation/developer/*.md "$STAGE/cli/docs/developer/"
+          cp docs/client/user/README.md docs/client/user/commands.md docs/client/user/shortcuts.md docs/client/user/logging.md "$STAGE/cli/docs/user/"
+          cp docs/client/developer/*.md "$STAGE/cli/docs/developer/"
+          cp docs/client/contributor/edit-tui.md "$STAGE/cli/docs/developer/"
 
           # Server package: srv host + srv_core + srv_standard + server guide + license/readme
           cp "$REL/tcsrv" "$STAGE/srv/"
           cp "$REL"/libsrv_core.* "$STAGE/srv/"
           cp "$REL"/libsrv_standard.* "$STAGE/srv/"
           cp README.md LICENSE "$STAGE/srv/"
-          cp documentation/user/server.md "$STAGE/srv/docs/server/"
+          cp docs/server/user/*.md "$STAGE/srv/docs/server/"
 
           # Drop cargo dep-info files; only shared libraries and binaries ship.
           find "$STAGE" -name '*.d' -delete
@@ -89,15 +90,16 @@ jobs:
           Copy-Item "$Rel/cli_core.dll" "$Stage/cli/"
           Copy-Item "$Rel/cli_standard.dll" "$Stage/cli/"
           Copy-Item "README.md", "LICENSE" "$Stage/cli/"
-          Copy-Item "documentation/user/README.md", "documentation/user/commands.md", "documentation/user/shortcuts.md" "$Stage/cli/docs/user/"
-          Copy-Item "documentation/developer/*.md" "$Stage/cli/docs/developer/"
+          Copy-Item "docs/client/user/README.md", "docs/client/user/commands.md", "docs/client/user/shortcuts.md", "docs/client/user/logging.md" "$Stage/cli/docs/user/"
+          Copy-Item "docs/client/developer/*.md" "$Stage/cli/docs/developer/"
+          Copy-Item "docs/client/contributor/edit-tui.md" "$Stage/cli/docs/developer/"
 
           # Server package
           Copy-Item "$Rel/tcsrv.exe" "$Stage/srv/"
           Copy-Item "$Rel/srv_core.dll" "$Stage/srv/"
           Copy-Item "$Rel/srv_standard.dll" "$Stage/srv/"
           Copy-Item "README.md", "LICENSE" "$Stage/srv/"
-          Copy-Item "documentation/user/server.md" "$Stage/srv/docs/server/"
+          Copy-Item "docs/server/user/*.md" "$Stage/srv/docs/server/"
 
           # Drop cargo dep-info files; only shared libraries and binaries ship.
           Get-ChildItem -Path $Stage -Recurse -Filter *.d | Remove-Item -Force

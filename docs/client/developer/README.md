@@ -34,9 +34,51 @@ A plugin is a dynamic library compiled as a `cdylib`, loaded by the host through
 
 ## String localization
 
+### Completion sources you can declare
+
+Each argument in `commands.yaml` may declare a `type`. Built-ins are resolved by the host: `PLAIN`, `MEMBER`, `REMOTE_PATH`, `LOCAL_PATH`, `OPTION_KEY`, `OPTION_VALUE`, `SUBCOMMAND`, `PLUGIN`, `NAMESPACE`, `COMMAND` and `NO_COMPLETION`. `COMMAND` offers every top-level command name, which is what you want for arguments like “a command to run later”.
+
+For your own vocabulary, register a **completion category** during `on_init_plugin`:
+
+```rust
+register_completion_category(&"FRUIT".into(), &"apple,apricot,banana".into());
+```
+
+Then a command can use it directly:
+
+```yaml
+- name: grab
+  args:
+    - name: what
+      type: FRUIT
+```
+
+`cli-core` resolves the category before consulting your `tc_complete_arg` callback, so a static list needs no callback code. Categories are owned by the registering plugin and are removed when it unloads. For context-dependent candidates (members of the current frequency, remote paths), keep using `tc_complete_arg`.
+
+### Command name conflicts
+
+Two plugins may declare the same command name. The behaviour is chosen by the global option `COMMAND_CONFLICT_POLICY`:
+
+| Value | Behaviour |
+| --- | --- |
+| `1` | First registration wins; the later plugin keeps its other commands |
+| `2` | Later registration overrides the earlier one (the earlier owner loses it) |
+| `3` (default) | The later plugin's mount fails with an error naming the conflicting command |
+| `4` | Both are kept; the bare name reports ambiguity, `<namespace> <cmd>` still routes |
+
+The default is deliberately strict: a silent shadowing bug is worse than a failed load. When you hit it during development, either rename the command or set the policy explicitly and document why.
+
+### Network calls
+
+Do not open sockets in a plugin. The client's transport lives in `cli-core` (`server_connect`, `server_disconnect`, `server_connected`, `server_request`): you hand over protobuf bytes and receive response bytes, while the core owns TCP, the ECDH handshake, AES-256-GCM session keys and the push subscription. On the server side, `srv-core` exposes `tc_srv_pusher_push` / `tc_srv_pusher_broadcast` / `tc_srv_pusher_online` so a plugin can push without touching a connection.
+
+### Validate your manifest
+
+`commands.yaml` and `translations.toml` have JSON Schemas under `schemas/`. Editors pick them up from the header comments (`# yaml-language-server: $schema=…`, `#:schema …`); CI validates every plugin with `python3 scripts/validate_schemas.py`. Run it before pushing — a typo in an argument type otherwise only shows up as missing completion.
+
 Four languages are supported: English (`en-us`), Simplified Chinese (`zh-cn`), Traditional Chinese (`zh-tw`) and Japanese (`ja`). Built-in host strings are localized through the top-level `i18n/*.toml` dictionaries; plugin dictionaries live at the plugin root as `translations.toml`. Each entry carries four columns — `en` (required), `zh`, `zh-tw`, `ja`; an empty column falls back along the chain `ja → zh-tw → zh-cn → en`, `zh-tw → zh-cn → en`, `zh-cn → en`, with `en` as the final default. See the [i18n section](../contributor/architecture.md#9-internationalization-i18n) of the contributor architecture for the lookup mechanism, locale aliases and resolution order.
 
-The `cli-standard` plugin reports its compiled-in dictionary (menu groups/items, form titles/fields, sidebar sections, status-bar words, in-command prompts and validation errors, plus clap command `about` and argument `help` under `std.help.*`) to core during `on_init_plugin` through the five-argument `register_i18n_entry` hook; local prompts resolve through the `lookup_i18n` hook on every read. When migrating further plugin text, follow the same `translations.toml` / generated `src/trans.rs` pattern rather than adding a per-plugin runtime locale dependency.
+The `cli-standard` plugin reports its compiled-in dictionary (menu groups/items, form titles/fields, sidebar sections, status-bar words, in-command prompts and validation errors, plus clap command `about` and argument `help` under `std.help.*`) to core during `on_init_plugin` through the five-argument `register_i18n_entry` hook; local prompts resolve through the `lookup_i18n` hook on every read. When migrating further plugin text, follow the same `translations.toml` / `build.rs` → `$OUT_DIR/trans.rs` pattern rather than adding a per-plugin runtime locale dependency.
 
 ## Key constraints (avoid pitfalls)
 

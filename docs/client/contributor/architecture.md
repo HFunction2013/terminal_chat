@@ -54,7 +54,9 @@ Cross-boundary data follows `safer-ffi` rules:
 
 ## 5. Wire protocol
 
-No gRPC/tonic. The protocol is a custom frame with prost-encoded payloads, implemented once in the shared crate `crates/net-frame` and used by both the server and the client plugin. Neither side keeps a second frame implementation, and plugins never receive a bare `TcpStream`, so they cannot bypass encryption when sending.
+No gRPC/tonic. The protocol is a custom frame with prost-encoded payloads, implemented once in the shared crate `crates/net-frame` and used by both hosts. Neither side keeps a second frame implementation, and plugins never receive a bare `TcpStream`, so they cannot bypass encryption when sending.
+
+The **client transport lives in `cli-core`** (`network.rs`): connect, handshake, key installation, the background reader, request/response matching by `seq`, and the push subscription. A plugin calls `server_request(channel, payload_b64)` and receives response bytes; it never sees a socket or a key. The **server fan-out lives in `srv-core`** (`pusher.rs`): `tc_srv_pusher_push` / `tc_srv_pusher_broadcast` / `tc_srv_pusher_online` accept already-encoded frames, so broadcasting is a core primitive while content stays a plugin concern.
 
 - **Frame**: 1-byte frame type, then a `u32` big-endian length prefix, then the payload. Frame types: `1` = `Packet`, `2` = `ConnectRequest`, `3` = `ConnectResponse`.
 - **Handshake (plaintext)**: client sends `ConnectRequest` carrying an ephemeral X25519 public key in `ecdh_pubkey`; the server answers with `ConnectResponse` carrying its own `ecdh_pubkey`.
@@ -74,6 +76,15 @@ No gRPC/tonic. The protocol is a custom frame with prost-encoded payloads, imple
 - Standard message schemas live in `crates/protos/standard-protos/proto/**/*.proto`; `standard-protos/build.rs` compiles them with a vendored protoc so CI needs no system install. A plugin that introduces its own `.proto` package puts it in a dedicated `crates/protos/<plugin>-protos/` crate, mirroring `standard-protos`.
 
 ## 6. Client event loop and state
+
+### Startup sequence
+
+1. Resolve and load `cli-core`; resolve the symbols the host needs (`run_command`, plugin listing/loading/mounting, push drain, options, i18n).
+2. Load `cli-standard` code only — nothing is mounted implicitly.
+3. Write the default `~/.tcclirc` if missing, then execute `~/.tcclirc` followed by `./.tcclirc`. `namespace load <name>` lines go straight to the core mount primitive; every other line is routed through `run_command`. A failing line prints a diagnostic and startup continues.
+4. Build the clap command tree from the plugins whose namespace is now active, then start the REPL or TUI.
+
+This is why a fresh install still works (`std` is mounted by the default rc) while an empty rc gives a deliberately minimal client.
 
 ### Background command worker
 
@@ -113,7 +124,8 @@ Completion is driven by a unified command table in `cli-core` (`registered_comma
 - **Channels**: a plugin registers `ChannelMetadata { name, channel_type, description, version, author, capacity }`, then binds a handler to the channel name. Channel types: `CHAT=0`, `CALL=1`, `FILE=2`, `BROADCAST=3`, `CUSTOM=4`.
 - **State**: business state (frequency rooms, user profiles, banned sets, per-user virtual filesystem, pending notifications) lives inside the server plugin behind its own mutexes; the core is agnostic to it.
 - **File persistence**: uploaded chunks are content-addressed by SHA256 and written to disk on upload; the VFS index (`freq → path → entry`) is persisted to `index.yaml` after every mutating operation and flushed on plugin shutdown, so files survive server restart and plugin unload/reload. The data root is `~/.terminal_chat/server/`, overridable by the `TC_SRV_DATA_DIR` environment variable. A background heartbeat runs GC once 14 days have elapsed: entries older than the TTL are dropped, and chunks no longer referenced by any live entry are deleted. A disbanded freq drops its in-memory entry; on-disk residue is reclaimed by GC rather than deleted immediately.
-- **Out-of-band push**: a plugin resolves `tc_srv_pusher_push(user, bytes, len)` to push an encoded `Packet` frame to an online user outside the request/response cycle. Offline targets are skipped silently; the notification stays queued for later poll.
+- **Out-of-band push**: `srv-core` exposes three primitives — `tc_srv_pusher_push(user, bytes, len)` (one identity), `tc_srv_pusher_broadcast(bytes, len)` (every online session, returns the count) and `tc_srv_pusher_online()` (channel count). They take an encoded `Packet` frame; offline targets are skipped, and the plugin keeps the notification queued for later poll.
+- **Logging**: `srv/src/logging.rs` creates `<data>/logs/<YYYY-MM-DD>/<pid>-<HHMMSS>.log`, filters by `TC_SRV_LOG_LEVEL`, and writes every line to stdout as well, so a live operator and a post-mortem reader see the same stream.
 
 ## 8. Concurrency and state ownership
 
@@ -166,7 +178,7 @@ Placeholders such as `{user}`, `{ip}`, `{target}` are never translated here; the
 Two consumers wire this module differently:
 
 - **Hosts** compile their own dictionary through their crate `build.rs` into an `OUT_DIR` module (e.g. `i18n_cli.rs`, `i18n_srv.rs`), which `main.rs` includes.
-- **Plugins** get a static, checked-in `src/trans.rs`: `cmd-gen` reads the plugin's `translations.toml`, calls `i18n_build::generate`, and writes `trans.rs` under the plugin `src/`; the plugin `include!`s it under an `i18n` submodule. `trans.rs` must not be hand-edited (see the generated-code rules in [workflow.md](workflow.md#generated-code-rules-cmd-gen)).
+- **Plugins** compile their dictionary the same way: the plugin `build.rs` reads `translations.toml`, calls `i18n_build::generate`, writes `trans.rs` into `$OUT_DIR`, and `lib.rs` includes it with `include!(concat!(env!("OUT_DIR"), "/trans.rs"))`. No generated source is committed; `cmd-gen` no longer writes `src/trans.rs`.
 
 ### 9.4 Runtime language resolution
 

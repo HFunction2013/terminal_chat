@@ -105,9 +105,9 @@ Pre-built `cli` / `srv` archives for Linux, macOS (Apple Silicon and Intel), and
 | `crates/protos/standard-protos` | prost-generated standard protocol messages. Each plugin's own `.proto` package lives in its own `crates/protos/<plugin>-protos/` crate |
 | `crates/helper/cmd-gen` | Helper that generates command skeletons from `commands.yaml` |
 | `crates/tester` | Dev-only helper: launches server/client instances in separate terminal windows and hosts the `issue` regression suite; not shipped in release archives |
-| `crates/helper/i18n-build` | Helper that parses a four-language (`en`/`zh`/`zh-tw`/`ja`) dictionary TOML and emits a lookup module; hosts compile theirs via `build.rs`, plugins get a static `src/trans.rs` from `cmd-gen`. Plugins register entries into the core runtime dictionary via the `register_i18n_entry` hook |
+| `crates/helper/i18n-build` | Helper that parses a four-language (`en`/`zh`/`zh-tw`/`ja`) dictionary TOML and emits a lookup module; hosts and plugins compile theirs in `build.rs` into `$OUT_DIR/trans.rs`; no generated source is committed. Plugins register entries into the core runtime dictionary via the `register_i18n_entry` hook |
 
-For the full crate map and low-level implementation, see the [contributor documentation](documentation/contributor/README.md).
+For the full crate map and low-level implementation, see the [contributor documentation](docs/client/contributor/README.md).
 
 ## Documentation
 
@@ -117,10 +117,11 @@ Pick the entry point that matches your role:
 
 | Reader | Documentation | Goal |
 | --- | --- | --- |
-| **User** | [documentation/user](documentation/user/README.md) | Learn the basic concepts; connect, chat in a frequency, transfer files, manage plugins; [server guide](documentation/user/server.md) covers running the backend |
-| **Plugin developer** | [documentation/developer](documentation/developer/README.md) | Master the plugin contract and core hook API; write client/server plugins independently |
-| **Contributor** | [documentation/contributor](documentation/contributor/README.md) | Understand the architecture, layering, and key implementations; work on the host/core libraries |
+| **Client user** | [docs/client/user](docs/client/user/README.md) | Learn the basic concepts; connect, chat in a frequency, transfer files, manage plugins; [commands](docs/client/user/commands.md), [startup rc](docs/client/user/README.md#startup-script-tcclirc), [logging](docs/client/user/logging.md) |
+| **Server user** | [docs/server/user](docs/server/user/README.md) | Run the backend: ports, data directory, log files, operations; [configuration](docs/server/user/configuration.md), [operations](docs/server/user/operations.md) |
+| **Plugin developer** | [docs/client/developer](docs/client/developer/README.md) / [docs/server/developer](docs/server/developer/README.md) | Master the plugin contract, hooks, completion categories and network primitives; write client/server plugins independently |
+| **Contributor** | [docs/client/contributor](docs/client/contributor/README.md) / [docs/server/contributor](docs/server/contributor/README.md) | Understand the architecture, layering, TUI usage and key implementations; work on the host/core libraries |
 
 ## Contributing
 
-Issues and pull requests are welcome. Before making changes, read the [contributor workflow](documentation/contributor/workflow.md), which covers the build/test/CI conventions, code style, and the `cmd-gen` command-skeleton rules.
+Issues and pull requests are welcome. Before making changes, read the [contributor workflow](docs/client/contributor/workflow.md), which covers the build/test/CI conventions, code style, and the `cmd-gen` command-skeleton rules.

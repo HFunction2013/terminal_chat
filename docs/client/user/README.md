@@ -1,6 +1,6 @@
 # User Guide
 
-This guide is for everyday users. After reading it you should be able to connect to a server, join a frequency to chat, send and receive files, and manage installed plugins. See [commands.md](commands.md) for the full command parameters, and [shortcuts.md](shortcuts.md) for interface keys.
+This guide is for everyday users. After reading it you should be able to connect to a server, join a frequency to chat, send and receive files, and manage installed plugins. See [commands.md](commands.md) for the full command parameters, [shortcuts.md](shortcuts.md) for interface keys, and [logging.md](logging.md) for recording a session to a file.
 
 ## Basic concepts
 
@@ -24,6 +24,19 @@ This guide is for everyday users. After reading it you should be able to connect
 | `PREFER_COMMAND_LINE` | Set to `true` so parameterized commands go straight to the terminal input instead of opening a parameter form |
 | `EDITOR` | External editor invoked when composing long messages/macros |
 | `LANGUAGE` | Client interface language: `en-us` (English), `zh-cn` (Simplified Chinese), `zh-tw` (Traditional Chinese) or `ja` (Japanese); set with `setg LANGUAGE ja`. Takes effect without restarting the TUI |
+
+## Startup script (`~/.tcclirc`)
+
+At startup the client loads `cli-standard` and then runs two startup scripts in order: `~/.tcclirc` first, then `./.tcclirc` in the current directory, so a project can override your personal defaults. Each non-empty line is one command; lines starting with `#` are comments.
+
+The first run creates `~/.tcclirc` with:
+
+```
+# terminal_chat startup commands
+namespace load std
+```
+
+The client no longer mounts the `std` namespace implicitly: it is mounted by that line. If you delete the line, `std` commands stay unavailable until you run `namespace load std` yourself — that is the intended way to start with a minimal command set and load only the plugins you want. Every other line is executed as a normal command; a failing line prints a diagnostic and startup continues.
 
 ## Choosing an interface
 
@@ -135,7 +148,7 @@ tc> tcpm list installed
 
 ## Running a server
 
-To deploy or operate the backend yourself, see the [server guide](server.md): startup and port configuration, the persisted file store and 14-day garbage collection, runtime session/frequency state, and how moderation actions are enforced.
+To deploy or operate the backend yourself, see the [server user guide](../../server/user/README.md): startup and port configuration, the persisted file store and 14-day garbage collection, runtime session/frequency state, and how moderation actions are enforced. [Configuration](../../server/user/configuration.md) and [operations](../../server/user/operations.md) go deeper on environment variables and log files.
 
 ## Getting help
 

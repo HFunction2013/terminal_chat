@@ -10,9 +10,9 @@ Commands are grouped by usage scenario. Parameter names match the built-in help;
 | `disconnect` (`dc`) | Drop the current connection | — |
 | `reconnect` (`rc`) | Reconnect to the server | — |
 | `restart` | Reload runtime state; `hard` respawns the client process | `restart` reloads aliases/macros/options in-process; `restart hard` exits and relaunches with the original arguments |
-| `status` | Test network reachability | — |
+| `status` (`away`) | Set away/busy presence; auto-reply to private messages | `status [away\|busy]`, default `away` |
+| `ping` | Measure round-trip time to the server | — |
 | `whoami` | Show the current username | — |
-| `away [STATUS]` | Set away/busy status; auto-reply to private messages | STATUS is only `away`/`busy`, default `away` |
 | `sessions` | Multi-session manager | `sessions list`; `sessions interact <SESSION_ID>` switch; `sessions kill <SESSION_ID>` close |
 | `background` (`bg`) | Park the current session in the background, return to the main console | — |
 | `foreground` (`fg`) | Bring back to foreground when there is a single session | — |
@@ -137,7 +137,7 @@ Commands are grouped by usage scenario. Parameter names match the built-in help;
 | `unload plugin <PLUGIN_NAME>` | **Deprecated.** Use `plugin unload`. Unload one plugin by name |
 | `unload namespace <NAMESPACE_NAME>` | **Deprecated.** Use `namespace unload`. Resolve by `command_name` |
 
-The sidebar lists loaded plugins. A mounted namespace is shown with a trailing `*` (e.g. `std*`); a loaded-but-unmounted plugin shows its namespace without `*`. Only `cli-standard` is mounted by default at startup; other plugins mount explicitly via `namespace load`.
+The sidebar lists loaded plugins. A mounted namespace is shown with a trailing `*` (e.g. `std*`); a loaded-but-unmounted plugin shows its namespace without `*`. `cli-standard` itself is not mounted implicitly: the default `~/.tcclirc` contains `namespace load std`, and a project `./.tcclirc` can add more. Remove that line and `std` stays unmounted until you mount it yourself.
 
 ### `tcpm` package manager
 
