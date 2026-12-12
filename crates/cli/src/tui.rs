@@ -268,6 +268,8 @@ enum FieldKind {
     Plugin,
     /// 已加载插件的命令命名空间（namespace/load/unload 相关参数位置）。
     Namespace,
+    /// 一整条命令：候选为全部顶层命令名（`alias`、`shell` 等接受命令的参数）。
+    Command,
     /// 插件自定义概念：core 内置类型表未覆盖，经 `complete_arg` 回调向归属插件取候选。
     Custom,
     /// 该位置没有可补全的来源：不弹出任何候选。
@@ -353,6 +355,7 @@ fn reg_field_kind(kind: i32) -> FieldKind {
         k::PLUGIN => FieldKind::Plugin,
         k::NAMESPACE => FieldKind::Namespace,
         k::NO_COMPLETION => FieldKind::NoCompletion,
+        k::COMMAND => FieldKind::Command,
         _ => FieldKind::Plain,
     }
 }
@@ -1141,6 +1144,9 @@ impl App {
                     .collect()
             }
             FieldKind::OptionValue => self.option_value_candidates(&ctx.path[1], &ctx.prefix),
+            FieldKind::Command => {
+                self.command_names.iter().filter(|c| c.starts_with(&ctx.prefix)).cloned().collect()
+            }
             FieldKind::Custom => self.custom_candidates(&ctx),
             FieldKind::NoCompletion => Vec::new(),
         };

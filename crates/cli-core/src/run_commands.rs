@@ -62,6 +62,17 @@ fn run_command(args: &safer_ffi::Vec<safer_ffi::String>) -> Result {
         first_name = canonical;
     }
 
+    // 冲突策略 4：多个插件提供同一顶层命令名时，短名歧义，要求用命名空间前缀。
+    if !command_name_registered(&first_name)
+        && crate::registered_commands::ambiguous_top_level(&first_name)
+    {
+        return Result {
+            code: 104,
+            message: format!("command `{first_name}` is ambiguous; use `<namespace> {first_name}`")
+                .into(),
+        };
+    }
+
     // 路由：先匹配显式 namespace（command_name）；未命中再查全局命令表，按归属插件
     // 解析。全局命中时由 core 内部补 namespace 首词以适配插件 clap，不在用户指令
     // 上写默认 namespace 前缀。

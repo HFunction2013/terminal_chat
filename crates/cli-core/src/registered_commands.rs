@@ -14,6 +14,7 @@ use ::safer_ffi::prelude::*;
 use cli_core_types::Result;
 use cli_core_types::ui::ui_field_kind;
 use hook_macro::register_hook;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex};
 
@@ -77,6 +78,60 @@ static TABLE: LazyLock<Mutex<Vec<CommandEntry>>> = LazyLock::new(|| {
     Mutex::new(entries)
 });
 
+/// 插件注册的补全类别：类别名（大写）→ 候选值 + 归属插件。
+struct Category {
+    owner: String,
+    values: Vec<String>,
+}
+
+static CATEGORIES: LazyLock<Mutex<HashMap<String, Category>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+
+/// 顶层命令名被多个插件同时占用的集合（冲突策略 4：都保留、短名报歧义）。
+static AMBIGUOUS: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(|| Mutex::new(HashSet::new()));
+
+/// 登记一个插件补全类别：`values` 为逗号分隔候选；yaml 参数 `type: <name>` 即可引用。
+#[register_hook]
+fn register_completion_category(name: &safer_ffi::String, values: &safer_ffi::String) -> Result {
+    let owner = crate::plugins::current_owner().unwrap_or_default();
+    let key = name.trim().to_uppercase();
+    if key.is_empty() {
+        return Result::error("empty category name");
+    }
+    let list: Vec<String> =
+        values.split(',').map(|v| v.trim().to_string()).filter(|v| !v.is_empty()).collect();
+    CATEGORIES.lock().unwrap().insert(key, Category { owner, values: list });
+    Result::success()
+}
+
+/// 移除归属为 `owner` 的全部补全类别（卸载插件时调用）。
+pub(crate) fn unregister_categories_by_owner(owner: &str) {
+    CATEGORIES.lock().unwrap().retain(|_, c| c.owner != owner);
+}
+
+/// 按前缀取某类别的候选；未注册返回 `None`（交由插件回调兜底）。
+fn category_candidates(name: &str, prefix: &str) -> Option<Vec<String>> {
+    let map = CATEGORIES.lock().unwrap();
+    map.get(&name.trim().to_uppercase())
+        .map(|c| c.values.iter().filter(|v| v.starts_with(prefix)).cloned().collect::<Vec<_>>())
+}
+
+/// 命令名在当前表内是否由多个插件同时提供（冲突策略 4 的短名歧义）。
+pub(crate) fn ambiguous_top_level(name: &str) -> bool {
+    AMBIGUOUS.lock().unwrap().contains(name)
+}
+
+/// 冲突策略：全局选项 `COMMAND_CONFLICT_POLICY`，缺省 3（整个插件加载失败）。
+/// 1=先注册者胜，2=后注册者覆盖，3=插件加载失败，4=都保留、短名报歧义、前缀可路由。
+pub(crate) fn conflict_policy() -> u8 {
+    match crate::global_settings::raw_option("COMMAND_CONFLICT_POLICY").as_deref() {
+        Some("1") => 1,
+        Some("2") => 2,
+        Some("4") => 4,
+        _ => 3,
+    }
+}
+
 /// 把 yaml 声明的类型名映射为 (内置类别序号, 自定义类型名)；未识别类型落入自定义。
 fn map_type(raw: &str) -> (i32, String) {
     match raw.trim().to_uppercase().as_str() {
@@ -89,6 +144,7 @@ fn map_type(raw: &str) -> (i32, String) {
         "PLUGIN" => (ui_field_kind::PLUGIN, String::new()),
         "NAMESPACE" => (ui_field_kind::NAMESPACE, String::new()),
         "NO_COMPLETION" | "NONE" => (ui_field_kind::NO_COMPLETION, String::new()),
+        "COMMAND" | "COMMAND_NAME" => (ui_field_kind::COMMAND, String::new()),
         _ => (ui_field_kind::PLAIN, raw.trim().to_string()),
     }
 }
@@ -159,17 +215,79 @@ impl YamlCmd {
     }
 }
 
-/// 解析插件 `command_yaml` 并写入命令表（归属 `owner`）。解析失败容错为空，不阻断加载。
-pub(crate) fn register_yaml(yaml: &str, owner: &str) {
+/// 解析插件 `command_yaml` 并写入命令表（归属 `owner`）。
+///
+/// 解析失败容错为空，不阻断加载。命令名（命令 + 父命令）与其它插件冲突时按
+/// [`conflict_policy`] 处理；策略 3 返回 `Err`，调用方据此让整个插件挂载失败。
+pub(crate) fn register_yaml(yaml: &str, owner: &str) -> std::result::Result<(), String> {
     let doc: YamlDoc = match serde_yaml::from_str(yaml) {
         Ok(doc) => doc,
-        Err(_) => return,
+        Err(_) => return Ok(()),
     };
     let mut entries: Vec<CommandEntry> = Vec::new();
     for cmd in doc.commands {
         cmd.into_entries(None, owner, &mut entries);
     }
     let mut table = TABLE.lock().unwrap();
+
+    let conflicts: Vec<(String, Option<String>, String)> = entries
+        .iter()
+        .filter_map(|entry| {
+            table
+                .iter()
+                .find(|e| {
+                    e.name == entry.name && e.parent == entry.parent && e.owner != entry.owner
+                })
+                .map(|e| (entry.name.clone(), entry.parent.clone(), e.owner.clone()))
+        })
+        .collect();
+
+    if !conflicts.is_empty() {
+        let listing = conflicts
+            .iter()
+            .map(|(name, parent, old)| match parent {
+                Some(p) => format!("{p} {name} (held by `{old}`)"),
+                None => format!("{name} (held by `{old}`)"),
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        match conflict_policy() {
+            1 => {
+                // 先注册者胜：丢弃冲突条目，其余照常写入。
+                entries.retain(|entry| {
+                    !conflicts
+                        .iter()
+                        .any(|(name, parent, _)| &entry.name == name && &entry.parent == parent)
+                });
+                eprintln!("[core] `{owner}` keeps the first registration for: {listing}");
+            }
+            2 => {
+                // 后注册者覆盖：先移除旧归属的同名条目。
+                table.retain(|e| {
+                    !conflicts.iter().any(|(name, parent, old)| {
+                        &e.name == name && &e.parent == parent && &e.owner == old
+                    })
+                });
+                eprintln!("[core] `{owner}` overrides the existing registration for: {listing}");
+            }
+            4 => {
+                // 都保留：短名在路由时报歧义，`<namespace> <cmd>` 前缀仍可命中。
+                let mut ambiguous = AMBIGUOUS.lock().unwrap();
+                for (name, parent, _) in &conflicts {
+                    if parent.is_none() {
+                        ambiguous.insert(name.clone());
+                    }
+                }
+            }
+            _ => {
+                return Err(format!(
+                    "command name conflict in plugin `{owner}`: {listing}; \
+                     set COMMAND_CONFLICT_POLICY to 1, 2 or 4 to allow it"
+                ));
+            }
+        }
+    }
+
     for entry in entries {
         let exists = table
             .iter()
@@ -178,6 +296,7 @@ pub(crate) fn register_yaml(yaml: &str, owner: &str) {
             table.push(entry);
         }
     }
+    Ok(())
 }
 
 /// 把别名归一为命令本名；未知名字原样返回。
@@ -197,8 +316,21 @@ pub(crate) fn canonical_name(name: &str) -> String {
 }
 
 /// 移除归属为 `owner` 的全部命令条目（卸载插件时调用）；内置条目保留。
+/// 重新计算短名歧义集合，避免卸载后仍报歧义。
 pub(crate) fn unregister_by_owner(owner: &str) {
-    TABLE.lock().unwrap().retain(|e| e.owner != owner);
+    let mut table = TABLE.lock().unwrap();
+    table.retain(|e| e.owner != owner);
+    let mut counts: HashMap<&str, usize> = HashMap::new();
+    for entry in table.iter().filter(|e| e.parent.is_none()) {
+        *counts.entry(entry.name.as_str()).or_default() += 1;
+    }
+    let mut ambiguous = AMBIGUOUS.lock().unwrap();
+    ambiguous.clear();
+    for (name, count) in counts {
+        if count > 1 {
+            ambiguous.insert(name.to_string());
+        }
+    }
 }
 
 /// 清空插件命令条目（内置命令保留）。
@@ -323,6 +455,27 @@ fn complete_arg(
     out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>,
 ) -> Result {
     let first = argv.first().map(|s| s.to_string()).unwrap_or_default();
+    // 插件注册的补全类别优先在 core 内解析：候选是静态列表，无需回调插件。
+    let mut words: Vec<String> = argv.iter().map(|s| s.to_string()).collect();
+    words.pop();
+    let path = words.join(" ");
+    if !path.is_empty() {
+        let custom = {
+            let table = TABLE.lock().unwrap();
+            locate(&table, &path).and_then(|(entry, depth)| {
+                let param_index = (*arg_index - depth as i32).max(0) as usize;
+                entry.args.iter().filter(|a| !a.option).nth(param_index).map(|a| a.custom.clone())
+            })
+        };
+        if let Some(custom) = custom.as_deref().filter(|c| !c.is_empty()) {
+            if let Some(cands) = category_candidates(custom, &prefix.to_string()) {
+                let items: Vec<safer_ffi::String> = cands.into_iter().map(Into::into).collect();
+                out.write(items.into());
+                return Result::success();
+            }
+        }
+    }
+
     let meta = crate::plugins::command_name_registered(&first)
         .then(|| crate::plugins::plugin_by_command_name(&first))
         .flatten()
@@ -522,8 +675,88 @@ commands:
     }
 
     #[test]
-    fn arg_spec_tolerates_trailing_filled_args() {
+    fn command_arg_kind_is_builtin() {
         register_yaml(
+            "commands:\n  - name: aliasx\n    args:\n      - name: cmd\n        type: COMMAND\n",
+            "cmd-kind",
+        )
+        .unwrap();
+        let mut spec: ManuallyDrop<safer_ffi::String> =
+            ManuallyDrop::new(safer_ffi::String::from(String::new()));
+        unsafe {
+            let _ = arg_spec(&"aliasx".into(), &1, Out::from(&mut spec));
+        }
+        assert_eq!(&*ManuallyDrop::into_inner(spec), "10|");
+        unregister_by_owner("cmd-kind");
+    }
+
+    #[test]
+    fn registered_category_feeds_completion_without_plugin_callback() {
+        let reg = unsafe {
+            register_completion_category(&"FRUIT".into(), &"apple,apricot,banana".into())
+        };
+        assert_eq!(reg.code, 0);
+        register_yaml(
+            "commands:\n  - name: grab\n    args:\n      - name: what\n        type: FRUIT\n",
+            "cat-owner",
+        )
+        .unwrap();
+        let argv: Vec<safer_ffi::String> = vec!["grab".to_string().into(), "ap".to_string().into()];
+        let mut buf: ManuallyDrop<safer_ffi::vec::Vec<safer_ffi::String>> =
+            ManuallyDrop::new(safer_ffi::vec::Vec::from(std::vec::Vec::new()));
+        unsafe {
+            let _ = complete_arg(
+                &safer_ffi::vec::Vec::from(argv),
+                &1,
+                &"ap".into(),
+                Out::from(&mut buf),
+            );
+        }
+        let got: Vec<String> =
+            ManuallyDrop::into_inner(buf).iter().map(|s| s.to_string()).collect();
+        assert_eq!(got, vec!["apple".to_string(), "apricot".to_string()]);
+        unregister_categories_by_owner("");
+        unregister_by_owner("cat-owner");
+    }
+
+    #[test]
+    fn command_conflicts_follow_the_selected_policy() {
+        register_yaml("commands:\n  - name: dup\n", "first-owner").unwrap();
+
+        // 默认策略 3：整个插件失败，且其其它命令也不写入。
+        let err =
+            register_yaml("commands:\n  - name: dup\n  - name: only-second\n", "second-owner")
+                .unwrap_err();
+        assert!(err.contains("conflict"), "{err}");
+        // 失败时整份 yaml 都不写入（不留半套命令）。
+        assert!(!TABLE.lock().unwrap().iter().any(|e| e.name == "only-second"));
+
+        // 策略 1：先注册者胜，非冲突条目照常写入。
+        crate::global_settings::set_raw_option("COMMAND_CONFLICT_POLICY", "1");
+        register_yaml("commands:\n  - name: dup\n  - name: only-second\n", "second-owner").unwrap();
+        assert!(TABLE.lock().unwrap().iter().any(|e| e.name == "only-second"));
+
+        // 策略 2：后注册者覆盖归属。
+        crate::global_settings::set_raw_option("COMMAND_CONFLICT_POLICY", "2");
+        register_yaml("commands:\n  - name: dup\n", "third-owner").unwrap();
+        assert!(TABLE.lock().unwrap().iter().any(|e| e.name == "dup" && e.owner == "third-owner"));
+
+        // 策略 4：都保留，短名标记歧义。
+        crate::global_settings::set_raw_option("COMMAND_CONFLICT_POLICY", "4");
+        register_yaml("commands:\n  - name: dup\n", "fourth-owner").unwrap();
+        assert!(ambiguous_top_level("dup"));
+
+        crate::global_settings::remove_raw_option("COMMAND_CONFLICT_POLICY");
+        unregister_by_owner("fourth-owner");
+        unregister_by_owner("third-owner");
+        unregister_by_owner("second-owner");
+        unregister_by_owner("first-owner");
+        assert!(!ambiguous_top_level("dup"));
+    }
+
+    #[test]
+    fn arg_spec_tolerates_trailing_filled_args() {
+        let _ = register_yaml(
             r#"
 commands:
   - name: mv
@@ -547,7 +780,7 @@ commands:
 
     #[test]
     fn flags_do_not_occupy_positional_arg_index() {
-        register_yaml(
+        let _ = register_yaml(
             r#"
 commands:
   - name: load

@@ -370,6 +370,7 @@ impl ClapHelper {
                 self.live_plugins().iter().map(|(_, ns)| ns.clone()).collect(),
                 prefix,
             ),
+            k::COMMAND => filter_prefix(self.fetch_command_names(), prefix),
             k::LOCAL_PATH => local_path_candidates(prefix),
             k::REMOTE_PATH => self.remote_candidates(prefix),
             // REPL 无成员快照；MEMBER 暂不补全，回退 clap 基础候选。
@@ -756,6 +757,68 @@ fn prepare_startup() -> String {
 }
 
 /// 输出指定 shell 的补全脚本（bash/zsh/fish/powershell/elvish）。
+/// 默认启动脚本内容：显式挂载 `std` 命名空间，取代旧版启动时隐式挂载。
+const DEFAULT_RC: &str = "# terminal_chat startup commands\nnamespace load std\n";
+
+/// 启动脚本路径：`~/.tcclirc` 与当前目录 `.tcclirc`，按此顺序执行。
+fn rc_paths() -> Vec<std::path::PathBuf> {
+    let mut paths = Vec::new();
+    if let Ok(home) = std::env::var("HOME") {
+        paths.push(std::path::PathBuf::from(home).join(".tcclirc"));
+    }
+    paths.push(std::path::PathBuf::from(".tcclirc"));
+    paths
+}
+
+/// 首次启动时写入默认 `~/.tcclirc`，让 `std` 的挂载可见、可改。
+fn ensure_default_rc() {
+    let Some(user_rc) = rc_paths().first().cloned() else { return };
+    if user_rc.exists() {
+        return;
+    }
+    if let Some(parent) = user_rc.parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+    }
+    let _ = std::fs::write(&user_rc, DEFAULT_RC);
+}
+
+/// 执行启动脚本。`namespace load|unload` 由 core 的挂载原语处理，其余整行交给
+/// 命令路由；单行失败只报错并继续，不阻断启动。
+fn apply_rc_files(run_command: &Symbol<RunCommandFn>, mount_namespace: &Symbol<MountNamespaceFn>) {
+    ensure_default_rc();
+    for path in rc_paths() {
+        let Ok(text) = std::fs::read_to_string(&path) else { continue };
+        for (lineno, raw) in text.lines().enumerate() {
+            let line = raw.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let words: Vec<String> = split(line).unwrap_or_else(|_| vec![line.to_string()]);
+            let res = match words.as_slice() {
+                [ns, verb, target] if ns == "namespace" && verb == "load" => {
+                    let r = mount_namespace(&target.clone().into());
+                    if r.code != 0 {
+                        Err(format!("namespace load {target}: {}", r.message))
+                    } else {
+                        Ok(())
+                    }
+                }
+                _ => {
+                    let argv: safer_ffi::vec::Vec<safer_ffi::String> =
+                        words.iter().cloned().map(Into::into).collect::<Vec<_>>().into();
+                    let r = run_command(&argv);
+                    if r.code != 0 { Err(r.message.to_string()) } else { Ok(()) }
+                }
+            };
+            if let Err(msg) = res {
+                eprintln!("{}:{}: {} ({msg})", path.display(), lineno + 1, line);
+            }
+        }
+    }
+}
+
 fn print_completions(cli: &Command, shell_name: &str) -> Result<(), String> {
     use clap_complete::Shell;
     let shell = match shell_name.to_ascii_lowercase().as_str() {
@@ -792,13 +855,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "Failed to load cli_standard: exit_code={} msg={:?}",
             load_res.exit_code, load_res.msg
         );
-    } else {
-        // 仅 cli-standard 在启动时默认挂载 namespace；其余插件需显式 `load namespace`。
-        let mount_namespace: Symbol<MountNamespaceFn> =
-            unsafe { get_cli_core().get(b"mount_namespace") }
-                .map_err(|e| format!("Failed to find symbol 'mount_namespace': {e}"))?;
-        let _ = mount_namespace(&"cli-standard".into());
     }
+
+    // 启动脚本：先 `~/.tcclirc`，再当前目录 `.tcclirc`（后者覆盖前者）。
+    // 插件代码只加载、不挂载；默认 rc 通过 `namespace load std` 显式挂载。
+    let mount_namespace: Symbol<MountNamespaceFn> =
+        unsafe { get_cli_core().get(b"mount_namespace") }
+            .map_err(|e| format!("Failed to find symbol 'mount_namespace': {e}"))?;
+    apply_rc_files(&run_command, &mount_namespace);
 
     #[cfg(unix)]
     unsafe {

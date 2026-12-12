@@ -26,4 +26,6 @@ pub mod ui_field_kind {
     pub const PLUGIN: i32 = 6;
     pub const NAMESPACE: i32 = 7;
     pub const NO_COMPLETION: i32 = 8;
+    /// 一整条命令：候选为全部顶层命令名（用于 `alias`、`shell` 之类接受命令的参数）。
+    pub const COMMAND: i32 = 10;
 }

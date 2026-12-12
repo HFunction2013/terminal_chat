@@ -290,20 +290,28 @@ fn register_loaded(metadata: &PluginMetadata) {
 
 /// 挂载插件 namespace：把命令写入命令命名空间表、全局命令表与统一命令表，并记入活跃集合。
 /// 调用前提：插件代码已加载（[`register_loaded`] 已执行）。
-fn mount_register(metadata: &PluginMetadata) {
+fn mount_register(metadata: &PluginMetadata) -> std::result::Result<(), String> {
     let key = metadata.name.to_string();
     let cmd_key = metadata.command_name.to_string();
 
+    // 先写统一命令表：命令名冲突按策略处理，策略 3 时整个挂载失败、
+    // 不留下半套路由（global 表与活跃标记都不写）。
+    crate::registered_commands::register_yaml(&metadata.command_yaml.to_string(), &key)?;
+
     COMMAND_PLUGIN_MAP.lock().unwrap().insert(cmd_key, metadata.clone());
 
-    // 把顶层命令名登记进全局命令表；同名命令先注册者优先，不覆盖。
+    // 把顶层命令名登记进全局命令表；策略 2 覆盖旧归属，其余先注册者优先。
+    let overwrite = crate::registered_commands::conflict_policy() == 2;
     let mut global = GLOBAL_COMMAND_MAP.lock().unwrap();
     for name in top_level_command_names(&metadata.command_yaml.to_string()) {
-        global.entry(name).or_insert_with(|| metadata.clone());
+        if overwrite {
+            global.insert(name, metadata.clone());
+        } else {
+            global.entry(name).or_insert_with(|| metadata.clone());
+        }
     }
-    // 解析命令 / 子命令 / 参数规格写入统一命令表，供宿主命令与参数补全查询。
-    crate::registered_commands::register_yaml(&metadata.command_yaml.to_string(), &key);
     ACTIVE_NAMES.lock().unwrap().insert(key);
+    Ok(())
 }
 
 /// 摘除插件 namespace：移除裸命令的全局命令表条目与活跃标记；
@@ -323,7 +331,10 @@ pub fn register_plugin(metadata: &PluginMetadata) -> Result {
         return Result::error("already registered");
     }
     register_loaded(metadata);
-    mount_register(metadata);
+    if let Err(msg) = mount_register(metadata) {
+        PLUGIN_MAP.lock().unwrap().remove(&metadata.name.to_string());
+        return Result::error(&msg);
+    }
     Result::success()
 }
 
@@ -352,7 +363,9 @@ pub fn mount_namespace(identifier: &safer_ffi::String) -> Result {
             }
         }
     };
-    mount_register(&meta);
+    if let Err(msg) = mount_register(&meta) {
+        return Result::error(&msg);
+    }
     Result::success()
 }
 
@@ -436,6 +449,7 @@ pub fn unregister_plugin(name: &safer_ffi::String) -> Result {
     crate::registered_options::unregister_by_owner(&meta.name.to_string());
     crate::registered_ui::unregister_by_owner(&meta.name.to_string());
     crate::registered_commands::unregister_by_owner(&meta.name.to_string());
+    crate::registered_commands::unregister_categories_by_owner(&meta.name.to_string());
     crate::i18n::unregister_by_owner(&meta.name.to_string());
 
     Result::success()
@@ -563,7 +577,7 @@ mod tests {
         assert!(global_plugin_by_command("baz").is_none());
         assert!(!ACTIVE_NAMES.lock().unwrap().contains(&meta.name.to_string()));
 
-        mount_register(&meta);
+        assert!(mount_register(&meta).is_ok());
         assert!(command_name_registered("mns"));
         assert!(global_plugin_by_command("baz").is_some());
         assert!(ACTIVE_NAMES.lock().unwrap().contains(&meta.name.to_string()));
