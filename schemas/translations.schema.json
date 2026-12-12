@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/HFunction2013/terminal_chat/schemas/translations.schema.json",
+  "title": "terminal_chat plugin translation dictionary",
+  "description": "Schema of a plugin's translations.toml: dotted key tables whose leaves carry en / zh / zh-tw / ja strings. Compiled by i18n-build into the plugin's OUT_DIR trans module.",
+  "type": "object",
+  "propertyNames": { "pattern": "^[A-Za-z0-9_.-]+$" },
+  "additionalProperties": { "$ref": "#/$defs/node" },
+  "$defs": {
+    "node": {
+      "description": "Either a language leaf (string values keyed by language tag) or a nested table of keys.",
+      "oneOf": [
+        { "$ref": "#/$defs/languages" },
+        { "type": "object", "additionalProperties": { "$ref": "#/$defs/node" } }
+      ]
+    },
+    "languages": {
+      "type": "object",
+      "description": "Translations keyed by language tag; English is required as the fallback.",
+      "required": ["en"],
+      "propertyNames": { "enum": ["en", "zh", "zh-tw", "ja"] },
+      "additionalProperties": { "type": "string" }
+    }
+  }
+}

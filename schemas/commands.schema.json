@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/HFunction2013/terminal_chat/schemas/commands.schema.json",
+  "title": "terminal_chat plugin command tree",
+  "description": "Schema of a plugin's commands.yaml: the command tree, aliases, visibility flags and argument specs consumed by cmd-gen, clap and the core command table.",
+  "type": "object",
+  "required": ["commands"],
+  "additionalProperties": false,
+  "properties": {
+    "commands": {
+      "type": "array",
+      "description": "Top-level commands contributed by the plugin.",
+      "items": { "$ref": "#/$defs/command" }
+    }
+  },
+  "$defs": {
+    "command": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "description": "Command name as typed by the user; lowercase, no spaces."
+        },
+        "about": {
+          "type": "string",
+          "description": "One-line summary shown in help and menus."
+        },
+        "aliases": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+          "description": "Alternate names routed to this command by the core canonicaliser."
+        },
+        "hidden": {
+          "type": "boolean",
+          "default": false,
+          "description": "Keep the command routable but out of completion candidates and listings."
+        },
+        "debug_only": {
+          "type": "boolean",
+          "default": false,
+          "description": "Registered in debug builds only."
+        },
+        "args": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/arg" },
+          "description": "Positional arguments and options, in declaration order."
+        },
+        "subcommands": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/command" },
+          "description": "Nested commands addressable as `<name> <sub>`."
+        }
+      }
+    },
+    "arg": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Internal argument id used for lookups in clap matches."
+        },
+        "type": {
+          "type": "string",
+          "description": "Completion kind: builtin (PLAIN, MEMBER, REMOTE_PATH, LOCAL_PATH, OPTION_KEY, SUBCOMMAND, PLUGIN, NAMESPACE, COMMAND, NO_COMPLETION) or a plugin completion category registered via register_completion_category."
+        },
+        "required": { "type": "boolean", "default": false },
+        "value_name": {
+          "type": "string",
+          "description": "Placeholder shown in usage lines, e.g. KEY or FREQ_ID."
+        },
+        "help": { "type": "string" },
+        "short": {
+          "type": "string",
+          "maxLength": 1,
+          "description": "Single-character short option, without the leading dash."
+        },
+        "long": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "Long option name, without the leading dashes."
+        },
+        "action": {
+          "type": "string",
+          "description": "Clap action such as SetTrue for flags; presence marks the arg as an option rather than a positional."
+        },
+        "num_args": {
+          "type": ["integer", "string"],
+          "description": "Clap num_args spec, e.g. 1 or \"0..=1\"."
+        },
+        "conflicts_with": {
+          "type": "string",
+          "description": "Name of an argument this one excludes."
+        },
+        "default_value": { "type": "string" }
+      }
+    }
+  }
+}

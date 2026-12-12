@@ -1,3 +1,4 @@
+#:schema ../../../schemas/translations.schema.json
 # Terminal Chat — cli-standard plugin strings (UI labels registered via the
 # core UI registry). Languages retained: en (English), zh (Simplified Chinese).
 #
