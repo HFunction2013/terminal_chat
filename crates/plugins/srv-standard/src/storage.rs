@@ -185,16 +185,28 @@ mod tests {
     use super::*;
     use crate::VfsEntry;
 
-    fn temp_root(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("tc_srv_storage_{tag}_{}", now_ts()));
+    /// Serialise tests that repoint the process-wide data dir; parallel tests
+    /// otherwise write and read through each other's roots.
+    fn env_lock() -> std::sync::MutexGuard<'static, ()> {
+        static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    fn temp_root(tag: &str) -> (std::sync::MutexGuard<'static, ()>, PathBuf) {
+        let guard = env_lock();
+        let dir = std::env::temp_dir().join(format!(
+            "tc_srv_storage_{tag}_{}_{:?}",
+            now_ts(),
+            std::thread::current().id()
+        ));
         let _ = fs::create_dir_all(&dir);
         unsafe { std::env::set_var("TC_SRV_DATA_DIR", &dir) };
-        dir
+        (guard, dir)
     }
 
     #[test]
     fn store_read_reassemble_round_trip() {
-        let _dir = temp_root("roundtrip");
+        let (_env, _dir) = temp_root("roundtrip");
         let data = b"hello terminal chat";
         let hash = format!("{:x}", Sha256::digest(data.as_slice()));
         store_chunk(&hash, data).unwrap();
@@ -204,13 +216,13 @@ mod tests {
 
     #[test]
     fn store_chunk_rejects_mismatched_hash() {
-        let _dir = temp_root("mismatch");
+        let (_env, _dir) = temp_root("mismatch");
         assert!(store_chunk("deadbeef", b"data").is_err());
     }
 
     #[test]
     fn index_save_load_round_trip() {
-        let _dir = temp_root("index");
+        let (_env, _dir) = temp_root("index");
         let mut files = HashMap::new();
         files.insert(
             "/a/b.txt".to_string(),
@@ -228,7 +240,7 @@ mod tests {
 
     #[test]
     fn gc_reclaims_expired_entries_and_orphan_chunks() {
-        let _dir = temp_root("gc");
+        let (_env, _dir) = temp_root("gc");
         let now = now_ts();
         let alive_data = b"alive block";
         let expired_data = b"expired block";
