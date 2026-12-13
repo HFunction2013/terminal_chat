@@ -29,10 +29,9 @@ impl UnsetCommand {
                     .into(),
             );
         } else {
-            print_content(
-                &crate::tr("std.err.setting.key_not_found")
-                    .replace("{key}", &key_for_display)
-                    .into(),
+            crate::setting_report::report_absent(
+                &key_for_display,
+                crate::setting_report::Scope::Session,
             );
         }
         Ok(())

@@ -1369,6 +1369,18 @@ zh = "键 {key} 不存在。"
 zh-tw = "鍵 {key} 不存在。"
 ja = "キー {key} は存在しません。"
 
+[std.err.setting.not_set_session]
+en = "{key} is not set in this session."
+zh = "{key} 在当前会话中未设置。"
+zh-tw = "{key} 在目前工作階段中未設定。"
+ja = "{key} はこのセッションで設定されていません。"
+
+[std.err.setting.not_set_global]
+en = "{key} is not set globally."
+zh = "{key} 未设置全局值。"
+zh-tw = "{key} 未設定全域值。"
+ja = "{key} はグローバルに設定されていません。"
+
 [std.err.setting.unregistered]
 en = "This option has not been registered, use `unset(g) {key}` to unset it."
 zh = "该选项尚未注册，可用 `unset(g) {key}` 清除。"

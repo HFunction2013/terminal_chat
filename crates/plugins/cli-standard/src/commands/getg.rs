@@ -21,13 +21,12 @@ impl GetgCommand {
         let res = get_global_option(&key.clone().into(), Out::from(&mut buf));
         let val = ManuallyDrop::into_inner(buf);
 
-        let found = res.code == 0 && matches!(val, TaggedOption::Some(_));
         if let TaggedOption::Some(v) = val {
             print_content(&format!("{key} => {v}").into());
-        } else if !found {
-            print_content(
-                &crate::tr("std.err.setting.key_not_found").replace("{key}", &key).into(),
-            );
+        } else {
+            // Registered-but-unset and unknown keys read differently.
+            let _ = res;
+            crate::setting_report::report_absent(&key, crate::setting_report::Scope::Global);
         }
         Ok(())
     }

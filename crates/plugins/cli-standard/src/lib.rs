@@ -62,6 +62,7 @@ mod forms;
 pub mod local;
 mod menu;
 mod session;
+mod setting_report;
 mod sidebar;
 mod statusbar;
 mod terminal;

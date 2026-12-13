@@ -25,9 +25,7 @@ impl GetCommand {
         if let TaggedOption::Some(v) = val {
             print_content(&format!("{key} => {v}").into());
         } else {
-            print_content(
-                &crate::tr("std.err.setting.key_not_found").replace("{key}", &key).into(),
-            );
+            crate::setting_report::report_absent(&key, crate::setting_report::Scope::Session);
         }
         Ok(())
     }

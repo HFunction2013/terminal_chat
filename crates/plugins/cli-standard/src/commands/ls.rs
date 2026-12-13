@@ -22,7 +22,9 @@ impl LsCommand {
         }
         print_content(&format!("{}:", resp.directory).into());
         for e in resp.entries {
-            print_content(&format!("  {}{}", if e.is_dir { "d" } else { "f" }, e.name).into());
+            // Directories get a trailing slash, the same way `tree` renders them;
+            // files stay bare so the name is never glued to a type letter.
+            print_content(&format!("  {}{}", e.name, if e.is_dir { "/" } else { "" }).into());
         }
         Ok(())
     }

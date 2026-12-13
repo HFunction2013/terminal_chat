@@ -66,7 +66,7 @@ Commands are grouped by usage scenario. Parameter names match the built-in help;
 | --- | --- | --- |
 | `pwd` | Print the server working directory | — |
 | `cd <DIR>` | Change the server directory | — |
-| `ls [DIR]` | List the server directory | — |
+| `ls [DIR]` | List the server directory | Directories carry a trailing `/` (`x1/`), files are bare; same convention as `tree` |
 | `tree [DIR]` | Show the directory tree | — |
 | `mkdir` (`md`) `<DIR>` | Create a directory | — |
 | `upload` (`upl`) `<LOCAL_PATH> [REMOTE_PATH]` | Upload a file/directory | — |
@@ -100,7 +100,7 @@ Commands are grouped by usage scenario. Parameter names match the built-in help;
 | `set <KEY> <VALUE>` | Set a session option | — |
 | `get <KEY>` | Read a session option | — |
 | `setg <KEY> [VALUE]` | Set a global option | `-p/--password` read the value as a password |
-| `getg <KEY>` | Read a global option | — |
+| `getg <KEY>` | Read a global option | `getg LANGUAGE` prints `LANGUAGE is not set globally` when the key is registered but empty; an unknown key reports `Key … doesn't exist` |
 | `unset [KEY]` | Clear a session option | `unset all` clears all session options |
 | `unsetg [KEY]` | Clear a global option | `unsetg all` clears all global options |
 | `show options` | List available option keys | — |

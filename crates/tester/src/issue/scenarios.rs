@@ -121,6 +121,17 @@ fn s6_cd_root(c: &mut Client, _s: &Server, issue: u32) -> Result<()> {
     Ok(())
 }
 
+fn s131_ls_marks_dirs_with_a_slash(c: &mut Client, _s: &Server, issue: u32) -> Result<()> {
+    open_freq(c, issue)?;
+    let dir = format!("/x{issue}");
+    c.run(&format!("mkdir {dir}"), "created directory")?;
+    let out = c.run("ls /", &format!("x{issue}/"))?;
+    if out.contains(&format!("dx{issue}")) {
+        return Err(anyhow!("the type letter is still glued to the name:\n{out}"));
+    }
+    Ok(())
+}
+
 fn s8_mod_count(c: &mut Client, _s: &Server, issue: u32) -> Result<()> {
     open_freq(c, issue)?;
     let out = c.run("show moderators", "moderator")?;
@@ -491,6 +502,20 @@ fn c32_logs(c: &mut Client) -> Result<()> {
     c.run("log silly", "level silly")?;
     c.run("log bogus", "invalid log level")?;
     c.run("log off", "Logging closed")?;
+    Ok(())
+}
+
+fn c132_absent_keys(c: &mut Client) -> Result<()> {
+    // A registered option without a value is not a typo.
+    let out = c.run("getg LANGUAGE", "not set globally")?;
+    if out.contains("doesn't exist") {
+        return Err(anyhow!("an unset registered key still reads as unknown:\n{out}"));
+    }
+    c.run("get LANGUAGE", "not set in this session")?;
+    c.run("unset LANGUAGE", "not set in this session")?;
+    // Keys the registry never heard of keep the old wording.
+    c.run("getg NOT_A_REAL_KEY", "doesn't exist")?;
+    c.run("get NOT_A_REAL_KEY", "doesn't exist")?;
     Ok(())
 }
 
@@ -1206,6 +1231,16 @@ pub fn all() -> Vec<Scenario> {
             issue: 130,
             title: "AES-256 transport encryption",
             kind: unit("net-frame", Lib, "tests::encrypted_roundtrip_hides_plaintext"),
+        },
+        Scenario {
+            issue: 131,
+            title: "ls does not glue the type letter to the name",
+            kind: Live(s131_ls_marks_dirs_with_a_slash),
+        },
+        Scenario {
+            issue: 132,
+            title: "unset option is not an unknown key",
+            kind: Cli(c132_absent_keys),
         },
     ]
 }
