@@ -1,0 +1,16 @@
+#:schema ../schemas/tcsrvinit.schema.json
+# Copy to <TC_SRV_DATA_DIR>/tcsrvinit.toml (or ./tcsrvinit.toml, which wins).
+# Every key is optional; deleting the file restores the built-in defaults.
+
+[plugins]
+# Shared libraries to load at startup, in this order.
+# `srv-standard` and `srv_standard` name the same library.
+load = ["srv_standard"]
+
+[access]
+# off   — accept every peer (default)
+# deny  — drop the listed peers, accept everybody else
+# allow — accept only the listed peers; loopback (127.0.0.0/8, ::1) is always accepted
+mode = "off"
+# Single addresses and CIDR blocks, IPv4 or IPv6.
+ips = []

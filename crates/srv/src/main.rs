@@ -34,6 +34,7 @@ use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use which_dylib::{FindError, FindLibBuilder};
 
+mod init;
 mod logging;
 use logging::{Level, srv_log};
 
@@ -332,18 +333,30 @@ fn main() -> Result<()> {
         *unsafe { get_srv_core().get(b"tc_srv_pusher_unregister") }
             .map_err(|e| anyhow!("Failed to find symbol 'tc_srv_pusher_unregister': {e}"))?;
 
-    // 默认加载 srv-standard。
-    let res = load_plugin(&"srv_standard".into());
-    if res.success != 1 {
-        srv_log!(
-            Level::Error,
-            "Failed to load srv_standard: exit_code={} msg={:?}",
-            res.exit_code,
-            res.msg
-        );
-        std::process::exit(1);
+    // 启动配置：`<data>/tcsrvinit.toml` 与 `./tcsrvinit.toml`（后者逐键覆盖前者）。
+    let config = match init::load() {
+        Ok(config) => config,
+        Err(err) => {
+            srv_log!(Level::Error, "[srv] init config: {err}");
+            std::process::exit(1);
+        }
+    };
+    srv_log!(Level::Info, "[srv] config: {}", config.describe());
+
+    // 插件清单来自配置；缺省或为空时回退到 srv_standard。
+    for name in &config.plugins {
+        let res = load_plugin(&name.clone().into());
+        if res.success != 1 {
+            srv_log!(
+                Level::Error,
+                "Failed to load plugin {name}: exit_code={} msg={:?}",
+                res.exit_code,
+                res.msg
+            );
+            std::process::exit(1);
+        }
+        srv_log!(Level::Info, "[srv] plugin {name} loaded.");
     }
-    srv_log!(Level::Info, "[srv] srv-standard loaded.");
 
     // 端口：--port <N> 参数 > SRV_PORT 环境变量 > 默认 50051。
     let port = std::env::args()
@@ -376,6 +389,21 @@ fn main() -> Result<()> {
     for conn in listener.incoming() {
         match conn {
             Ok(stream) => {
+                // 连接准入在 accept 之后、握手之前判定：被拒的对端拿不到任何字节。
+                match stream.peer_addr() {
+                    Ok(peer) if !config.access.allows(peer.ip()) => {
+                        srv_log!(Level::Warn, "[srv] rejected {peer}: access policy denies it");
+                        drop(stream);
+                        continue;
+                    }
+                    Err(err) => {
+                        srv_log!(
+                            Level::Warn,
+                            "[srv] accepted a connection without a peer address: {err}"
+                        );
+                    }
+                    _ => {}
+                }
                 let symbols = symbols;
                 thread::spawn(move || handle_client(stream, symbols));
             }

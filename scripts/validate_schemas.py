@@ -26,6 +26,7 @@ def load_schema(name: str) -> dict:
 def main() -> int:
     command_schema = load_schema("commands.schema.json")
     translation_schema = load_schema("translations.schema.json")
+    init_schema = load_schema("tcsrvinit.schema.json")
     failures = 0
 
     for path in sorted(ROOT.glob("crates/**/commands.yaml")):
@@ -44,10 +45,18 @@ def main() -> int:
             print(f"{path.relative_to(ROOT)}: {err.message}", file=sys.stderr)
             failures += 1
 
+    for path in sorted(ROOT.glob("examples/tcsrvinit.toml")) + sorted(ROOT.glob("crates/**/tcsrvinit.toml")):
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        try:
+            jsonschema.validate(data, init_schema)
+        except jsonschema.ValidationError as err:
+            print(f"{path.relative_to(ROOT)}: {err.message}", file=sys.stderr)
+            failures += 1
+
     if failures:
         print(f"{failures} schema violation(s)", file=sys.stderr)
         return 1
-    print("schemas: all plugin manifests valid")
+    print("schemas: all manifests valid")
     return 0
 
 

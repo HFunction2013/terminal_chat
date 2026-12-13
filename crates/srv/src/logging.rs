@@ -91,7 +91,7 @@ fn write_line(level: Level, message: &str) {
     }
 }
 
-fn data_dir() -> PathBuf {
+pub(crate) fn data_dir() -> PathBuf {
     if let Ok(dir) = std::env::var(DATA_ENV) {
         return PathBuf::from(dir);
     }

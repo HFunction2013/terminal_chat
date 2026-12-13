@@ -6,10 +6,12 @@ The server is the same **host + core library + plugin** pattern as the client, w
 
 1. `tcsrv` resolves the `srv_core` library (`which_dylib`), loads it, and binds the `srv_core` symbols it needs: `load_plugin`, `on_recieve_packet`, `add_session`, `remove_session`, `session_count`, `tc_srv_pusher_register`, `tc_srv_pusher_unregister`.
 2. The logging module creates `<data>/logs/<date>/<pid>-<starttime>.log` and installs the level filter; from here every host line goes to stdout **and** the file.
-3. `load_plugin("srv_standard")` loads the standard plugin, which registers its channels in `on_init_plugin`.
-4. The listener binds `[::]:<port>` (argument → `SRV_PORT` → 50051) and the accept loop starts. Each accepted connection gets its own thread.
+3. The `init` module merges `<data>/tcsrvinit.toml` and `./tcsrvinit.toml` (later wins per key) into `{ plugins, access }`. A parse or validation error exits here — see [the user guide](../user/configuration.md) for the grammar.
+4. Each name in `plugins` goes through `load_plugin`; the plugin registers its channels in `on_init_plugin`. An empty list falls back to `srv_standard`. The first failure exits non-zero.
+5. The listener binds `[::]:<port>` (argument → `SRV_PORT` → 50051).
+6. The accept loop starts. For each connection the peer address is checked against the access policy **before** the thread is spawned: a denied peer is closed on the spot, so it never reaches the handshake and never creates a session. Each accepted connection gets its own thread.
 
-Failures are loud and fatal: a missing library, a failed plugin load, or a bind error exits non-zero with a message that names the failing symbol or path. There is no degraded mode where the server runs without its standard plugin.
+Failures are loud and fatal: a missing library, a failed plugin load, or a bind error exits non-zero with a message that names the failing symbol or path. There is no degraded mode where the server runs without at least one plugin, and no mode where a connection is served before the access policy has accepted it.
 
 ## Threading model
 

@@ -51,6 +51,7 @@ The server has no admin shell. State is observed through the client:
 | Who is connected? | Log lines `session registered` / `session removed`; in a frequency, `freq info` lists members |
 | Why did a client fail to join? | Log lines around the handshake: `key negotiation failed`, `bad ConnectRequest`, `unexpected handshake frame type` |
 | Are pushes reaching a user? | `pusher registered` / `pusher removed` lines, plus `notifications` on the client |
+| Is the access policy rejecting someone? | `[srv] rejected <addr>: access policy denies it` — the peer never got to the handshake, so no other line mentions it. Check `[access]` in [the startup file](configuration.md) |
 | Did the process crash or exit? | Compare the last log timestamp with the expected shutdown; a missing shutdown line plus a fresh PID file means a restart |
 
 ## Capacity notes

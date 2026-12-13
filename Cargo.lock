@@ -2071,9 +2071,11 @@ dependencies = [
  "net-frame",
  "prost",
  "safer-ffi",
+ "serde",
  "socket2",
  "srv-core-types",
  "standard-protos",
+ "toml",
  "which_dylib",
 ]
 

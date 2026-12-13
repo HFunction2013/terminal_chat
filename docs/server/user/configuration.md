@@ -1,6 +1,6 @@
 # Server configuration
 
-Everything the server needs is decided by three inputs: command-line arguments, environment variables, and the plugin it loads. There is no configuration file — the server is meant to be started by a supervisor (systemd, a container entrypoint, or `tester` during development) that can pass environment variables.
+Everything the server needs is decided by command-line arguments, environment variables, an optional startup file `tcsrvinit.toml`, and the plugins that file loads. The file is meant for two things a supervisor cannot express with environment variables: which plugins to start, and who may connect.
 
 ## Port and listen address
 
@@ -23,6 +23,60 @@ The listener is announced once it is up:
 [srv] listening on [::]:60000 (TCP dual-stack, prost frames)
 ```
 
+## Startup file (`tcsrvinit.toml`)
+
+The server reads an optional TOML file at startup and then never looks at it again: edit it, restart to apply. Two locations are consulted, and **for every key the later file wins**:
+
+1. `<data dir>/tcsrvinit.toml` — the same root as `chunks/` and `logs/`.
+2. `./tcsrvinit.toml` — the working directory of the process, so one deployment can override the volume's defaults.
+
+Without the file, the server loads `srv_standard` and accepts every connection — exactly the behaviour of earlier releases.
+
+```toml
+[plugins]
+load = ["srv_standard"]
+
+[access]
+mode = "allow"
+ips = ["10.0.0.0/8", "203.0.113.7", "2001:db8::/32"]
+```
+
+### `[plugins] load`
+
+Library names, loaded in the order written. `srv-standard` and `srv_standard` are the same library, and duplicates are ignored. Leaving the key out — or writing an empty list — falls back to `srv_standard`, so the server always has at least one plugin.
+
+If **any** listed plugin fails to load, the process prints the loader error and exits with status 1: a server that silently runs without its storage plugin would accept connections it cannot serve.
+
+### `[access] mode` and `ips`
+
+| `mode` | Behaviour |
+| --- | --- |
+| `off` (default) | Every peer is accepted; `ips` is ignored |
+| `deny` | Peers matching any entry of `ips` are dropped, everyone else is accepted |
+| `allow` | Only peers matching an entry are accepted — **plus loopback**, which is always accepted |
+
+Aliases are accepted for convenience: `blacklist`/`block` mean `deny`, `whitelist` means `allow`, `none` means `off`.
+
+`ips` entries are single addresses (`203.0.113.7`) or CIDR blocks (`10.0.0.0/8`, `2001:db8::/32`), IPv4 or IPv6. Since the listener is dual-stack, an IPv4 peer arrives as `::ffff:1.2.3.4`; the server folds that form to plain IPv4, so one IPv4 rule matches both. A rule never matches across families: a `10.0.0.0/8` entry does not match a native IPv6 peer.
+
+Loopback is spared only in `allow` mode. That is deliberate: an empty or mistyped allow list must not lock the operator out of their own machine. In `deny` mode `127.0.0.1` is an ordinary address, so listing it blocks local clients too — useful for testing the filter.
+
+Rejection happens after `accept` and before the handshake, so a refused peer receives no bytes at all (the connection closes immediately) and no session is created. Every rejection is logged:
+
+```
+[srv] rejected [::ffff:203.0.113.9]:51820: access policy denies it
+```
+
+### Invalid files
+
+The file is parsed strictly. Anything the server cannot honour — an unknown `mode`, an unparsable address, a prefix longer than `/32` or `/128`, `ips` without `mode`, a key that does not exist — is a startup error naming the file and the offending entry:
+
+```
+[srv] init config: tcsrvinit.toml: [access].ips[0]: `10.0.0.0/33`: /33 is longer than the /32 limit here
+```
+
+The server never guesses: a typo must not quietly become "allow everyone". A copy of the annotated file ships as `examples/tcsrvinit.toml`, and `schemas/tcsrvinit.schema.json` gives editors completion and validation.
+
 ## Data directory
 
 | Variable | Purpose | Default |
@@ -36,6 +90,7 @@ The same variable is honoured by both the host (log files) and the `srv-standard
   chunks/<sha256>                 # content-addressed upload blocks
   index.yaml                      # per-frequency virtual filesystem index
   logs/<YYYY-MM-DD>/<pid>-<HHMMSS>.log
+  tcsrvinit.toml                  # optional startup file, see above
 ```
 
 Point it at a real volume in production, for example `TC_SRV_DATA_DIR=/var/lib/terminal-chat`.

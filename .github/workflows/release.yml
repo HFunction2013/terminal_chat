@@ -68,6 +68,7 @@ jobs:
           cp "$REL"/libsrv_standard.* "$STAGE/srv/"
           cp README.md LICENSE "$STAGE/srv/"
           cp docs/server/user/*.md "$STAGE/srv/docs/server/"
+          cp examples/tcsrvinit.toml schemas/tcsrvinit.schema.json "$STAGE/srv/"
 
           # Drop cargo dep-info files; only shared libraries and binaries ship.
           find "$STAGE" -name '*.d' -delete
@@ -100,6 +101,7 @@ jobs:
           Copy-Item "$Rel/srv_standard.dll" "$Stage/srv/"
           Copy-Item "README.md", "LICENSE" "$Stage/srv/"
           Copy-Item "docs/server/user/*.md" "$Stage/srv/docs/server/"
+          Copy-Item "examples/tcsrvinit.toml", "schemas/tcsrvinit.schema.json" "$Stage/srv/"
 
           # Drop cargo dep-info files; only shared libraries and binaries ship.
           Get-ChildItem -Path $Stage -Recurse -Filter *.d | Remove-Item -Force
