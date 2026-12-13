@@ -312,6 +312,35 @@ struct SrvSymbols {
 type PusherRegisterFn = extern "C" fn(*const std::os::raw::c_char, *mut c_void) -> i32;
 type PusherUnregisterFn = extern "C" fn(*const std::os::raw::c_char) -> i32;
 
+/// 告知对端为什么被拒，再断开。
+///
+/// 握手阶段的帧是明文，所以这里可以直接写一条 `ConnectResponse`，客户端在读到
+/// EOF 之前就拿到了原因。写完后半关闭写端，再短暂排空接收缓冲：客户端可能已经
+/// 发出 `ConnectRequest`，带着未读数据的 close 会变成 RST，把刚发出的拒绝帧丢掉。
+fn refuse_connection(stream: TcpStream, peer: &str) {
+    let mut framed = TcpFramed::new(stream);
+    let resp = protos::connect::ConnectResponse {
+        status: protos::connect::ConnectStatus::ConnectError as i32,
+        message: Some(crate::i18n::t("srv.refused.policy").to_string()),
+        ecdh_pubkey: Vec::new(),
+    };
+    if let Err(err) = framed.write_frame(frame_type::CONNECT_RESPONSE, &resp.encode_to_vec()) {
+        srv_log!(Level::Warn, "[srv] failed to send the refusal to {peer}: {err}");
+        return;
+    }
+    let stream = framed.stream();
+    let _ = stream.shutdown(std::net::Shutdown::Write);
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(500)));
+    let mut sink = [0u8; 1024];
+    let mut reader = stream;
+    loop {
+        match std::io::Read::read(&mut reader, &mut sink) {
+            Ok(0) | Err(_) => break,
+            Ok(_) => {}
+        }
+    }
+}
+
 fn main() -> Result<()> {
     logging::init();
 
@@ -393,7 +422,9 @@ fn main() -> Result<()> {
                 match stream.peer_addr() {
                     Ok(peer) if !config.access.allows(peer.ip()) => {
                         srv_log!(Level::Warn, "[srv] rejected {peer}: access policy denies it");
-                        drop(stream);
+                        // 拒绝要写帧并等对端关闭，放在独立线程里做：被拒连接的洪峰
+                        // 不能拖住 accept 循环。
+                        thread::spawn(move || refuse_connection(stream, &peer.to_string()));
                         continue;
                     }
                     Err(err) => {

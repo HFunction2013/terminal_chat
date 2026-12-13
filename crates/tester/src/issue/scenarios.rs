@@ -1242,7 +1242,47 @@ pub fn all() -> Vec<Scenario> {
             title: "unset option is not an unknown key",
             kind: Cli(c132_absent_keys),
         },
+        Scenario {
+            issue: 147,
+            title: "server access refusal explains itself to the client",
+            kind: Live(s147_refusal_reaches_the_client),
+        },
     ]
+}
+
+/// #147: the server answers a denied peer with a `ConnectResponse` carrying the
+/// reason, so the client shows an explanation instead of a bare EOF. A server
+/// that only hangs up must still produce an actionable line, not
+/// `failed to fill whole buffer`.
+fn s147_refusal_reaches_the_client(_c: &mut Client, _s: &Server, _issue: u32) -> Result<()> {
+    let denied = Server::start_with_init("[access]\nmode = \"deny\"\nips = [\"127.0.0.1\"]\n")?;
+    // The shared client is already attached to the shared server, so the refusal
+    // needs a client of its own.
+    let mut cli = Client::spawn()?;
+    cli.run("setg USERNAME refuse147", "=>")?;
+    let out = cli.run(&format!("connect 127.0.0.1:{}", denied.port()), "access policy")?;
+    if out.contains("Connected to") {
+        return Err(anyhow!("the denying server reported a successful connect:\n{out}"));
+    }
+    if out.contains("failed to fill whole buffer") {
+        return Err(anyhow!("the refusal reason never reached the client:\n{out}"));
+    }
+    drop(denied);
+
+    // Silent hang-up: no refusal frame at all, so the client has to infer it.
+    let listener = std::net::TcpListener::bind(("127.0.0.1", 0))?;
+    let port = listener.local_addr()?.port();
+    std::thread::spawn(move || {
+        if let Ok((stream, _)) = listener.accept() {
+            drop(stream);
+        }
+    });
+    let out = cli
+        .run(&format!("connect 127.0.0.1:{port}"), "closed the connection during the handshake")?;
+    if out.contains("Connected to") {
+        return Err(anyhow!("a closed socket reported a successful connect:\n{out}"));
+    }
+    Ok(())
 }
 
 fn kind_banner() -> Kind {

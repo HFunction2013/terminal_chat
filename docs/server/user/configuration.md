@@ -61,7 +61,13 @@ Aliases are accepted for convenience: `blacklist`/`block` mean `deny`, `whitelis
 
 Loopback is spared only in `allow` mode. That is deliberate: an empty or mistyped allow list must not lock the operator out of their own machine. In `deny` mode `127.0.0.1` is an ordinary address, so listing it blocks local clients too — useful for testing the filter.
 
-Rejection happens after `accept` and before the handshake, so a refused peer receives no bytes at all (the connection closes immediately) and no session is created. Every rejection is logged:
+Rejection happens after `accept` and before the handshake: no session is created and no plugin sees the peer. The server writes one plaintext `ConnectResponse` carrying the reason before closing, so the client prints
+
+```
+127.0.0.1:50051: connection refused: this address is not allowed by the server's access policy
+```
+
+A client that only sees a closed socket — an older server, or a firewall dropping the reply — prints a hint that the address is probably not on the allow list instead of a bare read error. Every rejection is logged on the server:
 
 ```
 [srv] rejected [::ffff:203.0.113.9]:51820: access policy denies it

@@ -13,3 +13,9 @@ en = "bye"
 zh = "再见"
 zh-tw = "再見"
 ja = "さようなら"
+
+[srv.refused.policy]
+en = "connection refused: this address is not allowed by the server's access policy"
+zh = "连接被拒绝：该地址不在服务端的准入策略允许范围内"
+zh-tw = "連線被拒絕：該位址不在伺服器的准入策略允許範圍內"
+ja = "接続が拒否されました：このアドレスはサーバーのアクセス許可リストにありません"

@@ -166,8 +166,34 @@ pub struct Server {
 
 impl Server {
     pub fn start() -> Result<Server> {
+        Self::spawn(None)
+    }
+
+    /// Start a server whose data directory already holds `tcsrvinit.toml`.
+    ///
+    /// The private home keeps a denial policy away from the server that every
+    /// other scenario shares.
+    pub fn start_with_init(init: &str) -> Result<Server> {
+        Self::spawn(Some(init))
+    }
+
+    fn spawn(init: Option<&str>) -> Result<Server> {
         let port = free_port()?;
-        let home = isolated_home("srv");
+        let home = match init {
+            None => isolated_home("srv"),
+            Some(_) => {
+                static SEQUENCE: std::sync::atomic::AtomicUsize =
+                    std::sync::atomic::AtomicUsize::new(0);
+                let index = SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                isolated_home(&format!("srv-init{index}"))
+            }
+        };
+        if let Some(body) = init {
+            let dir = home.join(".terminal_chat").join("server");
+            std::fs::create_dir_all(&dir).context("failed to create the server data dir")?;
+            std::fs::write(dir.join("tcsrvinit.toml"), body)
+                .context("failed to write tcsrvinit.toml")?;
+        }
         let mut command = Command::new(debug_bin("tcsrv"));
         command
             .arg("--port")

@@ -368,6 +368,7 @@ dependencies = [
 name = "cli-core"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "base64",
  "cli-core-types",
  "hook_macro",

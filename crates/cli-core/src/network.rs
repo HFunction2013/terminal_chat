@@ -97,6 +97,29 @@ pub fn server_connect() -> Result {
     }
 }
 
+/// 握手阶段读失败的说明。
+///
+/// 服务端在 `tcsrvinit.toml` 的 `[access]` 拒绝连接时不会走到握手，旧版服务端甚至
+/// 只关连接，客户端看到的都是"读到 EOF"。这句话把用户指向真正的原因，而不是留一个
+/// `failed to fill whole buffer`。
+fn handshake_read_failure(addr: &str, err: &anyhow::Error) -> String {
+    let closed = err.chain().filter_map(|cause| cause.downcast_ref::<std::io::Error>()).any(|io| {
+        matches!(
+            io.kind(),
+            std::io::ErrorKind::UnexpectedEof
+                | std::io::ErrorKind::ConnectionReset
+                | std::io::ErrorKind::ConnectionAborted
+        )
+    });
+    if closed {
+        format!(
+            "{addr} closed the connection during the handshake; this address is probably not allowed by the server's access policy (tcsrvinit.toml [access])"
+        )
+    } else {
+        format!("handshake read failed: {err}")
+    }
+}
+
 /// 连接 + 握手 + 启动读线程；失败返回 (code, message)。
 fn connect_inner() -> std::result::Result<(), (i32, String)> {
     let (server, port) = server_config().map_err(|m| (12, m))?;
@@ -128,17 +151,16 @@ fn connect_inner() -> std::result::Result<(), (i32, String)> {
         .map_err(|e| (12, format!("handshake write failed: {e}")))?;
 
     let (ty, resp_buf) =
-        framed.read_frame().map_err(|e| (12, format!("handshake read failed: {e}")))?;
+        framed.read_frame().map_err(|e| (12, handshake_read_failure(&addr, &e)))?;
     if ty != frame_type::CONNECT_RESPONSE {
         return Err((12, format!("unexpected frame type {ty} during handshake")));
     }
     let resp = protos::connect::ConnectResponse::decode(&resp_buf[..])
         .map_err(|e| (12, format!("bad ConnectResponse: {e}")))?;
     if resp.status != protos::connect::ConnectStatus::ConnectSuccess as i32 {
-        return Err((
-            13,
-            resp.message.unwrap_or_else(|| "server rejected the connection".to_string()),
-        ));
+        // 服务端的拒因（例如准入策略）已经可读，补上地址才知道是"哪台"服务端拒的。
+        let reason = resp.message.unwrap_or_else(|| "server rejected the connection".to_string());
+        return Err((13, format!("{addr}: {reason}")));
     }
 
     // 用服务端公钥收敛会话密钥：读用 s→c，写用 c→s，之后所有帧自动加密。
@@ -305,6 +327,29 @@ fn collect_push(frame: &protos::models::packet::Packet) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn handshake_eof_points_at_the_access_policy() {
+        let eof = anyhow::Error::new(std::io::Error::new(
+            std::io::ErrorKind::UnexpectedEof,
+            "failed to fill whole buffer",
+        ));
+        let hint = handshake_read_failure("127.0.0.1:50051", &eof);
+        assert!(hint.contains("access policy"), "{hint}");
+        assert!(!hint.contains("failed to fill whole buffer"), "{hint}");
+
+        let reset = anyhow::Error::new(std::io::Error::new(
+            std::io::ErrorKind::ConnectionReset,
+            "connection reset by peer",
+        ));
+        assert!(handshake_read_failure("h:1", &reset).contains("access policy"));
+
+        // Anything else keeps the original diagnostic instead of guessing.
+        let other = anyhow::anyhow!("frame too large: 1 MiB");
+        let plain = handshake_read_failure("h:1", &other);
+        assert!(plain.starts_with("handshake read failed"), "{plain}");
+        assert!(!plain.contains("access policy"), "{plain}");
+    }
 
     #[test]
     fn splits_numeric_port_from_host() {

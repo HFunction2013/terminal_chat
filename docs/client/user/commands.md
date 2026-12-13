@@ -6,7 +6,7 @@ Commands are grouped by usage scenario. Parameter names match the built-in help;
 
 | Command | Purpose | Main parameters / examples |
 | --- | --- | --- |
-| `connect` (`conn`) | Connect to the server | `connect [HOST[:PORT]]`, e.g. `connect 127.0.0.1:50051` |
+| `connect` (`conn`) | Connect to the server | `connect [HOST[:PORT]]`, e.g. `connect 127.0.0.1:50051`; a refusal by the server's access policy is printed with the server's own reason |
 | `disconnect` (`dc`) | Drop the current connection | — |
 | `reconnect` (`rc`) | Reconnect to the server | — |
 | `restart` | Reload runtime state; `hard` respawns the client process | `restart` reloads aliases/macros/options in-process; `restart hard` exits and relaunches with the original arguments |
