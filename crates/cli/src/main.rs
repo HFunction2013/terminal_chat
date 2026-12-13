@@ -786,15 +786,23 @@ fn ensure_default_rc() {
 
 /// 执行启动脚本。`namespace load|unload` 由 core 的挂载原语处理，其余整行交给
 /// 命令路由；单行失败只报错并继续，不阻断启动。
+/// Startup-script lines that should be executed: blank lines and `#` comments
+/// are dropped, and each surviving line keeps its 1-based line number so a
+/// failure can point back at the file. Lines are single commands; there is no
+/// continuation syntax. A `--` style trailing comment is not supported either,
+/// because `#` may be part of a command's own argument.
+fn rc_commands(text: &str) -> impl Iterator<Item = (usize, &str)> {
+    text.lines().enumerate().filter_map(|(idx, raw)| {
+        let line = raw.trim();
+        (!line.is_empty() && !line.starts_with('#')).then_some((idx + 1, line))
+    })
+}
+
 fn apply_rc_files(run_command: &Symbol<RunCommandFn>, mount_namespace: &Symbol<MountNamespaceFn>) {
     ensure_default_rc();
     for path in rc_paths() {
         let Ok(text) = std::fs::read_to_string(&path) else { continue };
-        for (lineno, raw) in text.lines().enumerate() {
-            let line = raw.trim();
-            if line.is_empty() || line.starts_with('#') {
-                continue;
-            }
+        for (lineno, line) in rc_commands(&text) {
             let words: Vec<String> = split(line).unwrap_or_else(|_| vec![line.to_string()]);
             let res = match words.as_slice() {
                 [ns, verb, target] if ns == "namespace" && verb == "load" => {
@@ -813,7 +821,7 @@ fn apply_rc_files(run_command: &Symbol<RunCommandFn>, mount_namespace: &Symbol<M
                 }
             };
             if let Err(msg) = res {
-                eprintln!("{}:{}: {} ({msg})", path.display(), lineno + 1, line);
+                eprintln!("{}:{}: {} ({msg})", path.display(), lineno, line);
             }
         }
     }
@@ -1304,6 +1312,23 @@ Because everyone deserves a good cup of coffee."
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rc_commands_skips_blanks_and_comments_but_keeps_numbers() {
+        let text = "# terminal_chat startup commands\n\nnamespace load std\n   \n  # indented comment\nstatus busy\n";
+        let lines: Vec<(usize, &str)> = rc_commands(text).collect();
+        assert_eq!(lines, vec![(3, "namespace load std"), (6, "status busy")]);
+    }
+
+    #[test]
+    fn rc_commands_rejects_continuations_and_trailing_comments() {
+        // No continuation syntax: a trailing backslash stays part of the command.
+        let lines: Vec<(usize, &str)> =
+            rc_commands("say hi \\\nsay bye\nstatus away # not a comment\n").collect();
+        assert_eq!(lines[0], (1, "say hi \\"));
+        assert_eq!(lines[1], (2, "say bye"));
+        assert_eq!(lines[2], (3, "status away # not a comment"));
+    }
 
     #[test]
     fn i18n_lookup_en_zh_and_fallback() {

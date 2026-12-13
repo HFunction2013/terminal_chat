@@ -68,6 +68,8 @@ Two plugins may declare the same command name. The behaviour is chosen by the gl
 
 The default is deliberately strict: a silent shadowing bug is worse than a failed load. When you hit it during development, either rename the command or set the policy explicitly and document why.
 
+Under policy `3` the failure happens at **mount**, not at `plugin load`: the plugin stays loaded, its namespace stays unmounted, and the sidebar shows the namespace without the trailing `*`. Everything the plugin registered before the conflicting command is rolled back, so a retry after setting a different policy starts from a clean table.
+
 ### Network calls
 
 Do not open sockets in a plugin. The client's transport lives in `cli-core` (`server_connect`, `server_disconnect`, `server_connected`, `server_request`): you hand over protobuf bytes and receive response bytes, while the core owns TCP, the ECDH handshake, AES-256-GCM session keys and the push subscription. On the server side, `srv-core` exposes `tc_srv_pusher_push` / `tc_srv_pusher_broadcast` / `tc_srv_pusher_online` so a plugin can push without touching a connection.

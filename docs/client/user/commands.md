@@ -17,6 +17,8 @@ Commands are grouped by usage scenario. Parameter names match the built-in help;
 | `background` (`bg`) | Park the current session in the background, return to the main console | — |
 | `foreground` (`fg`) | Bring back to foreground when there is a single session | — |
 
+`status` sets presence; `away` is kept as an alias so older scripts keep working. The round-trip probe used to be called `status`; it is now `ping`, because "status" reads as presence everywhere else.
+
 ## Frequencies & member management
 
 | Command | Purpose | Main parameters / examples |
@@ -150,6 +152,8 @@ The sidebar lists loaded plugins. A mounted namespace is shown with a trailing `
 | `tcpm show <PLUGIN>` | Show registry info; `-l/--local` view local storage |
 | `tcpm list installed` / `downloaded` / `loaded` / `registry` / `updates` | List plugins filtered by constraint |
 | `tcpm update <PLUGIN...>` | Update; `--registry <URL>`; `-r/--reload` reload after update; `-f/--force` overwrite; `standard` refers to the main program |
+`status` sets presence; `away` is kept as an alias so older scripts keep working. The round-trip probe used to be called `status`; it is now `ping`, because "status" reads as presence everywhere else.
+
 
 ## Workspace
 

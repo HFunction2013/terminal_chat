@@ -36,7 +36,7 @@ The first run creates `~/.tcclirc` with:
 namespace load std
 ```
 
-The client no longer mounts the `std` namespace implicitly: it is mounted by that line. If you delete the line, `std` commands stay unavailable until you run `namespace load std` yourself — that is the intended way to start with a minimal command set and load only the plugins you want. Every other line is executed as a normal command; a failing line prints a diagnostic and startup continues.
+The client no longer mounts the `std` namespace implicitly: it is mounted by that line. If you delete the line, `std` commands stay unavailable until you run `namespace load std` yourself — that is the intended way to start with a minimal command set and load only the plugins you want. Every other line is executed as a normal command, one command per line: there is no `\` continuation and `#` only starts a comment at the beginning of a line (a `#` in the middle belongs to the command's arguments). A failing line prints `<file>:<line>: <command> (<message>)` to stderr and startup continues with the next line, so a typo in a project `./.tcclirc` never locks you out of the client.
 
 ## Choosing an interface
 
