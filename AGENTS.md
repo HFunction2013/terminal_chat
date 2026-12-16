@@ -1,0 +1,133 @@
+# AGENTS.md
+
+Operating notes for agents and contributors working in this repository. Read this
+before changing code; it records settled decisions, ownership rules, workflow
+conventions and known pitfalls that are easy to rediscover the hard way.
+
+## Repository layout
+
+- `crates/cli` — client host binary (`tccli`), REPL + TUI entry points, terminal hooks.
+- `crates/cli-core` — client core `cdylib`; command registry, options registry, UI registry,
+  session/global settings, network codec, push queue, i18n storage.
+- `crates/cli-core-types`, `crates/cli-core-macros` — shared FFI types and the `hook_macro`
+  attribute used to export C ABI functions.
+- `crates/srv` — server host binary (`tcsrv`), accept loop, startup config, logging.
+- `crates/srv-core` — server core `cdylib`; sessions, channels, packets, pusher, plugins.
+- `crates/plugins/cli-standard`, `crates/plugins/srv-standard` — built-in client/server plugins.
+- `crates/plugins/example` — minimal plugin scaffold for reference.
+- `crates/protos/standard-protos` — protobuf message definitions compiled with `prost`.
+- `crates/net-frame` — shared frame codec (handshake + AES-256-GCM session frames).
+- `crates/helper/cmd-gen` — code generator producing command skeletons from `commands.yaml`.
+- `crates/helper/i18n-build` — builds the host dictionary modules from `i18n/*.toml`.
+- `crates/edit-tui`, `crates/lsh`, `crates/sl-rs`, `crates/neo-lolcat`, `crates/rs-fortune` —
+  editor terminal UI and supporting crates.
+- `crates/tester` — headless integration harness; `issue` scenarios run against shared server
+  and client instances with isolated HOME directories.
+- `i18n/` — host dictionaries: `cli.toml`, `srv.toml`, `edit.toml`; four languages
+  `en-us`, `zh-cn`, `zh-tw`, `ja`. Plugin dictionaries live in each plugin root as
+  `translations.toml`.
+- `schemas/` — JSON schemas for `commands.yaml`, `tcsrvinit.toml`, `translations.toml`.
+- `docs/client|server/<user|developer|contributor>` — three-layer documentation.
+
+## Settled decisions (do not re-litigate)
+
+- Presence command is `status`; the old name `away` stays as an alias. The RTT probe is `ping`.
+- Command conflict policy defaults to `3`: when two plugins mount the same command, the later
+  plugin fails to mount at namespace mount time. The plugin remains loaded but unmounted; the
+  sidebar marker is not shown for it.
+- `.tcclirc` semantics: one command per line; lines starting with `#` are comments; inline `#`
+  is part of the argument; no continuation lines. A failing line reports
+  `file:line: command (message)` and execution continues. `~/.tcclirc` is read first, then
+  `./.tcclirc` (later wins). The seeded file only contains `namespace load std`; std is no
+  longer mounted implicitly.
+
+## Workflow rules
+
+- Code, comments, commit messages and issue bodies are English; user-facing replies in chat
+  are Chinese.
+- GitHub operations use the `gh` CLI only; do not use GitHub MCP tooling.
+- File a GitHub issue first, implement the fix, then close the issue; the commit and close
+  action reference the issue number.
+- Prefer opening a PR over merging locally with fast-forward.
+- License is MIT by default. Repo topics, README and description must stay in place.
+- Commit often. Before committing, run `cargo fmt --all`; the pre-commit hook also runs
+  clippy and `cargo check --workspace --all-targets --locked`.
+- Heavy builds and large test suites run on GitHub Actions, not in the local sandbox. The
+  local sandbox is for light edits and inspection. After pushing, do not block on CI; check
+  the previous run before the next push.
+
+## Architecture and ownership rules
+
+- The host loads core and plugins as `cdylib` through `libloading`; cross-crate calls go
+  through the C ABI defined in `cli-core-types` / `srv-core-types`.
+- When a plugin unloads, deregister every item it owns: option keys, menu items, form
+  specs/fields, sidebar entries, bottom fragments, per-frame callbacks, namespaces, global
+  command table entries — and call its `on_shutdown_plugin`. Ownership is tracked in core
+  context; do not change FFI registration primitive signatures. Persisted aliases are user
+  config and must not be deleted on unload.
+- Background backfill polling (member list, session list, plugin list) updates the sidebar
+  snapshot only; it must not echo anything into the output area.
+- Completion candidates reuse the existing sidebar/core snapshot (member names, plugin names,
+  namespaces); do not rebuild a separate candidate source and do not fall back to
+  `NoCompletion` for those cases.
+- Network encryption lives in the shared send path: the handshake is plaintext with ephemeral
+  X25519 keys, then all frames are AES-256-GCM. Plugins never encrypt or touch plaintext on
+  the wire themselves.
+- Generated command skeletons come from `commands.yaml` via cmd-gen. If a generated file is
+  hand-edited, remove the `NOT-MODIFIED-TAG` header line. New command directories follow
+  the cmd-gen convention; do not hand-write the aggregate `mod.rs`.
+
+## Testing
+
+- Issue scenarios live in `crates/tester`; each issue has its own test entry with a link to
+  the issue. Function-level unit tests belong to the owning crate.
+- Prefer the headless harness (in-memory TUI arena/framebuffer + stubbed FFI callbacks) over a
+  real pty/raw mode/alt-screen. Host-side command dispatch, registry menus/sidebar/forms,
+  completion and snapshot backfill can be asserted headlessly.
+- Boundaries that still need a real environment: plugin cdylib command body execution,
+  dlopen core symbols, Win32 system language, process self-relaunch `exec`.
+- TUI and REPL scenarios are tracked separately; GUI reuses the TUI harness and has no
+  separate test suite.
+
+## Common commands
+
+```sh
+# Build everything
+cargo build --workspace
+
+# Issue regression suite (skip a fresh build when the binaries are current)
+./target/debug/tester issue run --no-build [-k <id> ...]
+
+# Unit tests
+cargo test --workspace --no-fail-fast
+
+# Validate config schemas
+python3 scripts/validate_schemas.py
+```
+
+Server data dir: `TC_SRV_DATA_DIR` when set, otherwise `$HOME/.terminal_chat/server`.
+Server logs: `<data>/logs/<YYYY-MM-DD>/<pid>-<HHMMSS>.log`.
+
+Global/session options in use: `SERVER`, `PORT`, `USERNAME`, `LANGUAGE`, `QUIET`,
+`COMMAND_CONFLICT_POLICY`, `TC_SRV_DATA_DIR`, `TC_SRV_LOG_LEVEL`.
+
+## Known pitfalls
+
+- Hand-built `printf ... | ./target/debug/tccli` pipelines hide plugin command output;
+  built-in host commands still show. Assert plugin behavior through the tester `Client`
+  harness, not a raw pipe.
+- `gh issue close` has no `-c/--comment` flag: comment first with `gh issue comment`, then
+  close. `gh issue view` may emit a Projects-classic deprecation warning; use
+  `gh api repos/<owner>/<repo>/issues/<N>` to read raw title/body.
+- `gh run view --log-failed` can return empty; fetch job logs through
+  `gh api .../actions/jobs/<job_id>/logs`.
+- When multiple tests share the `TC_SRV_DATA_DIR`, serialize them with an env-lock Mutex to
+  avoid data-dir races.
+
+## Documentation
+
+- Keep README and the three-layer `docs/<client|server>/<user|developer|contributor>` set in
+  sync after every code change: new options, commands, plugins, config files and release
+  artifacts must be documented.
+- The edit TUI contributor documentation defers to the upstream microsoft/edit project for
+  editor internals.
