@@ -348,6 +348,17 @@ fn s38_more_fs(c: &mut Client, _s: &Server, issue: u32) -> Result<()> {
     Ok(())
 }
 
+fn s160_windows_aliases(c: &mut Client, _s: &Server, issue: u32) -> Result<()> {
+    open_freq(c, issue)?;
+    let dir = format!("/alias{issue}");
+    c.run(&format!("mkdir {dir}"), "created directory")?;
+    // `dir` is the Windows-style alias of `ls`.
+    c.run("dir /", &format!("alias{issue}"))?;
+    // `del` is the Windows-style alias of `rm`.
+    c.run(&format!("del -r {dir}"), "removed")?;
+    Ok(())
+}
+
 fn s54_ipv4_reachable(c: &mut Client, _s: &Server, issue: u32) -> Result<()> {
     open_freq(c, issue)?;
     let out = c.run("whoami", "you are")?;
@@ -1284,6 +1295,11 @@ pub fn all() -> Vec<Scenario> {
                 Lib,
                 "registered_options::tests::detailed_rows_expose_owner_and_description",
             ),
+        },
+        Scenario {
+            issue: 160,
+            title: "Windows-style aliases route to the file-operation commands",
+            kind: Live(s160_windows_aliases),
         },
     ]
 }

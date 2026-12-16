@@ -68,12 +68,12 @@ Commands are grouped by usage scenario. Parameter names match the built-in help;
 | --- | --- | --- |
 | `pwd` | Print the server working directory | — |
 | `cd <DIR>` | Change the server directory | — |
-| `ls [DIR]` | List the server directory | Directories carry a trailing `/` (`x1/`), files are bare; same convention as `tree` |
+| `ls [DIR]` (`dir`) | List the server directory | Directories carry a trailing `/` (`x1/`), files are bare; same convention as `tree` |
 | `tree [DIR]` | Show the directory tree | — |
 | `mkdir` (`md`) `<DIR>` | Create a directory | — |
 | `upload` (`upl`) `<LOCAL_PATH> [REMOTE_PATH]` | Upload a file/directory | — |
 | `download` (`dl`) `<REMOTE_PATH> [LOCAL_PATH]` | Download a file/directory | `-r/--recursive` download directories recursively |
-| `rm` (`remove`) `<PATH>` | Delete a remote file/directory | `-r/--recursive` |
+| `rm` (`remove`, `del`) `<PATH>` | Delete a remote file/directory | `-r/--recursive`; `del` is the familiar Windows command name |
 | `mv` (`move`) `<FROM> <TO>` | Move/rename | — |
 | `cp` (`copy`) `<FROM> <TO>` | Copy | — |
 | `file_info <FILE>` | Show remote file information | — |

@@ -419,6 +419,7 @@ commands:
   - name: rm
     aliases:
       - remove
+      - del
     about: Remove a remote file or directory.
     args:
       - name: path
@@ -488,6 +489,8 @@ commands:
   - name: pwd
     about: Get current remote directory.
   - name: ls
+    aliases:
+      - dir
     about: List files in current directory.
     args:
       - name: directory
