@@ -789,9 +789,9 @@ mod tests {
     }
 
     #[test]
-    fn i18n_unknown_key_returns_key() {
-        assert_eq!(t_lang(Lang::En, "srv.no.such.key"), "srv.no.such.key");
-        assert_eq!(t_lang(Lang::ZhCn, "srv.no.such.key"), "srv.no.such.key");
+    fn i18n_unknown_key_falls_back_to_generic_text() {
+        assert_eq!(t_lang(Lang::En, "srv.no.such.key"), "(message unavailable)");
+        assert_eq!(t_lang(Lang::ZhCn, "srv.no.such.key"), "（消息不可用）");
     }
 
     #[test]

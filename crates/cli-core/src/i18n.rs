@@ -158,19 +158,32 @@ fn pick<'a>(en: &'a str, candidates: &[&'a str]) -> &'a str {
     en
 }
 
-/// 按当前语言翻译；未找到返回 key 本身；缺译按回退链落到英文。
+/// Last-resort text shown when the dictionary has no usable message at all.
+/// The internal translation key is never surfaced to the user.
+fn generic_fallback(lang: Lang) -> &'static str {
+    match lang {
+        Lang::En => "(message unavailable)",
+        Lang::ZhCn => "（消息不可用）",
+        Lang::ZhTw => "（訊息無法使用）",
+        Lang::Ja => "（メッセージが利用できません）",
+    }
+}
+
+/// 按当前语言翻译；未找到或全部缺译时回退到安全通用文本，绝不回显 key；
+/// 其余情况按回退链落到英文基础文案。
 pub(crate) fn translate(key: &str) -> String {
+    let lang = current_lang();
     let dict = DICT.lock().unwrap();
     let Some(entry) = dict.get(key) else {
-        return key.to_string();
+        return generic_fallback(lang).to_string();
     };
-    let text = match current_lang() {
+    let text = match lang {
         Lang::En => entry.en.as_str(),
         Lang::ZhCn => pick(&entry.en, &[&entry.zh]),
         Lang::ZhTw => pick(&entry.en, &[&entry.zh_tw, &entry.zh]),
         Lang::Ja => pick(&entry.en, &[&entry.ja, &entry.zh_tw, &entry.zh]),
     };
-    text.to_string()
+    if text.is_empty() { generic_fallback(lang).to_string() } else { text.to_string() }
 }
 
 /// 移除归属为 `owner` 的全部词典条目（卸载插件时调用）。
@@ -275,18 +288,18 @@ mod tests {
 
         assert_eq!(translate("ui.hello"), "Hello");
         assert_eq!(translate("ui.partial"), "OnlyEn");
-        assert_eq!(translate("ui.unknown"), "ui.unknown");
+        assert_eq!(translate("ui.unknown"), generic_fallback(Lang::En));
 
         set_language("zh");
         assert_eq!(translate("ui.hello"), "你好");
         // 缺 zh 回退 en。
         assert_eq!(translate("ui.partial"), "OnlyEn");
-        assert_eq!(translate("ui.unknown"), "ui.unknown");
+        assert_eq!(translate("ui.unknown"), generic_fallback(Lang::ZhCn));
 
         set_language("zh-tw");
         assert_eq!(translate("ui.hello"), "您好");
-        // 缺 zh-tw 回退 zh。
-        assert_eq!(translate("ui.unknown"), "ui.unknown");
+        // 缺 zh-tw 回退 zh；未知 key 不落回显 key。
+        assert_eq!(translate("ui.unknown"), generic_fallback(Lang::ZhTw));
 
         set_language("ja");
         assert_eq!(translate("ui.hello"), "こんにちは");
@@ -364,6 +377,29 @@ mod tests {
         }
         assert_eq!(ManuallyDrop::into_inner(buf).to_string(), "Hooked");
 
+        remove_language();
+        clear_all();
+    }
+
+    #[test]
+    fn missing_key_never_echoes_the_key() {
+        let _guard = I18N_TEST_LOCK.lock().unwrap();
+        clear_all();
+        for lang in [Lang::En, Lang::ZhCn, Lang::ZhTw, Lang::Ja] {
+            set_language(match lang {
+                Lang::En => "en",
+                Lang::ZhCn => "zh",
+                Lang::ZhTw => "zh-tw",
+                Lang::Ja => "ja",
+            });
+            let text = translate("definitely.not.registered");
+            assert!(!text.contains("definitely"), "key leaked: {text}");
+            assert_eq!(text, generic_fallback(lang));
+        }
+        // An entry whose every string is empty also falls back to the generic text.
+        register_entry("t-empty", "ui.empty", "", "", "", "");
+        set_language("en");
+        assert_eq!(translate("ui.empty"), generic_fallback(Lang::En));
         remove_language();
         clear_all();
     }

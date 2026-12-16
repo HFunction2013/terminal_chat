@@ -1266,6 +1266,11 @@ pub fn all() -> Vec<Scenario> {
             title: "QUIET mutes pushes but not the user's own command result",
             kind: unit("cli-core", Lib, "print_content::tests::own_command_output_survives_quiet"),
         },
+        Scenario {
+            issue: 155,
+            title: "missing translation falls back to generic text without leaking the key",
+            kind: unit("cli-core", Lib, "i18n::tests::missing_key_never_echoes_the_key"),
+        },
     ]
 }
 

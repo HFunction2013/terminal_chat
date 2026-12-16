@@ -184,22 +184,38 @@ fn pick<'a>(en: &'a str, candidates: &[&'a str]) -> &'a str {
     en
 }
 
-/// Look up a message for the active language. Unknown keys return the key
-/// itself; missing entries fall back per language to English.
+/// Look up a message for the active language. Unknown keys and fully empty
+/// entries fall back to the generic text; partial entries fall back to English.
 pub fn t(key: &str) -> &str {
     t_lang(detect_lang_env(), key)
+}
+
+/// Last-resort text when no usable message exists; the translation key is
+/// never surfaced to the caller.
+fn generic_fallback(lang: Lang) -> &'static str {
+    match lang {
+        Lang::En => "(message unavailable)",
+        Lang::ZhCn => "（消息不可用）",
+        Lang::ZhTw => "（訊息無法使用）",
+        Lang::Ja => "（メッセージが利用できません）",
+    }
 }
 
 /// Look up a message for an explicit language (mainly for tests).
 pub fn t_lang(lang: Lang, key: &str) -> &str {
     let Some((_, en, zh, zh_tw, ja)) = TABLE.iter().find(|(k, _, _, _, _)| *k == key) else {
-        return key;
+        return generic_fallback(lang);
     };
-    match lang {
+    let text = match lang {
         Lang::En => en,
         Lang::ZhCn => pick(en, &[zh]),
         Lang::ZhTw => pick(en, &[zh_tw, zh]),
         Lang::Ja => pick(en, &[ja, zh_tw, zh]),
+    };
+    if text.is_empty() {
+        generic_fallback(lang)
+    } else {
+        text
     }
 }
 "#,
@@ -239,6 +255,15 @@ mod tests {
         assert_eq!(parsed[0].zh, "文件");
         assert_eq!(parsed[0].zh_tw, "檔案");
         assert_eq!(parsed[0].ja, "ファイル");
+    }
+
+    #[test]
+    fn unknown_key_falls_back_to_generic_text() {
+        let src =
+            "[menu.file]\nen = \"File\"\nzh = \"文件\"\nzh-tw = \"檔案\"\nja = \"ファイル\"\n";
+        let code = generate(src);
+        assert!(code.contains("(message unavailable)"));
+        assert!(code.contains("return generic_fallback(lang);"));
     }
 
     #[test]

@@ -1346,9 +1346,9 @@ mod tests {
         use crate::i18n::{Lang, t_lang};
         assert_eq!(t_lang(Lang::En, "menu.file"), "File");
         assert_eq!(t_lang(Lang::ZhCn, "menu.file"), "文件");
-        // Unknown key echoes the key back verbatim.
-        assert_eq!(t_lang(Lang::En, "no.such.key"), "no.such.key");
-        assert_eq!(t_lang(Lang::ZhCn, "no.such.key"), "no.such.key");
+        // Unknown key resolves to the generic fallback; the key is never echoed back.
+        assert_eq!(t_lang(Lang::En, "no.such.key"), "(message unavailable)");
+        assert_eq!(t_lang(Lang::ZhCn, "no.such.key"), "（消息不可用）");
     }
 
     static STUB_CMDS: Mutex<Vec<String>> = Mutex::new(Vec::new());

@@ -13,8 +13,12 @@ mod i18n {
     include!(concat!(env!("OUT_DIR"), "/trans.rs"));
 }
 
-/// core `lookup_i18n` 符号缓存；旧核心无此符号时为 `None`，译文回退 key 本身。
+/// core `lookup_i18n` 符号缓存；旧核心无此符号时为 `None`，取通用回退文本。
 static LOOKUP_I18N: OnceLock<Option<LookupI18nFn>> = OnceLock::new();
+
+/// Last-resort text when the lookup is unavailable; the internal key is never
+/// surfaced to the user.
+const GENERIC_FALLBACK: &str = "(message unavailable)";
 
 fn lookup_fn() -> Option<LookupI18nFn> {
     *LOOKUP_I18N.get_or_init(|| {
@@ -24,9 +28,9 @@ fn lookup_fn() -> Option<LookupI18nFn> {
 }
 
 /// 插件侧翻译辅助：经 core `lookup_i18n` 按当前语言取译文；符号缺失 / 未知 key
-/// 回退 key 本身。供本批次 UI 与下一批命令提示复用。
+/// 回退安全通用文本，绝不回显 key。供本批次 UI 与下一批命令提示复用。
 pub(crate) fn tr(key: &str) -> String {
-    let Some(f) = lookup_fn() else { return key.to_string() };
+    let Some(f) = lookup_fn() else { return GENERIC_FALLBACK.to_string() };
     let mut buf: ManuallyDrop<safer_ffi::String> =
         ManuallyDrop::new(safer_ffi::String::from(String::new()));
     let _ = f(&key.into(), Out::from(&mut buf));
@@ -201,9 +205,9 @@ mod i18n_tests {
     }
 
     #[test]
-    fn unknown_key_falls_back_to_key() {
-        assert_eq!(t_lang(Lang::En, "std.prompt.missing.key"), "std.prompt.missing.key");
-        assert_eq!(t_lang(Lang::ZhCn, "std.prompt.missing.key"), "std.prompt.missing.key");
+    fn unknown_key_falls_back_to_generic_text() {
+        assert_eq!(t_lang(Lang::En, "std.prompt.missing.key"), "(message unavailable)");
+        assert_eq!(t_lang(Lang::ZhCn, "std.prompt.missing.key"), "（消息不可用）");
     }
 
     #[test]
