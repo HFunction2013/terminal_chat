@@ -537,8 +537,19 @@ impl Hinter for ClapHelper {
 impl Highlighter for ClapHelper {}
 impl Validator for ClapHelper {}
 
-fn simplify_branch(ref_name: Option<&str>) -> &str {
-    ref_name.and_then(|r| r.strip_prefix("refs/heads/")).unwrap_or("no branch")
+/// Human-readable branch label. When HEAD is detached (e.g. a CI checkout), the
+/// short commit hash is shown instead of a bare "no branch".
+fn branch_label_of(head_ref: Option<&str>, short_hash: Option<&str>) -> String {
+    match head_ref {
+        Some(r) => r.strip_prefix("refs/heads/").unwrap_or(r).to_string(),
+        None => {
+            short_hash.map(|h| format!("detached:{h}")).unwrap_or_else(|| "unknown".to_string())
+        }
+    }
+}
+
+fn branch_label() -> String {
+    branch_label_of(built_info::GIT_HEAD_REF, built_info::GIT_COMMIT_HASH_SHORT)
 }
 
 pub(crate) fn welcome_text(b: bool) -> String {
@@ -547,7 +558,7 @@ pub(crate) fn welcome_text(b: bool) -> String {
         built_info::PKG_NAME,
         built_info::PKG_VERSION,
         built_info::PROFILE,
-        simplify_branch(built_info::GIT_HEAD_REF),
+        branch_label(),
         built_info::GIT_COMMIT_HASH_SHORT.unwrap_or("unknown"),
         built_info::BUILT_TIME_UTC,
     );
@@ -572,7 +583,7 @@ HOST: {} ({})
 PROFILE: {} (OPT_LEVEL: {})
 RUSTC_VERSION: {}
 BUILT_TIME_UTC: {}
-GIT_BRANCH :{:?}
+GIT_BRANCH :{}
 GIT_VERSION: {:?}
 GIT_DIRTY: {:?}
 GIT_COMMIT_HASH: {:?}
@@ -586,7 +597,7 @@ GIT_COMMIT_HASH: {:?}
         built_info::OPT_LEVEL,
         built_info::RUSTC_VERSION,
         built_info::BUILT_TIME_UTC,
-        simplify_branch(built_info::GIT_HEAD_REF),
+        branch_label(),
         built_info::GIT_VERSION.unwrap_or("unknown"),
         built_info::GIT_DIRTY.unwrap_or(false),
         built_info::GIT_COMMIT_HASH.unwrap_or("unknown"),
@@ -1520,5 +1531,13 @@ mod tests {
     #[test]
     fn repl_echo_line_prefixes_command() {
         assert_eq!(repl_echo_line("unload plugin cli-standard"), "tc> unload plugin cli-standard");
+    }
+
+    #[test]
+    fn branch_label_strips_prefix_and_falls_back_to_detached_hash() {
+        assert_eq!(branch_label_of(Some("refs/heads/main"), Some("897f7d5")), "main");
+        assert_eq!(branch_label_of(Some("refs/tags/v1"), Some("897f7d5")), "refs/tags/v1");
+        assert_eq!(branch_label_of(None, Some("897f7d5")), "detached:897f7d5");
+        assert_eq!(branch_label_of(None, None), "unknown");
     }
 }

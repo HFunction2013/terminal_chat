@@ -1252,6 +1252,15 @@ pub fn all() -> Vec<Scenario> {
             title: "msg completion excludes the current user",
             kind: unit("cli", Bins, "tui::tests::member_completion_excludes_own_nickname"),
         },
+        Scenario {
+            issue: 154,
+            title: "built info shows detached hash instead of no branch",
+            kind: unit(
+                "cli",
+                Bins,
+                "tests::branch_label_strips_prefix_and_falls_back_to_detached_hash",
+            ),
+        },
     ]
 }
 
