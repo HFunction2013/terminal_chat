@@ -1261,6 +1261,11 @@ pub fn all() -> Vec<Scenario> {
                 "tests::branch_label_strips_prefix_and_falls_back_to_detached_hash",
             ),
         },
+        Scenario {
+            issue: 156,
+            title: "QUIET mutes pushes but not the user's own command result",
+            kind: unit("cli-core", Lib, "print_content::tests::own_command_output_survives_quiet"),
+        },
     ]
 }
 

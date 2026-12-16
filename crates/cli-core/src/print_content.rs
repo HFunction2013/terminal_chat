@@ -55,4 +55,18 @@ mod tests {
         let drained: Vec<safer_ffi::String> = tc_cli_output_drain().into();
         assert!(drained.is_empty());
     }
+
+    #[test]
+    fn own_command_output_survives_quiet() {
+        // QUIET only mutes server pushes; the local command result the user asked
+        // for must still reach the output buffer when QUIET is on.
+        crate::global_settings::set_raw_option("QUIET", "yes");
+        tc_cli_set_tui_mode(true);
+        unsafe { print_content(&"own result".into()) };
+        let drained: Vec<safer_ffi::String> = tc_cli_output_drain().into();
+        let texts: Vec<String> = drained.iter().map(|s| s.to_string()).collect();
+        assert_eq!(texts, vec!["own result".to_string()]);
+        tc_cli_set_tui_mode(false);
+        crate::global_settings::remove_raw_option("QUIET");
+    }
 }

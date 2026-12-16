@@ -87,4 +87,15 @@ mod tests {
         assert_eq!(tc_cli_push_wait(30), 0);
         assert!(started.elapsed() >= Duration::from_millis(20));
     }
+
+    #[test]
+    fn quiet_mutes_enqueued_server_pushes() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        let _ = tc_cli_push_drain();
+        crate::global_settings::set_raw_option("QUIET", "yes");
+        tc_cli_push_enqueue(&"server push".into());
+        let drained: Vec<safer_ffi::String> = tc_cli_push_drain().into();
+        assert!(drained.is_empty(), "server pushes must be muted under QUIET");
+        crate::global_settings::remove_raw_option("QUIET");
+    }
 }
