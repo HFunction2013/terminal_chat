@@ -27,11 +27,12 @@ enum ValueKind {
     List,
 }
 
-/// 注册表条目：归属插件名（内置/遗留为空串）+ 取值类别与静态取值。
+/// 注册表条目：归属插件名（内置/遗留为空串）+ 取值类别、静态取值与可读说明。
 struct Entry {
     owner: String,
     kind: ValueKind,
     values: Vec<String>,
+    description: String,
 }
 
 /// 内置选项种子：不归属任何插件，插件卸载时保留。
@@ -39,11 +40,21 @@ fn builtin_seeds() -> HashMap<String, Entry> {
     let mut map = HashMap::new();
     map.insert(
         "LANGUAGE".to_string(),
-        Entry { owner: String::new(), kind: ValueKind::Language, values: Vec::new() },
+        Entry {
+            owner: String::new(),
+            kind: ValueKind::Language,
+            values: Vec::new(),
+            description: "Interface language code".to_string(),
+        },
     );
     map.insert(
         "PREFER_COMMAND_LINE".to_string(),
-        Entry { owner: String::new(), kind: ValueKind::YesNo, values: Vec::new() },
+        Entry {
+            owner: String::new(),
+            kind: ValueKind::YesNo,
+            values: Vec::new(),
+            description: "Prefer command-line entry over parameter forms".to_string(),
+        },
     );
     map
 }
@@ -79,16 +90,25 @@ fn kind_candidates(kind: ValueKind, values: &[String]) -> Vec<String> {
 }
 
 /// 登记一个可接受的选项 key（重复登记幂等）。归属取当前初始化插件上下文。
-/// 已存在的类别与静态取值保留，仅刷新归属。
+/// 已存在的类别与静态取值保留，仅刷新归属；非空说明覆盖旧说明。
 #[register_hook]
-fn register_option(key: &safer_ffi::String) -> Result {
+fn register_option(key: &safer_ffi::String, description: &safer_ffi::String) -> Result {
     let owner = crate::plugins::current_owner().unwrap_or_default();
+    let description = description.to_string();
     let mut map = REGISTRY.lock().unwrap();
     let normalized = normalize(&key.to_string());
     match map.get_mut(&normalized) {
-        Some(entry) => entry.owner = owner,
+        Some(entry) => {
+            entry.owner = owner;
+            if !description.is_empty() {
+                entry.description = description;
+            }
+        }
         None => {
-            map.insert(normalized, Entry { owner, kind: ValueKind::Free, values: Vec::new() });
+            map.insert(
+                normalized,
+                Entry { owner, kind: ValueKind::Free, values: Vec::new(), description },
+            );
         }
     }
     Result::success()
@@ -116,7 +136,10 @@ fn register_option_enum(
             entry.values = list;
         }
         None => {
-            map.insert(normalized, Entry { owner, kind: parsed, values: list });
+            map.insert(
+                normalized,
+                Entry { owner, kind: parsed, values: list, description: String::new() },
+            );
         }
     }
     Result::success()
@@ -155,6 +178,19 @@ fn get_registered_options(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) 
     Result::success()
 }
 
+/// 列出全部已注册选项的归属与说明，每行 `key|owner|description`（供 `show options`）。
+#[register_hook]
+fn get_registered_options_detailed(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result {
+    let map = REGISTRY.lock().unwrap();
+    let mut rows: Vec<String> =
+        map.iter().map(|(k, e)| format!("{}|{}|{}", k, e.owner, e.description)).collect();
+    rows.sort();
+    let vec: safer_ffi::vec::Vec<safer_ffi::String> =
+        rows.into_iter().map(|r| r.into()).collect::<Vec<_>>().into();
+    out.write(vec);
+    Result::success()
+}
+
 /// 查询某选项 key 的静态取值候选（供值位置补全）；自由格式返回空。
 #[register_hook]
 fn get_option_values(
@@ -184,7 +220,7 @@ mod tests {
     #[test]
     fn register_and_lookup_normalizes_uppercase() {
         unsafe {
-            let _ = register_option(&"  test_option_reg  ".into());
+            let _ = register_option(&"  test_option_reg  ".into(), &"normalized option".into());
             assert_eq!(option_is_registered(&"TEST_OPTION_REG".into()).code, 0);
             assert_eq!(option_is_registered(&"test_option_reg".into()).code, 0);
         }
@@ -200,7 +236,7 @@ mod tests {
     #[test]
     fn registered_options_list_contains_registered_key() {
         unsafe {
-            let _ = register_option(&"TEST_OPTION_LIST".into());
+            let _ = register_option(&"TEST_OPTION_LIST".into(), &"listed option".into());
             let mut buf: ManuallyDrop<safer_ffi::vec::Vec<safer_ffi::String>> =
                 ManuallyDrop::new(safer_ffi::vec::Vec::from(std::vec::Vec::new()));
             let _ = get_registered_options(Out::from(&mut buf));
@@ -213,9 +249,9 @@ mod tests {
     fn unregister_by_owner_removes_only_owner_entries() {
         unsafe {
             crate::plugins::set_current_owner(Some("plug-a".to_string()));
-            let _ = register_option(&"OWNER_OPT_A".into());
+            let _ = register_option(&"OWNER_OPT_A".into(), &"owner A option".into());
             crate::plugins::set_current_owner(Some("plug-b".to_string()));
-            let _ = register_option(&"OWNER_OPT_B".into());
+            let _ = register_option(&"OWNER_OPT_B".into(), &"owner B option".into());
             crate::plugins::set_current_owner(None);
 
             unregister_by_owner("plug-a");
@@ -260,7 +296,7 @@ mod tests {
     #[test]
     fn free_form_option_has_no_static_values() {
         unsafe {
-            let _ = register_option(&"TEST_FREE".into());
+            let _ = register_option(&"TEST_FREE".into(), &"free form option".into());
             let mut buf: ManuallyDrop<safer_ffi::vec::Vec<safer_ffi::String>> =
                 ManuallyDrop::new(safer_ffi::vec::Vec::from(std::vec::Vec::new()));
             let _ = get_option_values(&"TEST_FREE".into(), Out::from(&mut buf));
@@ -269,10 +305,31 @@ mod tests {
     }
 
     #[test]
+    fn detailed_rows_expose_owner_and_description() {
+        unsafe {
+            crate::plugins::set_current_owner(Some("plug-d".to_string()));
+            let _ = register_option(&"DESC_OPT".into(), &"A described option".into());
+            crate::plugins::set_current_owner(None);
+
+            let mut buf: ManuallyDrop<safer_ffi::vec::Vec<safer_ffi::String>> =
+                ManuallyDrop::new(safer_ffi::vec::Vec::from(std::vec::Vec::new()));
+            let _ = get_registered_options_detailed(Out::from(&mut buf));
+            let rows: Vec<String> = read_values(&mut buf);
+            let row = rows.iter().find(|r| r.starts_with("DESC_OPT|")).expect("registered option");
+            assert_eq!(row, "DESC_OPT|plug-d|A described option");
+
+            // Built-in seeds carry their own description and an empty owner.
+            let lang = rows.iter().find(|r| r.starts_with("LANGUAGE|")).expect("builtin seed");
+            assert!(lang.ends_with("|Interface language code"));
+            assert!(lang.starts_with("LANGUAGE|"));
+        }
+    }
+
+    #[test]
     fn unregister_keeps_builtin_seeds() {
         unsafe {
             crate::plugins::set_current_owner(Some("plug-c".to_string()));
-            let _ = register_option(&"OWNER_OPT_C".into());
+            let _ = register_option(&"OWNER_OPT_C".into(), &"owner C option".into());
             crate::plugins::set_current_owner(None);
             unregister_by_owner("plug-c");
             assert_eq!(option_is_registered(&"LANGUAGE".into()).code, 0);

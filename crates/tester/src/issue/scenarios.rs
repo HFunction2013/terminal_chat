@@ -1276,6 +1276,15 @@ pub fn all() -> Vec<Scenario> {
             title: "Up/Down drive completion; Shift+Up/Down walk history",
             kind: unit("cli", Bins, "tui::tests::arrow_keys_split_completion_from_history"),
         },
+        Scenario {
+            issue: 159,
+            title: "registered options expose owner and description",
+            kind: unit(
+                "cli-core",
+                Lib,
+                "registered_options::tests::detailed_rows_expose_owner_and_description",
+            ),
+        },
     ]
 }
 

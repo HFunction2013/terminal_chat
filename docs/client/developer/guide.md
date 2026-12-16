@@ -145,7 +145,10 @@ pub fn on_init_plugin(h_meta: HostMetadata) -> PluginResult {
     let lib = init_library(&h_meta.cli_core_path);
     // Resolve core hooks and register options / UI here.
     load_core_symbols!(lib, register_option);
-    let _ = register_option(&safer_ffi::String::from("MY_OPTION"));
+    let _ = register_option(
+        &safer_ffi::String::from("MY_OPTION"),
+        &safer_ffi::String::from("My plugin option"),
+    );
     PluginResult { success: true.into(), exit_code: 0, msg: TaggedOption::None }
 }
 
@@ -176,7 +179,7 @@ During `on_init_plugin`, resolve the hooks you need and register them. Examples 
 ```rust
 load_core_symbols!(lib, register_option, register_menu_item);
 
-let _ = register_option(&"MY_OPTION".into());
+let _ = register_option(&"MY_OPTION".into(), &"My plugin option".into());
 
 let _ = register_menu_item(
     &"Say hello".into(),

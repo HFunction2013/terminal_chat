@@ -1,11 +1,12 @@
 // options.rs
-// Show available set/setg options
+// Show registered set/setg options with current value, owner and description.
 use crate::LIB;
 use crate::commands::CommandExecutor;
 use anyhow::Result;
 use clap::ArgMatches;
 use cli_core_types::GlobalOption;
 use safer_ffi::prelude::*;
+use std::collections::HashMap;
 use std::mem::ManuallyDrop;
 
 pub struct OptionsCommand;
@@ -17,31 +18,44 @@ impl OptionsCommand {
         cli_core_macros::load_core_symbols!(
             lib,
             print_content,
-            get_registered_options,
-            get_all_options
+            get_registered_options_detailed,
+            get_all_options,
+            get_all_session_options
         );
 
-        // 已注册、可接受的选项 key（由插件在 init 阶段登记）。
-        let mut reg_buf: ManuallyDrop<safer_ffi::vec::Vec<safer_ffi::String>> =
+        // Registered options: `key|owner|description` rows.
+        let mut det_buf: ManuallyDrop<safer_ffi::vec::Vec<safer_ffi::String>> =
             ManuallyDrop::new(safer_ffi::vec::Vec::from(std::vec::Vec::new()));
-        let _res = get_registered_options(Out::from(&mut reg_buf));
-        let registered = ManuallyDrop::into_inner(reg_buf);
+        let _ = get_registered_options_detailed(Out::from(&mut det_buf));
+        let detailed = ManuallyDrop::into_inner(det_buf);
 
-        print_content(&crate::tr("std.prompt.setting.registered_options").into());
-        for key in registered.iter() {
-            print_content(&format!("  {key}").into());
+        // Current values: session options override global ones.
+        let mut global: HashMap<String, String> = HashMap::new();
+        let mut gbuf: ManuallyDrop<safer_ffi::vec::Vec<GlobalOption>> =
+            ManuallyDrop::new(safer_ffi::vec::Vec::from(std::vec::Vec::new()));
+        let _ = get_all_options(Out::from(&mut gbuf));
+        for o in ManuallyDrop::into_inner(gbuf).iter() {
+            global.insert(o.key.to_string(), o.value.to_string());
         }
 
-        // 动态列出当前已设置的全局选项，与实际状态同步。
-        let mut set_buf: ManuallyDrop<safer_ffi::vec::Vec<GlobalOption>> =
+        let mut session: HashMap<String, String> = HashMap::new();
+        let mut sbuf: ManuallyDrop<safer_ffi::vec::Vec<GlobalOption>> =
             ManuallyDrop::new(safer_ffi::vec::Vec::from(std::vec::Vec::new()));
-        let _res = get_all_options(Out::from(&mut set_buf));
-        let set = ManuallyDrop::into_inner(set_buf);
-        if !set.is_empty() {
-            print_content(&crate::tr("std.prompt.setting.currently_set").into());
-            for o in set.iter() {
-                print_content(&format!("  {} = {}", o.key, o.value).into());
-            }
+        let _ = get_all_session_options(Out::from(&mut sbuf));
+        for o in ManuallyDrop::into_inner(sbuf).iter() {
+            session.insert(o.key.to_string(), o.value.to_string());
+        }
+
+        print_content(&crate::tr("std.prompt.setting.registered_options").into());
+        for row in detailed.iter() {
+            let mut parts = row.split('|');
+            let key = parts.next().unwrap_or_default();
+            let owner = parts.next().unwrap_or_default();
+            let description = parts.next().unwrap_or_default();
+            let effective = session.get(key).or(global.get(key)).map(String::as_str).unwrap_or("-");
+            let owner_label = if owner.is_empty() { "builtin" } else { owner };
+            let desc_label = if description.is_empty() { "-" } else { description };
+            print_content(&format!("  {key} = {effective}  [{owner_label}] {desc_label}").into());
         }
         Ok(())
     }

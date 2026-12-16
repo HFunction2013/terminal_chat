@@ -105,7 +105,7 @@ Commands are grouped by usage scenario. Parameter names match the built-in help;
 | `getg <KEY>` | Read a global option | `getg LANGUAGE` prints `LANGUAGE is not set globally` when the key is registered but empty; an unknown key reports `Key … doesn't exist` |
 | `unset [KEY]` | Clear a session option | `unset all` clears all session options |
 | `unsetg [KEY]` | Clear a global option | `unsetg all` clears all global options |
-| `show options` | List available option keys | — |
+| `show options` | List registered option keys, current effective value, owner and description | — |
 | `show globals` | Show all global variables | — |
 | `show locals` | Show all session variables | — |
 | `show variables` (`vars`) | Show all variables | — |

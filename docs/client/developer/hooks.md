@@ -29,7 +29,7 @@ Conventions used by every hook:
 
 | Hook | Signature | Purpose |
 | --- | --- | --- |
-| `register_option` | `fn(&String) -> Result` | Register an accepted option key. Keys are stored case-insensitively, normalized to uppercase. Idempotent |
+| `register_option` | `fn(&String, &String) -> Result` | Register an accepted option key with a human-readable description. Keys are stored case-insensitively, normalized to uppercase; idempotent |
 | `register_option_enum` | `fn(&String, &String, &String) -> Result` | Declare the value kind for a key: `kind` is `LANGUAGE` / `YESNO` / `LIST`; `values` is a comma-separated candidate list used by `LIST` |
 | `option_is_registered` | `fn(&String) -> Result` | Check whether an option key is registered; success = registered, error = not found |
 | `get_registered_options` | `fn(Out<Vec<String>>) -> Result` | List all registered option keys (for completion) |

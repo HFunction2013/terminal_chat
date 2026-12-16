@@ -91,17 +91,25 @@ pub fn get_plugin_metadata(out: Out<'_, PluginMetadata>) -> CmdResult {
     CmdResult::success()
 }
 
-/// 本插件认识的内置选项 key（与代码读取处保持同步）。
-const BUILTIN_OPTIONS: &[&str] =
-    &["SERVER", "PORT", "USERNAME", "QUIET", "PREFER_COMMAND_LINE", "EDITOR", "LANGUAGE"];
+/// 本插件认识的内置选项 key 与可读说明（与代码读取处保持同步）。
+const BUILTIN_OPTIONS: &[(&str, &str)] = &[
+    ("SERVER", "Server address to connect to"),
+    ("PORT", "Server port"),
+    ("USERNAME", "Display nickname"),
+    ("QUIET", "Mute pushed messages"),
+    ("PREFER_COMMAND_LINE", "Prefer command-line entry over parameter forms"),
+    ("EDITOR", "External editor command"),
+    ("LANGUAGE", "Interface language code"),
+];
 
 #[ffi_export]
 pub fn on_init_plugin(h_meta: HostMetadata) -> PluginResult {
     let lib = init_library(&h_meta.cli_core_path);
     // 把内置选项登记进宿主注册表；未注册的 key 在 set/setg 时会被拒绝。
     cli_core_macros::load_core_symbols!(lib, register_option, register_i18n_entry);
-    for key in BUILTIN_OPTIONS {
-        let _ = register_option(&safer_ffi::String::from(*key));
+    for (key, description) in BUILTIN_OPTIONS {
+        let _ =
+            register_option(&safer_ffi::String::from(*key), &safer_ffi::String::from(*description));
     }
     // 上报编译期词典条目；归属由 core 初始化上下文记为 `cli-standard`，
     // 卸载时随 `unregister_by_owner` 一并清理，插件侧不手写清理表。

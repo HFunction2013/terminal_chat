@@ -1435,12 +1435,6 @@ zh = "已注册选项（set/setg）："
 zh-tw = "已註冊選項（set/setg）："
 ja = "登録済みオプション（set/setg）："
 
-[std.prompt.setting.currently_set]
-en = "Currently set (setg):"
-zh = "当前已设置（setg）："
-zh-tw = "目前已設定（setg）："
-ja = "現在設定中（setg）："
-
 [std.prompt.setting.section_local]
 en = "--- local (session) variables ---"
 zh = "--- 本地（会话）变量 ---"

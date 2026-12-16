@@ -53,7 +53,10 @@ pub fn on_init_plugin(h_meta: HostMetadata) -> PluginResult {
     let lib = init_library(&h_meta.cli_core_path);
     // Example: register an option key this plugin accepts.
     cli_core_macros::load_core_symbols!(lib, register_option);
-    let _ = register_option(&safer_ffi::String::from("EXAMPLE_OPTION"));
+    let _ = register_option(
+        &safer_ffi::String::from("EXAMPLE_OPTION"),
+        &safer_ffi::String::from("Example plugin option"),
+    );
     PluginResult { success: true.into(), exit_code: 0, msg: TaggedOption::None }
 }
 
