@@ -217,7 +217,7 @@ fn register_i18n_entry(
     Result::success()
 }
 
-/// 按当前语言查询译文；未知 key 原样回传。
+/// 按当前语言查询译文；未知 key 回退安全通用文本，不回显 key。
 #[register_hook]
 fn lookup_i18n(key: &safer_ffi::String, out: Out<'_, safer_ffi::String>) -> Result {
     out.write(translate(&key.to_string()).into());

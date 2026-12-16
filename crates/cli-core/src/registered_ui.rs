@@ -307,7 +307,10 @@ fn get_side_items(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Resul
                 "{}|{}|{}|{}|{}",
                 i.section,
                 i.prefix,
-                crate::i18n::translate(&i.label),
+                // Side-item labels are snapshot template placeholders (`{name}` /
+                // `{namespace}`), not i18n keys; they are substituted by the
+                // TUI and must pass through unchanged.
+                i.label,
                 i32::from(i.highlight),
                 i.line
             )
@@ -530,7 +533,7 @@ mod tests {
         }
         let rows: Vec<String> =
             ManuallyDrop::into_inner(buf).iter().map(|s| s.to_string()).collect();
-        // 占位符 key 未收录时原样回传；prefix 符号不译。
+        // 占位符模板与 prefix 符号都不是 i18n key，原样保留。
         let matched: Vec<&String> = rows.iter().filter(|r| r.starts_with("sec-rt|")).collect();
         assert_eq!(matched.len(), 2);
         assert_eq!(matched[0], "sec-rt| • |{name}|0|0");
@@ -595,14 +598,14 @@ mod tests {
         let rows = menu_rows();
         assert!(!rows.iter().any(|r| r.starts_with("Owner A Menu|")));
         assert!(rows.iter().any(|r| r.starts_with("Owner B Menu|")));
-        // 归属插件的词典条目一并移除：未知 key 回退自身。
-        assert_eq!(crate::i18n::translate("menu.a"), "menu.a");
+        // 归属插件的词典条目一并移除：未知 key 回退安全通用文本，不回显 key。
+        assert_eq!(crate::i18n::translate("menu.a"), "(message unavailable)");
         assert_eq!(crate::i18n::translate("menu.b"), "Owner B Menu");
 
         unregister_by_owner("ui-plug-b");
         crate::i18n::unregister_by_owner("ui-plug-b");
         assert!(!menu_rows().iter().any(|r| r.starts_with("Owner B Menu|")));
-        assert_eq!(crate::i18n::translate("menu.b"), "menu.b");
+        assert_eq!(crate::i18n::translate("menu.b"), "(message unavailable)");
 
         clear_lang();
     }
