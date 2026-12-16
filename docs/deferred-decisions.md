@@ -1,0 +1,32 @@
+# Deferred decisions
+
+This list tracks work items that are blocked on a product/design decision. They stay open
+until the reporter replies; do not implement the contested part on a guess. Items whose
+core behavior is unambiguous may proceed with the contested detail left out and recorded here.
+
+| Issue | Blocking question | Status |
+|---|---|---|
+| #164 | What is the third plugin search directory? The handwritten list duplicates the second. Candidates: `~/.terminal_chat/plugins`, a `TC_PLUGIN_DIR` env-var directory, or drop the third entry. | Pending reply |
+| #163 | Port precedence among `tcsrvinit.toml`, `--port` flag and `SRV_PORT` env var. The portable/non-portable data-dir mode is unambiguous and may proceed. | Pending reply |
+| #169 | Exact reserved internal prompt namespace name (`internal` vs `_internal`). The central `enable-tui` flag and `commands.yaml` type gate may proceed. | Pending reply |
+| #175 | Whether the connect flow should merge server/username into one titled form, or stay sequential. The local/remote file picker style alignment may proceed. | Pending reply |
+| #176 | Hard size targets per artifact; whether `panic=abort` and full LTO are acceptable. Baseline measurement and low-risk wins may proceed. | Pending reply |
+| #177 | Remote file lock storage: in-memory on the server (cleared on restart) vs. persisted lock state. | Pending reply |
+| #180 | User-supplied translations: override built-in entries, or only fill missing keys? | Pending reply |
+| #181 | tcpm registry backend: GitHub Releases, custom HTTP registry, or local plugin-dir registry; release packaging layout. | Pending reply |
+| #182 | Update channel semantics (stable/beta/nightly?) and default channel. Depends on #181. | Pending reply |
+| #183 | Site implementation: PHP template app vs. static HTML+JS; whether the feedback POST endpoint ships now; repo placement (separate repo vs `web/` dir). | Pending reply |
+| #184 | Whether the website feedback endpoint is implemented now or stubbed; client/server mirroring can proceed. | Pending reply |
+| #185 | GUI toolkit choice: egui / iced / system GTK / skeleton-only this round. | Pending reply |
+
+## Reconfirmed certain items
+
+The following are explicit in the handwritten checklist and are not blocked:
+`#150` per-issue test files, `#151` prior-item sweep, `#152` missing translations, `#153`
+msg completion excludes self, `#154` branch display, `#155` key/id leak fallback, `#156`
+QUIET self-mute, `#157` key binding split, `#158` interpolated strings, `#159` option
+descriptions, `#160` Windows aliases, `#161` srv-core hooks, `#162` shutdown notice, `#165`
+default rc + conditionals, `#166` cli PORTABLE, `#167` source/mksource, `#168` LOGLEVEL and
+cli log file, `#171` remove `pb_len`, `#172` startup animation/API, `#173` sidebar
+click/double-click model, `#174` panel toggles, `#178` packets.yaml + cmd-gen, `#179` tcmd
+scaffold, `#186` docs sync.

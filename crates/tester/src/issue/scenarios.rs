@@ -1247,6 +1247,11 @@ pub fn all() -> Vec<Scenario> {
             title: "server access refusal explains itself to the client",
             kind: Live(s147_refusal_reaches_the_client),
         },
+        Scenario {
+            issue: 153,
+            title: "msg completion excludes the current user",
+            kind: unit("cli", Bins, "tui::tests::member_completion_excludes_own_nickname"),
+        },
     ]
 }
 

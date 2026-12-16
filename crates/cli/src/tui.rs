@@ -1112,9 +1112,12 @@ impl App {
                 .filter(|s| s.starts_with(&ctx.prefix))
                 .cloned()
                 .collect(),
-            FieldKind::Member => {
-                self.members.iter().filter(|m| m.starts_with(&ctx.prefix)).cloned().collect()
-            }
+            FieldKind::Member => self
+                .members
+                .iter()
+                .filter(|m| member_completion_candidate(m, &ctx.prefix, &self.username))
+                .cloned()
+                .collect(),
             FieldKind::Plugin => self
                 .plugins
                 .iter()
@@ -1314,6 +1317,13 @@ impl App {
             _ => {}
         }
     }
+}
+
+/// A member entry is a recipient completion candidate when it matches the prefix
+/// and is not the current user's own nickname. The sender never lists itself as a
+/// recipient.
+fn member_completion_candidate(member: &str, prefix: &str, own_username: &str) -> bool {
+    member.starts_with(prefix) && member != own_username
 }
 
 /// 判断命令是否需要先建立服务器连接（云端 RPC）。按首词判定，覆盖复合命令
@@ -5836,5 +5846,23 @@ mod tests {
             draw(&mut tui, None, &mut app, &STUB_RUN, &STUB_DRAIN, &groups);
         }
         assert!(app.dialog.is_none(), "mouse click activated the Confirm button");
+    }
+
+    #[test]
+    fn member_completion_excludes_own_nickname() {
+        let members = ["alice", "bob", "carol"];
+        let candidates: Vec<&str> =
+            members.into_iter().filter(|m| member_completion_candidate(m, "", "bob")).collect();
+        assert_eq!(candidates, vec!["alice", "carol"]);
+
+        // Prefix filtering still applies alongside the self exclusion.
+        let prefixed: Vec<&str> =
+            members.into_iter().filter(|m| member_completion_candidate(m, "a", "alice")).collect();
+        assert_eq!(prefixed, Vec::<&str>::new());
+
+        // An empty own name excludes nobody.
+        let all: Vec<&str> =
+            members.into_iter().filter(|m| member_completion_candidate(m, "", "")).collect();
+        assert_eq!(all, vec!["alice", "bob", "carol"]);
     }
 }
