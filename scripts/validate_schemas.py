@@ -8,6 +8,7 @@ editors and pipeline agree on what a valid command tree or dictionary looks like
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -24,6 +25,9 @@ LOCALES = ("en", "zh", "zh-tw", "ja")
 # Test-only probes intentionally leave a locale empty to exercise the en
 # fallback inside the generated lookup; no handler references them.
 PROBE_KEYS = {"srv.test.zh_fallback_probe"}
+
+# Interpolation placeholders kept stable across languages (e.g. `{name}`).
+PLACEHOLDER_RE = re.compile(r"\{[A-Za-z0-9_]+\}")
 
 # Host dictionaries compiled into cli/srv, plus plugin dictionaries registered
 # into the core DICT. `i18n/edit.toml` is vendored framework data: its generated
@@ -47,6 +51,7 @@ def walk_entries(node: dict, prefix: str, failures: list[str], path: Path) -> No
     the child tables are still descended after checking the locale strings.
     """
     if any(key in LOCALES for key in node):
+        placeholder_sets: dict[str, set[str]] = {}
         for locale in LOCALES:
             value = node.get(locale)
             if not isinstance(value, str) or value == "":
@@ -55,6 +60,17 @@ def walk_entries(node: dict, prefix: str, failures: list[str], path: Path) -> No
                 failures.append(
                     f"{path.relative_to(ROOT)}: [{prefix}] missing or empty {locale}"
                 )
+            else:
+                placeholder_sets[locale] = set(PLACEHOLDER_RE.findall(value))
+        if prefix not in PROBE_KEYS:
+            reference = placeholder_sets.get("en", set())
+            for locale in LOCALES:
+                if placeholder_sets.get(locale) != reference:
+                    failures.append(
+                        f"{path.relative_to(ROOT)}: [{prefix}] {locale} placeholders "
+                        f"{sorted(placeholder_sets.get(locale, set()))} do not match en "
+                        f"{sorted(reference)}"
+                    )
     for key, value in node.items():
         if key in LOCALES or not isinstance(value, dict):
             continue
