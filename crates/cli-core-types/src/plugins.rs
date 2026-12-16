@@ -24,7 +24,6 @@ pub struct PluginMetadata {
     pub license: safer_ffi::String,
     pub min_host_version: safer_ffi::option::TaggedOption<safer_ffi::String>,
     pub max_host_version: safer_ffi::option::TaggedOption<safer_ffi::String>,
-    pub pb_len: i32,
 }
 
 #[derive_ReprC]
@@ -50,7 +49,6 @@ impl Default for PluginMetadata {
             license: "".into(),
             min_host_version: TaggedOption::None,
             max_host_version: TaggedOption::None,
-            pb_len: 0,
         }
     }
 }

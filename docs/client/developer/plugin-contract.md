@@ -98,7 +98,10 @@ Defined in `crates/cli-core-types/src/plugins.rs` (`SrvPluginMetadata` is the sy
 | `license` | `safer_ffi::String` | License identifier, usually `option_env!("CARGO_PKG_LICENSE")` |
 | `min_host_version` | `TaggedOption<String>` | Minimum compatible host version; `None` = no lower bound |
 | `max_host_version` | `TaggedOption<String>` | Maximum compatible host version; `None` = no upper bound |
-| `pb_len` | `i32` | Reserved progress-bar length; `0` in the standard plugin |
+
+> Migration note: the obsolete `pb_len` field (reserved progress-bar length) has been dropped from
+> `PluginMetadata`. The FFI/registration signatures are otherwise unchanged; rebuild plugins
+> against the current `cli-core-types` so the C struct layout matches the host.
 
 Version compatibility is checked by the core library with a simple dotted numeric comparison; a mismatch returns a `PluginResult` with a nonzero exit code before `on_init_plugin` runs.
 
@@ -141,7 +144,6 @@ static METADATA: LazyLock<PluginMetadata> = LazyLock::new(|| PluginMetadata {
     license: option_env!("CARGO_PKG_LICENSE").unwrap_or("UNLICENSED").into(),
     min_host_version: TaggedOption::Some("0.1.0".into()),
     max_host_version: TaggedOption::None,
-    pb_len: 0,
 });
 
 static LIB: OnceLock<libloading::Library> = OnceLock::new();

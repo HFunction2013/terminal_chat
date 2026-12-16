@@ -49,7 +49,6 @@ static METADATA: LazyLock<PluginMetadata> = LazyLock::new(|| PluginMetadata {
     license: option_env!("CARGO_PKG_LICENSE").unwrap_or("UNLICENSED").into(),
     min_host_version: TaggedOption::Some("0.1.0".into()),
     max_host_version: TaggedOption::None,
-    pb_len: 0,
 });
 
 static LIB: OnceLock<Library> = OnceLock::new();
