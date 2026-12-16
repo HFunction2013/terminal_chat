@@ -18,6 +18,7 @@ core behavior is unambiguous may proceed with the contested detail left out and 
 | #183 | Site implementation: PHP template app vs. static HTML+JS; whether the feedback POST endpoint ships now; repo placement (separate repo vs `web/` dir). | Pending reply |
 | #184 | Whether the website feedback endpoint is implemented now or stubbed; client/server mirroring can proceed. | Pending reply |
 | #185 | GUI toolkit choice: egui / iced / system GTK / skeleton-only this round. | Pending reply |
+| #152 (audit) | `i18n/edit.toml` is vendored framework data: its generated module is written to `OUT_DIR` but never `include!`d by any crate, so missing zh/zh-tw/ja entries do not surface at runtime. Wiring the edit-tui i18n lookup, backfilling those entries, or pruning the file is a separate decision; the shipped cli/srv host dictionaries and plugin `translations.toml` files are already four-locale complete and are enforced by `validate_schemas.py`. | Pending reply |
 
 ## Reconfirmed certain items
 

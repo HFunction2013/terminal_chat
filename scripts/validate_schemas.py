@@ -18,9 +18,48 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMAS = ROOT / "schemas"
 
+# Locales every shipped dictionary must carry.
+LOCALES = ("en", "zh", "zh-tw", "ja")
+
+# Test-only probes intentionally leave a locale empty to exercise the en
+# fallback inside the generated lookup; no handler references them.
+PROBE_KEYS = {"srv.test.zh_fallback_probe"}
+
+# Host dictionaries compiled into cli/srv, plus plugin dictionaries registered
+# into the core DICT. `i18n/edit.toml` is vendored framework data: its generated
+# module is not included by any crate, so locale gaps there are tracked in
+# docs/deferred-decisions.md instead of enforced here.
+I18N_DICTIONARIES = [
+    ROOT / "i18n" / "cli.toml",
+    ROOT / "i18n" / "srv.toml",
+    *ROOT.glob("crates/**/translations.toml"),
+]
+
 
 def load_schema(name: str) -> dict:
     return json.loads((SCHEMAS / name).read_text(encoding="utf-8"))
+
+
+def walk_entries(node: dict, prefix: str, failures: list[str], path: Path) -> None:
+    """Recursively check every translation entry carries a non-empty string per locale.
+
+    A node may carry locale keys and nested child entries at the same level, so
+    the child tables are still descended after checking the locale strings.
+    """
+    if any(key in LOCALES for key in node):
+        for locale in LOCALES:
+            value = node.get(locale)
+            if not isinstance(value, str) or value == "":
+                if prefix in PROBE_KEYS:
+                    continue
+                failures.append(
+                    f"{path.relative_to(ROOT)}: [{prefix}] missing or empty {locale}"
+                )
+    for key, value in node.items():
+        if key in LOCALES or not isinstance(value, dict):
+            continue
+        child_prefix = f"{prefix}.{key}" if prefix else key
+        walk_entries(value, child_prefix, failures, path)
 
 
 def main() -> int:
@@ -44,6 +83,15 @@ def main() -> int:
         except jsonschema.ValidationError as err:
             print(f"{path.relative_to(ROOT)}: {err.message}", file=sys.stderr)
             failures += 1
+
+    locale_failures: list[str] = []
+    for path in I18N_DICTIONARIES:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        walk_entries(data, "", locale_failures, path)
+    if locale_failures:
+        for failure in locale_failures:
+            print(failure, file=sys.stderr)
+        failures += len(locale_failures)
 
     for path in sorted(ROOT.glob("examples/tcsrvinit.toml")) + sorted(ROOT.glob("crates/**/tcsrvinit.toml")):
         data = tomllib.loads(path.read_text(encoding="utf-8"))

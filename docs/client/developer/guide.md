@@ -204,7 +204,7 @@ Human-readable labels and messages go through the plugin dictionary, not hard-co
    ja = "挨拶"
    ```
 
-   `en` is required; an empty `zh` / `zh-tw` / `ja` falls back along the chain `ja → zh-tw → zh-cn → en`, `zh-tw → zh-cn → en`, `zh-cn → en`, with `en` as the final default.
+   Every shipped entry must carry a non-empty string in all four columns; `validate_schemas.py` fails on a missing or empty locale (the only exception is the documented `srv.test.zh_fallback_probe` test fixture). At runtime a missing entry still falls back along the chain `ja → zh-tw → zh-cn → en`, `zh-tw → zh-cn → en`, `zh-cn → en`, with `en` as the final default.
 2. `translations.toml` is compiled by your plugin's `build.rs`: `i18n-build` turns it into `$OUT_DIR/trans.rs`, which `lib.rs` includes with `include!(concat!(env!("OUT_DIR"), "/trans.rs"))`. Nothing generated is stored in the repository — never commit a `src/trans.rs`. Declare the entry as `[std.prompt.example]` with `en` / `zh` / `zh-tw` / `ja` values and validate it against `schemas/translations.schema.json` (`python3 scripts/validate_schemas.py`).
 3. In `on_init_plugin`, walk the generated `i18n::entries()` five-tuple (`key, en, zh, zh_tw, ja`) and register each with `register_i18n_entry`. UI registrations pass the dictionary **key** (e.g. `my.hello.label`) as the label; core translates it through `lookup_i18n` on every read.
 4. In a command executor, resolve a runtime message through the `lookup_i18n` hook instead of returning a hard-coded string. Placeholders (`{name}`, `{ip}`) are filled by the caller with `replace` / `format!`.
