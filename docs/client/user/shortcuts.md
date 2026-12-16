@@ -16,7 +16,8 @@ After entering the TUI (`cargo run -p cli -- --tui`), the interface is split int
 | --- | --- |
 | `Enter` | Run the command in the input box; accept the highlighted candidate when the completion popup is active; confirm in a popup |
 | `Tab` | Accept the highlighted completion candidate and fill it into the input box |
-| `↑` / `↓` | Recall command history; move between candidates when the completion popup is active |
+| `↑` / `↓` | Move between completion candidates only |
+| `Shift+↑` / `Shift+↓` | Walk the command history |
 | `Esc` | Close the current popup / overlay |
 | `F10` | Open the top menu |
 | `Alt+mnemonic` | Open the matching menu (the underlined letter marked on the menu item) |

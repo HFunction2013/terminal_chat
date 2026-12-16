@@ -38,7 +38,7 @@ use std::time::Duration;
 use edit_tui::arena::{self, scratch_arena};
 use edit_tui::framebuffer::IndexedColor;
 use edit_tui::helpers::{COORD_TYPE_SAFE_MAX, CoordType, MEBI, Point, Rect, Size};
-use edit_tui::input::{self, Input, kbmod, vk};
+use edit_tui::input::{self, Input, InputKey, kbmod, vk};
 use edit_tui::oklab::StraightRgba;
 use edit_tui::sys;
 use edit_tui::tui::{Anchor, ButtonStyle, Context, FloatSpec, ListSelection, Tui};
@@ -2169,6 +2169,48 @@ fn render_plugins_template(
     ctx.list_end();
 }
 
+/// Action selected by the input-bar arrow keys.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum InputAction {
+    /// Move the completion highlight up.
+    CompletionPrev,
+    /// Move the completion highlight down.
+    CompletionNext,
+    /// Recall the older history entry.
+    HistoryPrev,
+    /// Move toward the newest history entry.
+    HistoryNext,
+    /// The shortcut is not an arrow navigation.
+    None,
+}
+
+/// Split the arrow-key routes: Up/Down drive the completion list, Shift+Up/Down
+/// drive history. The two routes never fall back to each other; an Up/Down with
+/// no completions resolves to [`InputAction::None`].
+fn resolve_input_action(key: InputKey, has_completions: bool) -> InputAction {
+    let shift_up = kbmod::SHIFT | vk::UP;
+    let shift_down = kbmod::SHIFT | vk::DOWN;
+    match key {
+        k if k == vk::UP => {
+            if has_completions {
+                InputAction::CompletionPrev
+            } else {
+                InputAction::None
+            }
+        }
+        k if k == vk::DOWN => {
+            if has_completions {
+                InputAction::CompletionNext
+            } else {
+                InputAction::None
+            }
+        }
+        k if k == shift_up => InputAction::HistoryPrev,
+        k if k == shift_down => InputAction::HistoryNext,
+        _ => InputAction::None,
+    }
+}
+
 fn draw_input(
     ctx: &mut Context,
     app: &mut App,
@@ -2201,19 +2243,38 @@ fn draw_input(
     // 此时再判断子树归属会失配导致 Enter 不触发提交。当前节点仍是包含
     // 输入框的行容器，用 contains_focus 判断子树是否聚焦。
     if ctx.contains_focus() {
-        if ctx.consume_shortcut(vk::UP) {
-            if app.completion_active && !app.completions.is_empty() {
-                app.cycle_completion(-1);
-            } else {
-                app.history_prev();
+        // Up/Down navigate the completion list only; history walks are bound to
+        // Shift+Up/Down. The two routes no longer fall back to each other.
+        if let Some(key) = ctx.keyboard_input() {
+            match resolve_input_action(key, !app.completions.is_empty()) {
+                InputAction::CompletionPrev => {
+                    app.completion_active = true;
+                    app.cycle_completion(-1);
+                    ctx.set_input_consumed();
+                }
+                InputAction::CompletionNext => {
+                    app.completion_active = true;
+                    app.cycle_completion(1);
+                    ctx.set_input_consumed();
+                }
+                InputAction::HistoryPrev => {
+                    app.history_prev();
+                    ctx.set_input_consumed();
+                }
+                InputAction::HistoryNext => {
+                    app.history_next();
+                    ctx.set_input_consumed();
+                }
+                InputAction::None => {
+                    // Plain arrow keys with no completion stay a no-op but are
+                    // consumed so they do not leak to other focus handlers.
+                    if key == vk::UP || key == vk::DOWN {
+                        ctx.set_input_consumed();
+                    }
+                }
             }
-        } else if ctx.consume_shortcut(vk::DOWN) {
-            if app.completion_active && !app.completions.is_empty() {
-                app.cycle_completion(1);
-            } else {
-                app.history_next();
-            }
-        } else if ctx.consume_shortcut(vk::TAB) {
+        }
+        if ctx.consume_shortcut(vk::TAB) {
             if !app.completions.is_empty() {
                 // Tab 直接接受当前高亮候选并填入输入框。
                 app.accept_completion();
@@ -3854,6 +3915,21 @@ mod tests {
         app.history_next();
         assert!(app.input.is_empty());
         assert_eq!(app.history_idx, None);
+    }
+
+    #[test]
+    fn arrow_keys_split_completion_from_history() {
+        // Up/Down drive the completion list; Shift+Up/Down drive history.
+        assert_eq!(resolve_input_action(vk::UP, true), InputAction::CompletionPrev);
+        assert_eq!(resolve_input_action(vk::DOWN, true), InputAction::CompletionNext);
+        assert_eq!(resolve_input_action(kbmod::SHIFT | vk::UP, true), InputAction::HistoryPrev);
+        assert_eq!(resolve_input_action(kbmod::SHIFT | vk::DOWN, true), InputAction::HistoryNext);
+        // No completions: plain Up/Down resolve to None, they do not fall back
+        // to walking history.
+        assert_eq!(resolve_input_action(vk::UP, false), InputAction::None);
+        assert_eq!(resolve_input_action(vk::DOWN, false), InputAction::None);
+        assert_eq!(resolve_input_action(kbmod::SHIFT | vk::UP, false), InputAction::HistoryPrev);
+        assert_eq!(resolve_input_action(vk::TAB, true), InputAction::None);
     }
 
     #[test]

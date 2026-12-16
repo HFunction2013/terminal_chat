@@ -1271,6 +1271,11 @@ pub fn all() -> Vec<Scenario> {
             title: "missing translation falls back to generic text without leaking the key",
             kind: unit("cli-core", Lib, "i18n::tests::missing_key_never_echoes_the_key"),
         },
+        Scenario {
+            issue: 157,
+            title: "Up/Down drive completion; Shift+Up/Down walk history",
+            kind: unit("cli", Bins, "tui::tests::arrow_keys_split_completion_from_history"),
+        },
     ]
 }
 
