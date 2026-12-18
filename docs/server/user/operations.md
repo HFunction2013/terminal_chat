@@ -35,7 +35,7 @@ Typical content: listener startup and the log path, plugin load result, handshak
 
 ## Backup and migration
 
-1. Stop the server (`SIGTERM`; in-flight connections are dropped, which clients surface as a disconnect).
+1. Stop the server (`SIGINT` or `SIGTERM`). The server stops accepting new connections, sends a shutdown notice to every connected client so they show "Server is shutting down; connection closed." instead of a generic reset, closes the sockets, and waits up to three seconds for sessions to drain before exiting. A second signal exits immediately without waiting.
 2. Copy the whole data root, including `chunks/`, `index.yaml` and `logs/`.
 3. On the new host, set `TC_SRV_DATA_DIR` to the restored path and start the server.
 

@@ -39,6 +39,9 @@ pub mod frame_type {
     pub const DISCONNECT_REQUEST: u8 = 4;
     /// Disconnect response (`connection.session.DisconnectResponse`).
     pub const DISCONNECT_RESPONSE: u8 = 5;
+    /// Server shutdown notice, sent before the server closes the socket
+    /// (`connection.session.DisconnectResponse` carrying the reason).
+    pub const SERVER_SHUTDOWN: u8 = 6;
 
     /// Whether this frame type belongs to the plaintext handshake phase.
     #[must_use]

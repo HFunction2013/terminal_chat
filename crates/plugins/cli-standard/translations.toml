@@ -1131,6 +1131,12 @@ zh = "未连接。"
 zh-tw = "未連線。"
 ja = "接続していません。"
 
+[std.prompt.conn.server_shutdown]
+en = "Server is shutting down; connection closed."
+zh = "服务端正在关闭，连接已断开。"
+zh-tw = "伺服器正在關閉，連線已中斷。"
+ja = "サーバーがシャットダウンしています。接続が切断されました。"
+
 [std.err.conn.server_not_set]
 en = "SERVER not set; use `setg SERVER <address>` first"
 zh = "未设置 SERVER；请先 `setg SERVER <address>`。"

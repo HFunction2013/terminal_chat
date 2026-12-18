@@ -38,6 +38,44 @@ static RESP_QUEUE: LazyLock<Mutex<VecDeque<protos::models::packet::Packet>>> =
 /// 递增序号，用于请求-响应关联。
 static SEQ: AtomicU64 = AtomicU64::new(1);
 
+/// Friendly text announced by the server just before it closes the connection
+/// (a `SERVER_SHUTDOWN` frame). Kept until the next successful connect so
+/// follow-up errors can point at the real reason instead of a generic
+/// "connection closed" message.
+static SHUTDOWN_NOTICE: LazyLock<Mutex<Option<String>>> = LazyLock::new(|| Mutex::new(None));
+
+/// Text to show for a `SERVER_SHUTDOWN` payload: the server's own message when
+/// present, otherwise the caller-provided localized fallback.
+fn shutdown_notice_text(payload: &[u8], fallback: &str) -> String {
+    if let Ok(resp) = protos::connection::session::DisconnectResponse::decode(payload) {
+        let msg = resp.message.trim();
+        if !msg.is_empty() {
+            return msg.to_string();
+        }
+    }
+    fallback.to_string()
+}
+
+/// Record the shutdown notice and surface it in the output queue. Returns the
+/// notice text that was recorded.
+fn record_server_shutdown(payload: &[u8]) -> String {
+    let fallback = crate::i18n::translate("std.prompt.conn.server_shutdown");
+    let text = shutdown_notice_text(payload, &fallback);
+    *SHUTDOWN_NOTICE.lock().unwrap() = Some(text.clone());
+    let display = format!("!! [system] {text}");
+    crate::push_queue::tc_cli_push_enqueue(&display.into());
+    text
+}
+
+/// Error message for a request that lost its connection: the shutdown notice
+/// when one was received, otherwise the generic closed-connection text.
+fn connection_closed_message(channel: &str) -> String {
+    if let Some(notice) = SHUTDOWN_NOTICE.lock().unwrap().clone() {
+        return notice;
+    }
+    format!("connection closed while waiting for response to `{channel}`")
+}
+
 /// 丢弃当前连接与残留响应队列：对端断开 / 写失败后调用。
 fn drop_connection() {
     CONNECTION.lock().unwrap().take();
@@ -190,6 +228,13 @@ fn connect_inner() -> std::result::Result<(), (i32, String)> {
         loop {
             match reader.read_frame() {
                 Ok((ft, buf)) => {
+                    if ft == frame_type::SERVER_SHUTDOWN {
+                        // The server announced its own shutdown: show the notice
+                        // and drop the connection instead of a generic error.
+                        record_server_shutdown(&buf);
+                        drop_connection();
+                        break;
+                    }
                     if ft != frame_type::PACKET {
                         continue;
                     }
@@ -210,6 +255,7 @@ fn connect_inner() -> std::result::Result<(), (i32, String)> {
     });
 
     RESP_QUEUE.lock().unwrap().clear();
+    SHUTDOWN_NOTICE.lock().unwrap().take();
     *CONNECTION.lock().unwrap() = Some(framed);
     Ok(())
 }
@@ -225,6 +271,7 @@ pub fn server_disconnect() -> Result {
             // 读线程读到 DisconnectResponse 后到 EOF 自然退出；稍等响应帧到达。
             thread::sleep(Duration::from_millis(100));
             RESP_QUEUE.lock().unwrap().clear();
+            SHUTDOWN_NOTICE.lock().unwrap().take();
             Result::success()
         }
         None => Result { code: 1, message: "not connected".into() },
@@ -277,6 +324,9 @@ fn send_request(channel: &str, payload: &[u8]) -> std::result::Result<Vec<u8>, (
     if let Err(e) = framed.write_frame(frame_type::PACKET, &req.encode_to_vec()) {
         drop(guard);
         drop_connection();
+        if let Some(notice) = SHUTDOWN_NOTICE.lock().unwrap().clone() {
+            return Err((22, notice));
+        }
         return Err((22, format!("write failed: {e}")));
     }
     drop(guard);
@@ -288,10 +338,7 @@ fn send_request(channel: &str, payload: &[u8]) -> std::result::Result<Vec<u8>, (
         }
         if CONNECTION.lock().unwrap().is_none() {
             RESP_QUEUE.lock().unwrap().clear();
-            return Err((
-                24,
-                format!("connection closed while waiting for response to `{channel}`"),
-            ));
+            return Err((24, connection_closed_message(channel)));
         }
         let resp = { RESP_QUEUE.lock().unwrap().pop_front() };
         if let Some(resp) = resp {
@@ -349,6 +396,35 @@ mod tests {
         let plain = handshake_read_failure("h:1", &other);
         assert!(plain.starts_with("handshake read failed"), "{plain}");
         assert!(!plain.contains("access policy"), "{plain}");
+    }
+
+    #[test]
+    fn shutdown_frame_maps_to_the_server_message() {
+        let resp = protos::connection::session::DisconnectResponse {
+            result: protos::connection::session::DisconnectResult::DisconnectSuccess as i32,
+            message: "Server is shutting down; connection closed.".to_string(),
+        };
+        assert_eq!(
+            shutdown_notice_text(&resp.encode_to_vec(), "fallback"),
+            "Server is shutting down; connection closed."
+        );
+        // A blank message falls back to the caller's localized text.
+        let blank = protos::connection::session::DisconnectResponse {
+            result: 1,
+            message: "   ".to_string(),
+        };
+        assert_eq!(shutdown_notice_text(&blank.encode_to_vec(), "fallback"), "fallback");
+        // A malformed payload falls back too instead of panicking.
+        assert_eq!(shutdown_notice_text(&[0xff, 0xff], "fallback"), "fallback");
+    }
+
+    #[test]
+    fn shutdown_notice_replaces_the_generic_closed_error() {
+        *SHUTDOWN_NOTICE.lock().unwrap() = Some("bye bye".to_string());
+        assert_eq!(connection_closed_message("send_message"), "bye bye");
+        SHUTDOWN_NOTICE.lock().unwrap().take();
+        let generic = connection_closed_message("send_message");
+        assert!(generic.contains("send_message"), "{generic}");
     }
 
     #[test]

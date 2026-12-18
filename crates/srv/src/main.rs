@@ -28,10 +28,11 @@ use std::collections::HashMap;
 use std::ffi::CString;
 use std::net::{Ipv6Addr, SocketAddrV6, TcpListener, TcpStream};
 use std::os::raw::c_void;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use which_dylib::{FindError, FindLibBuilder};
 
 mod init;
@@ -47,6 +48,40 @@ static SRV_CORE: OnceLock<Library> = OnceLock::new();
 /// 会话用户名：peer("ip:port") -> username（握手时写入）。
 static SESSION_USERS: LazyLock<Mutex<HashMap<String, String>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
+
+/// Set by the Ctrl-C / termination handler; polled by the accept loop and each
+/// client's writer thread.
+static SHUTTING_DOWN: AtomicBool = AtomicBool::new(false);
+
+/// How often an idle per-client writer wakes up to check for a shutdown request.
+const PUSH_POLL: Duration = Duration::from_millis(100);
+/// Upper bound for flushing the shutdown notice to one client.
+const SHUTDOWN_WRITE_TIMEOUT: Duration = Duration::from_millis(500);
+/// How long the server waits for connected clients to drain after a shutdown request.
+const SHUTDOWN_DRAIN_TIMEOUT: Duration = Duration::from_secs(3);
+
+/// The payload of a `SERVER_SHUTDOWN` frame: a `DisconnectResponse` whose
+/// message is localized once by the server.
+fn shutdown_payload() -> Vec<u8> {
+    protos::connection::session::DisconnectResponse {
+        result: protos::connection::session::DisconnectResult::DisconnectSuccess as i32,
+        message: crate::i18n::t("srv.shutdown").to_string(),
+    }
+    .encode_to_vec()
+}
+
+/// Notify one client that the server is going away, then close its socket.
+///
+/// Half-open or already-closed peers must not stall the shutdown: the write is
+/// bounded by a short timeout, failures are ignored, and the socket is shut
+/// down either way so the connection's reader thread wakes up and cleans up.
+fn send_shutdown_notice(framed: &mut TcpFramed) {
+    let _ = framed.stream().set_write_timeout(Some(SHUTDOWN_WRITE_TIMEOUT));
+    if let Err(err) = framed.write_frame(frame_type::SERVER_SHUTDOWN, &shutdown_payload()) {
+        srv_log!(Level::Info, "[srv] failed to send shutdown notice to a client: {err}");
+    }
+    let _ = framed.stream().shutdown(std::net::Shutdown::Both);
+}
 
 /// 从 peer 地址（"ip:port"）提取 ip 部分（兼容 IPv6-mapped IPv4 显示）。
 fn peer_ip(peer: &str) -> String {
@@ -178,9 +213,20 @@ fn handle_client(stream: TcpStream, symbols: SrvSymbols) {
         }
     };
     thread::spawn(move || {
-        while let Ok(bytes) = push_rx.recv() {
-            if writer_framed.write_frame(frame_type::PACKET, &bytes).is_err() {
+        loop {
+            // A graceful shutdown sends the notice before anything else.
+            if SHUTTING_DOWN.load(Ordering::SeqCst) {
+                send_shutdown_notice(&mut writer_framed);
                 break;
+            }
+            match push_rx.recv_timeout(PUSH_POLL) {
+                Ok(bytes) => {
+                    if writer_framed.write_frame(frame_type::PACKET, &bytes).is_err() {
+                        break;
+                    }
+                }
+                Err(mpsc::RecvTimeoutError::Timeout) => {}
+                Err(mpsc::RecvTimeoutError::Disconnected) => break,
             }
         }
     });
@@ -415,9 +461,34 @@ fn main() -> Result<()> {
         pusher_unregister,
     };
 
-    for conn in listener.incoming() {
-        match conn {
-            Ok(stream) => {
+    // Graceful shutdown: Ctrl-C (plus SIGTERM/SIGHUP on Unix via the
+    // `termination` feature) flips SHUTTING_DOWN; the accept loop stops taking
+    // new connections and each client's writer thread sends a shutdown notice.
+    // A second signal stops waiting for clients and exits immediately.
+    if let Err(err) = ctrlc::set_handler(|| {
+        if SHUTTING_DOWN.swap(true, Ordering::SeqCst) {
+            std::process::exit(130);
+        }
+    }) {
+        srv_log!(Level::Warn, "[srv] failed to install the shutdown handler: {err}");
+    }
+
+    // Non-blocking accept so the loop can observe SHUTTING_DOWN even when no
+    // new client arrives.
+    listener.set_nonblocking(true)?;
+    loop {
+        if SHUTTING_DOWN.load(Ordering::SeqCst) {
+            break;
+        }
+        match listener.accept() {
+            Ok((stream, _)) => {
+                if SHUTTING_DOWN.load(Ordering::SeqCst) {
+                    drop(stream);
+                    break;
+                }
+                // Windows sockets inherit the listener's non-blocking mode on
+                // accept; the per-connection code expects blocking I/O.
+                let _ = stream.set_nonblocking(false);
                 // 连接准入在 accept 之后、握手之前判定：被拒的对端拿不到任何字节。
                 match stream.peer_addr() {
                     Ok(peer) if !config.access.allows(peer.ip()) => {
@@ -438,11 +509,28 @@ fn main() -> Result<()> {
                 let symbols = symbols;
                 thread::spawn(move || handle_client(stream, symbols));
             }
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                thread::sleep(Duration::from_millis(50));
+            }
             Err(e) => {
                 srv_log!(Level::Info, "[srv] accept error: {e}");
             }
         }
     }
+    // Stop accepting new clients while the existing ones are being notified.
+    drop(listener);
+
+    // Wait for every client connection to receive the notice and clean up,
+    // bounded so a stalled peer cannot hang the process.
+    let deadline = Instant::now() + SHUTDOWN_DRAIN_TIMEOUT;
+    while !SESSION_USERS.lock().unwrap().is_empty() && Instant::now() < deadline {
+        thread::sleep(Duration::from_millis(25));
+    }
+    srv_log!(
+        Level::Info,
+        "[srv] shutdown complete ({} session(s) still registered)",
+        SESSION_USERS.lock().unwrap().len()
+    );
     Ok(())
 }
 
@@ -456,5 +544,55 @@ mod tests {
         // Welcome template keeps its placeholders for the caller to fill.
         assert!(t_lang(Lang::En, "srv.welcome").contains("{user}"));
         assert!(t_lang(Lang::ZhCn, "srv.welcome").contains("{ip}"));
+        // The shutdown notice is present in every locale.
+        assert!(t_lang(Lang::En, "srv.shutdown").contains("shutting down"));
+        assert!(!t_lang(Lang::ZhCn, "srv.shutdown").contains("message unavailable"));
+    }
+
+    /// Build a server/client `TcpFramed` pair sharing a fixed session key,
+    /// skipping the ECDH handshake (the cipher wiring is what matters here).
+    fn framed_pair() -> (net_frame::TcpFramed, net_frame::TcpFramed) {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let client_stream = std::net::TcpStream::connect(addr).unwrap();
+        let (server_stream, _) = listener.accept().unwrap();
+        let key = [7u8; net_frame::SESSION_KEY_LEN];
+        let mut server = net_frame::TcpFramed::new(server_stream);
+        let mut client = net_frame::TcpFramed::new(client_stream);
+        server.install_ciphers(
+            std::sync::Arc::new(net_frame::SessionCipher::new(&key)),
+            std::sync::Arc::new(net_frame::SessionCipher::new(&key)),
+        );
+        client.install_ciphers(
+            std::sync::Arc::new(net_frame::SessionCipher::new(&key)),
+            std::sync::Arc::new(net_frame::SessionCipher::new(&key)),
+        );
+        (server, client)
+    }
+
+    #[test]
+    fn shutdown_notice_reaches_the_client_over_an_encrypted_session() {
+        use prost::Message;
+        let (mut server, mut client) = framed_pair();
+        crate::send_shutdown_notice(&mut server);
+        let (ty, buf) = client.read_frame().unwrap();
+        assert_eq!(ty, net_frame::frame_type::SERVER_SHUTDOWN);
+        let resp = protos::connection::session::DisconnectResponse::decode(&buf[..]).unwrap();
+        assert_eq!(
+            resp.result,
+            protos::connection::session::DisconnectResult::DisconnectSuccess as i32
+        );
+        assert_eq!(resp.message, crate::i18n::t("srv.shutdown"));
+        // The server closes the socket right after the notice.
+        assert!(client.read_frame().is_err());
+    }
+
+    #[test]
+    fn shutdown_notice_does_not_hang_on_a_closed_peer() {
+        let (mut server, client) = framed_pair();
+        drop(client);
+        let start = std::time::Instant::now();
+        crate::send_shutdown_notice(&mut server);
+        assert!(start.elapsed() < std::time::Duration::from_secs(2));
     }
 }

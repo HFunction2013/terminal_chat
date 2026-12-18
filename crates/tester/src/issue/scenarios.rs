@@ -1301,6 +1301,15 @@ pub fn all() -> Vec<Scenario> {
             title: "Windows-style aliases route to the file-operation commands",
             kind: Live(s160_windows_aliases),
         },
+        Scenario {
+            issue: 162,
+            title: "server shutdown notice maps to a friendly client message",
+            kind: unit(
+                "cli-core",
+                Lib,
+                "network::tests::shutdown_frame_maps_to_the_server_message",
+            ),
+        },
     ]
 }
 

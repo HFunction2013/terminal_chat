@@ -19,3 +19,9 @@ en = "connection refused: this address is not allowed by the server's access pol
 zh = "连接被拒绝：该地址不在服务端的准入策略允许范围内"
 zh-tw = "連線被拒絕：該位址不在伺服器的准入策略允許範圍內"
 ja = "接続が拒否されました：このアドレスはサーバーのアクセス許可リストにありません"
+
+[srv.shutdown]
+en = "Server is shutting down; connection closed."
+zh = "服务端正在关闭，连接已断开。"
+zh-tw = "伺服器正在關閉，連線已中斷。"
+ja = "サーバーがシャットダウンしています。接続が切断されました。"
