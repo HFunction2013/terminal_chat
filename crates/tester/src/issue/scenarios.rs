@@ -1310,6 +1310,15 @@ pub fn all() -> Vec<Scenario> {
                 "network::tests::shutdown_frame_maps_to_the_server_message",
             ),
         },
+        Scenario {
+            issue: 179,
+            title: "tcmd scaffolds client and server plugin templates",
+            kind: unit(
+                "tcmd",
+                Bins,
+                "scaffold::tests::cli_scaffold_creates_commented_templates_and_registers_member",
+            ),
+        },
     ]
 }
 

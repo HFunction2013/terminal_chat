@@ -1,10 +1,11 @@
-# Development aliases for launching server/client instances via the `tester` crate.
-# Extra arguments are forwarded through, e.g.:
-#   cargo runTest -- --count 3 --tui
-#   cargo runServer -- --port 50051
-#   cargo runClient -- --count 2
+# Development aliases kept for backwards compatibility; they delegate to the
+# cross-platform `tcmd` dispatcher (see scripts/tcmd.sh|bat|ps1).
+# Prefer calling `scripts/tcmd.*` or the root `tcmd.*` wrappers directly:
+#   scripts/tcmd.sh test -- --count 3 --tui
+#   scripts/tcmd.sh server -- --port 50051
+#   scripts/tcmd.sh client -- --count 2
 
 [alias]
-runTest = ["run", "-p", "tester", "--", "test"]
-runServer = ["run", "-p", "tester", "--", "server"]
-runClient = ["run", "-p", "tester", "--", "client"]
+runTest = ["run", "--quiet", "-p", "tcmd", "--", "test"]
+runServer = ["run", "--quiet", "-p", "tcmd", "--", "server"]
+runClient = ["run", "--quiet", "-p", "tcmd", "--", "client"]

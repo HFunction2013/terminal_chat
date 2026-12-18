@@ -4,7 +4,7 @@ This tutorial scaffolds a small client plugin from scratch, loads it locally, an
 
 ## 1. Create the crate
 
-Add a new cdylib crate under `crates/plugins/`, for example `crates/plugins/my-plugin`.
+Add a new cdylib crate under `crates/plugins/`, for example `crates/plugins/my-plugin`. The fastest start is the scaffold generator: `scripts/tcmd.sh plugin new my-plugin my-ns --cli` (omit `my-ns` to reuse the plugin name; pass `--srv` for a server skeleton). It creates the crate with a commented `commands.yaml` / `translations.toml` template, a `lib.rs` that prints `hello from plugin <name>` on load, and registers the crate in the workspace members. The manual steps below show what the scaffold contains.
 
 `Cargo.toml`:
 

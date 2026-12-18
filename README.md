@@ -44,12 +44,16 @@ tc> connect
 
 ### Dev shortcuts
 
-The `tester` crate wraps common dev launches; Cargo aliases forward extra arguments:
+The `tcmd` dispatcher wraps the `tester` workflows and plugin scaffolding. Use the
+platform script (`scripts/tcmd.sh`, `scripts/tcmd.bat`, `scripts/tcmd.ps1`, or the root
+`tcmd.sh` / `tcmd.bat` / `tcmd.ps1` wrappers); the old Cargo aliases (`cargo runTest`,
+`cargo runServer`, `cargo runClient`) still work and delegate to `tcmd`:
 
 ```sh
-cargo runTest -- --count 2 --tui   # start the server, then open N auto-connected clients
-cargo runServer -- --port 50051    # start the server in the foreground
-cargo runClient -- --count 2       # open N clients; assumes the server is running
+scripts/tcmd.sh test -- --count 2 --tui   # start the server, then open N auto-connected clients
+scripts/tcmd.sh server -- --port 50051    # start the server in the foreground
+scripts/tcmd.sh client -- --count 2       # open N clients; assumes the server is running
+scripts/tcmd.sh plugin new my-plugin my-ns --cli   # scaffold crates/plugins/my-plugin (namespace defaults to the plugin name)
 ```
 
 The client accepts `--auto-connect` to connect to `127.0.0.1:50051` with a random nickname on startup (used by `tester`); without it, the client waits for you to connect manually.

@@ -19,6 +19,7 @@ members = [
     "crates/lsh",
     "crates/edit-tui",
     "crates/tester",
+    "crates/tcmd",
     "crates/net-frame",
 ]
 resolver = "2"

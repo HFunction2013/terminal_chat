@@ -20,6 +20,7 @@ core behavior is unambiguous may proceed with the contested detail left out and 
 | #185 | GUI toolkit choice: egui / iced / system GTK / skeleton-only this round. | Pending reply |
 | #152 (audit) | `i18n/edit.toml` is vendored framework data: its generated module is written to `OUT_DIR` but never `include!`d by any crate, so missing zh/zh-tw/ja entries do not surface at runtime. Wiring the edit-tui i18n lookup, backfilling those entries, or pruning the file is a separate decision; the shipped cli/srv host dictionaries and plugin `translations.toml` files are already four-locale complete and are enforced by `validate_schemas.py`. | Pending reply |
 | #160 | Should the Windows-style aliases (`del`, `dir`) be registered only on Windows via a platform condition, or statically on every platform (as the current `aliases` field does)? The core table and `commands.schema.json` currently have no platform gate; a conditional mechanism would belong to the `#If`/scoping work tracked in #165. The alias names and the user-doc table land either way. | Pending reply |
+| #161 | What "host-side hooks" should `srv-core` expose? `cli-core` has a concrete host callback surface (terminal suspend/resume) plus `#[register_hook]` chains on nearly every export, while `srv-core` has the hook chains on most exports already but no host callback surface, and its pusher (`tc_srv_pusher_*`) and channel-handler (`set_channel_handler` / `clear_channel_handler` / `has_channel_handler`) exports use raw/no-chain signatures. Should #161 only document the existing chains, convert those remaining exports to `#[register_hook]` (and which ABI), or add a specific server host callback (e.g. for shutdown/logging)? | Pending reply |
 
 ## Reconfirmed certain items
 
@@ -27,7 +28,7 @@ The following are explicit in the handwritten checklist and are not blocked:
 `#150` per-issue test files, `#151` prior-item sweep, `#152` missing translations, `#153`
 msg completion excludes self, `#154` branch display, `#155` key/id leak fallback, `#156`
 QUIET self-mute, `#157` key binding split, `#158` interpolated strings, `#159` option
-descriptions, `#160` Windows aliases, `#161` srv-core hooks, `#162` shutdown notice, `#165`
+descriptions, `#160` Windows aliases, `#162` shutdown notice, `#165`
 default rc + conditionals, `#166` cli PORTABLE, `#167` source/mksource, `#168` LOGLEVEL and
 cli log file, `#171` remove `pb_len`, `#172` startup animation/API, `#173` sidebar
 click/double-click model, `#174` panel toggles, `#178` packets.yaml + cmd-gen, `#179` tcmd
