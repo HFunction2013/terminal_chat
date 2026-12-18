@@ -23,7 +23,7 @@ conventions and known pitfalls that are easy to rediscover the hard way.
   editor terminal UI and supporting crates.
 - `crates/tester` — headless integration harness; `issue` scenarios run against shared server
   and client instances with isolated HOME directories.
-- `i18n/` — host dictionaries: `cli.toml`, `srv.toml`, `edit.toml`; four languages
+- `i18n/` — host dictionaries: `cli.toml`, `srv.toml`; four languages
   `en-us`, `zh-cn`, `zh-tw`, `ja`. Plugin dictionaries live in each plugin root as
   `translations.toml`.
 - `schemas/` — JSON schemas for `commands.yaml`, `tcsrvinit.toml`, `translations.toml`.

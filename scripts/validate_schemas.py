@@ -30,9 +30,7 @@ PROBE_KEYS = {"srv.test.zh_fallback_probe"}
 PLACEHOLDER_RE = re.compile(r"\{[A-Za-z0-9_]+\}")
 
 # Host dictionaries compiled into cli/srv, plus plugin dictionaries registered
-# into the core DICT. `i18n/edit.toml` is vendored framework data: its generated
-# module is not included by any crate, so locale gaps there are tracked in
-# docs/deferred-decisions.md instead of enforced here.
+# into the core DICT. All of them are checked for four-locale completeness.
 I18N_DICTIONARIES = [
     ROOT / "i18n" / "cli.toml",
     ROOT / "i18n" / "srv.toml",
