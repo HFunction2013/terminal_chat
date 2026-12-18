@@ -37,6 +37,33 @@ pub const INIT_FILE: &str = "tcsrvinit.toml";
 /// Plugin loaded when the file does not name one.
 pub const DEFAULT_PLUGIN: &str = "srv_standard";
 
+/// Where the server keeps its data directory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DataDirMode {
+    /// `TC_SRV_DATA_DIR` when set, else `~/.terminal_chat/server`.
+    #[default]
+    NonPortable,
+    /// A `terminal_chat` directory next to the running executable.
+    Portable,
+}
+
+impl DataDirMode {
+    fn parse(raw: &str) -> Result<DataDirMode, String> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "portable" => Ok(DataDirMode::Portable),
+            "non_portable" | "non-portable" => Ok(DataDirMode::NonPortable),
+            other => Err(format!("unknown data_dir `{other}` (use portable or non_portable)")),
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            DataDirMode::NonPortable => "non_portable",
+            DataDirMode::Portable => "portable",
+        }
+    }
+}
+
 /// Who may open a TCP connection.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Mode {
@@ -152,6 +179,10 @@ impl Access {
 pub struct InitConfig {
     pub plugins: Vec<String>,
     pub access: Access,
+    /// Optional listen port from the startup file. `--port` and `SRV_PORT`
+    /// still take precedence over this value.
+    pub port: Option<u16>,
+    pub data_dir_mode: DataDirMode,
     /// Files that were actually read, in the order they were applied.
     pub sources: Vec<PathBuf>,
 }
@@ -164,9 +195,11 @@ impl InitConfig {
             self.sources.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(" + ")
         };
         format!(
-            "plugins=[{}] access={{ {} }} from {}",
+            "plugins=[{}] access={{ {} }} port={} data_dir={} from {}",
             self.plugins.join(", "),
             self.access.describe(),
+            self.port.map(|p| p.to_string()).unwrap_or_else(|| "default".to_string()),
+            self.data_dir_mode.as_str(),
             sources
         )
     }
@@ -177,6 +210,8 @@ impl InitConfig {
 struct RawFile {
     plugins: Option<RawPlugins>,
     access: Option<RawAccess>,
+    port: Option<u16>,
+    data_dir: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -193,13 +228,35 @@ struct RawAccess {
 }
 
 /// Candidate files in the order they are applied (later overrides earlier).
-fn lookup_paths() -> Vec<PathBuf> {
-    vec![logging::data_dir().join(INIT_FILE), PathBuf::from(INIT_FILE)]
+/// Read the startup configuration; an invalid file aborts startup.
+///
+/// The working-directory file is inspected first so `data_dir = "portable"`
+/// can redirect the primary lookup to the directory next to the executable.
+/// The data-dir file is applied first, then the working-directory file, so
+/// the working-directory file still wins per key.
+pub fn load() -> Result<InitConfig, String> {
+    let cwd = PathBuf::from(INIT_FILE);
+    let hint = data_dir_hint(&cwd)?;
+    let data_path = logging::resolve_data_dir(hint).join(INIT_FILE);
+    let mut paths = vec![data_path.clone()];
+    if data_path != cwd {
+        paths.push(cwd);
+    }
+    load_from(&paths)
 }
 
-/// Read the startup configuration; an invalid file aborts startup.
-pub fn load() -> Result<InitConfig, String> {
-    load_from(&lookup_paths())
+/// Read only `data_dir` from one candidate file; missing file means default.
+fn data_dir_hint(path: &PathBuf) -> Result<DataDirMode, String> {
+    let text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(DataDirMode::default()),
+        Err(err) => return Err(format!("{}: {err}", path.display())),
+    };
+    let raw: RawFile = toml::from_str(&text).map_err(|err| format!("{}: {err}", path.display()))?;
+    match raw.data_dir {
+        Some(raw_mode) => DataDirMode::parse(&raw_mode),
+        None => Ok(DataDirMode::default()),
+    }
 }
 
 /// Same as [`load`] but with explicit candidates, for tests.
@@ -207,6 +264,8 @@ fn load_from(paths: &[PathBuf]) -> Result<InitConfig, String> {
     let mut plugins: Option<Vec<String>> = None;
     let mut mode: Option<String> = None;
     let mut ips: Option<Vec<String>> = None;
+    let mut port: Option<u16> = None;
+    let mut data_dir: Option<String> = None;
     let mut sources = Vec::new();
 
     for path in paths {
@@ -221,6 +280,15 @@ fn load_from(paths: &[PathBuf]) -> Result<InitConfig, String> {
             if let Some(load) = plugins_file.load {
                 plugins = Some(load);
             }
+        }
+        if let Some(p) = raw.port {
+            if p == 0 {
+                return Err(format!("{}: `port` must be between 1 and 65535", path.display()));
+            }
+            port = Some(p);
+        }
+        if let Some(d) = raw.data_dir {
+            data_dir = Some(d);
         }
         if let Some(access_file) = raw.access {
             if let Some(mode_file) = access_file.mode {
@@ -248,7 +316,12 @@ fn load_from(paths: &[PathBuf]) -> Result<InitConfig, String> {
         rules.push(rule);
     }
 
-    Ok(InitConfig { plugins, access: Access { mode, rules }, sources })
+    let data_dir_mode = match data_dir {
+        Some(raw) => DataDirMode::parse(&raw)?,
+        None => DataDirMode::default(),
+    };
+
+    Ok(InitConfig { plugins, access: Access { mode, rules }, port, data_dir_mode, sources })
 }
 
 /// `srv-standard` and `srv_standard` name the same library; keep one spelling.
@@ -303,6 +376,26 @@ mod tests {
         assert_eq!(cfg.access.mode, Mode::Off);
         assert!(cfg.access.allows(Ipv4Addr::new(203, 0, 113, 9).into()));
         assert!(cfg.sources.is_empty());
+    }
+
+    #[test]
+    fn port_and_data_dir_merge_and_unknown_mode_is_rejected() {
+        let dir = temp_dir("portmode");
+        let first = write(&dir, "first.toml", "port = 60000\n");
+        let second = write(&dir, "second.toml", "data_dir = \"portable\"\n");
+        let cfg = load_from(&[first, second]).unwrap();
+        assert_eq!(cfg.port, Some(60000));
+        assert_eq!(cfg.data_dir_mode, DataDirMode::Portable);
+        assert_eq!(cfg.data_dir_mode.as_str(), "portable");
+
+        let bad = write(&dir, "bad.toml", "data_dir = \"usb\"\n");
+        assert!(load_from(&[bad]).unwrap_err().contains("unknown data_dir"));
+
+        let zero = write(&dir, "zero.toml", "port = 0\n");
+        assert!(load_from(&[zero]).unwrap_err().contains("port"));
+
+        let over: Result<u16, _> = "70000".parse();
+        assert!(over.is_err());
     }
 
     #[test]

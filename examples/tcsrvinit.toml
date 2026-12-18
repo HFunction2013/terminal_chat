@@ -2,6 +2,13 @@
 # Copy to <TC_SRV_DATA_DIR>/tcsrvinit.toml (or ./tcsrvinit.toml, which wins).
 # Every key is optional; deleting the file restores the built-in defaults.
 
+# Optional listen port. Precedence: --port flag > SRV_PORT env > this value > 50051.
+# port = 50051
+
+# Data directory mode: "non_portable" (default, TC_SRV_DATA_DIR / ~/.terminal_chat/server)
+# or "portable" (a terminal_chat folder next to the executable).
+# data_dir = "non_portable"
+
 [plugins]
 # Shared libraries to load at startup, in this order.
 # `srv-standard` and `srv_standard` name the same library.

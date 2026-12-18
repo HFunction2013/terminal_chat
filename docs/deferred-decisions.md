@@ -7,7 +7,7 @@ core behavior is unambiguous may proceed with the contested detail left out and 
 | Issue | Blocking question | Status |
 |---|---|---|
 | #164 | What is the third plugin search directory? The handwritten list duplicates the second. Candidates: `~/.terminal_chat/plugins`, a `TC_PLUGIN_DIR` env-var directory, or drop the third entry. | Pending reply |
-| #163 | Port precedence among `tcsrvinit.toml`, `--port` flag and `SRV_PORT` env var. The portable/non-portable data-dir mode is unambiguous and may proceed. | Pending reply |
+| #163 | Port precedence among `tcsrvinit.toml`, `--port` flag and `SRV_PORT` env var. | Decided: precedence `--port` flag > `SRV_PORT` env > `tcsrvinit.toml` `port` > `50051`; portable data dir resolves to `terminal_chat` next to the executable; `data_dir` values `portable` / `non_portable` (default). |
 | #169 | Exact reserved internal prompt namespace name (`internal` vs `_internal`). The central `enable-tui` flag and `commands.yaml` type gate may proceed. | Pending reply |
 | #175 | Whether the connect flow should merge server/username into one titled form, or stay sequential. The local/remote file picker style alignment may proceed. | Pending reply |
 | #176 | Hard size targets per artifact; whether `panic=abort` and full LTO are acceptable. Baseline measurement and low-risk wins may proceed. | Pending reply |

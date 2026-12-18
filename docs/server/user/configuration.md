@@ -6,7 +6,7 @@ Everything the server needs is decided by command-line arguments, environment va
 
 | Setting | How to set it | Default |
 | --- | --- | --- |
-| Port | `--port <N>` argument, else `SRV_PORT`, else built-in default | `50051` |
+| Port | `--port <N>` argument, else `SRV_PORT`, else `port` in `tcsrvinit.toml`, else built-in default | `50051` |
 | Listen address | fixed: the unspecified dual-stack socket `[::]` | — |
 
 The server binds `[::]:<port>`, which accepts IPv6 and IPv4-mapped IPv6 connections. It does not bind a specific interface; restrict access with a firewall or run it inside a container network if you need isolation.
@@ -33,6 +33,9 @@ The server reads an optional TOML file at startup and then never looks at it aga
 Without the file, the server loads `srv_standard` and accepts every connection — exactly the behaviour of earlier releases.
 
 ```toml
+port = 60000        # optional; --port and SRV_PORT still win
+data_dir = "portable"   # optional; portable | non_portable (default)
+
 [plugins]
 load = ["srv_standard"]
 
@@ -40,6 +43,12 @@ load = ["srv_standard"]
 mode = "allow"
 ips = ["10.0.0.0/8", "203.0.113.7", "2001:db8::/32"]
 ```
+
+### `port` and `data_dir`
+
+`port` sets the default listen port; precedence is `--port` flag → `SRV_PORT` environment variable → `tcsrvinit.toml` `port` → `50051`. `0` or values above 65535 are startup errors.
+
+`data_dir` selects where the server keeps `chunks/`, `index.yaml`, `logs/` and its startup file: `non_portable` (default) keeps the `TC_SRV_DATA_DIR` / `~/.terminal_chat/server` rule, while `portable` resolves the data directory to a `terminal_chat` folder next to the running executable. Because the working-directory `./tcsrvinit.toml` is read first to discover this mode, put `data_dir = "portable"` there when switching an existing installation. Any other value is a startup error.
 
 ### `[plugins] load`
 
@@ -87,7 +96,7 @@ The server never guesses: a typo must not quietly become "allow everyone". A cop
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
-| `TC_SRV_DATA_DIR` | Root for persisted upload blocks, the VFS index and log files | `~/.terminal_chat/server/` |
+| `TC_SRV_DATA_DIR` | Root for persisted upload blocks, the VFS index and log files (ignored in `portable` mode) | `~/.terminal_chat/server/` |
 
 The same variable is honoured by both the host (log files) and the `srv-standard` plugin (blocks and index), so setting it once keeps everything in one place:
 

@@ -388,8 +388,6 @@ fn refuse_connection(stream: TcpStream, peer: &str) {
 }
 
 fn main() -> Result<()> {
-    logging::init();
-
     // 获取 srv-core 符号（fn 指针，便于跨线程调用）。
     let load_plugin: LoadPluginFn = *unsafe { get_srv_core().get(b"load_plugin") }
         .map_err(|e| anyhow!("Failed to find symbol 'load_plugin': {e}"))?;
@@ -416,6 +414,13 @@ fn main() -> Result<()> {
             std::process::exit(1);
         }
     };
+    // 数据目录：portable 放在可执行文件旁的 terminal_chat/，否则沿用
+    // TC_SRV_DATA_DIR / ~/.terminal_chat/server。解析结果同时传给插件
+    //（插件通过 TC_SRV_DATA_DIR 读取），再初始化日志文件。
+    let data_dir = logging::resolve_data_dir(config.data_dir_mode);
+    unsafe { std::env::set_var(logging::DATA_ENV, &data_dir) };
+    logging::set_data_dir(data_dir);
+    logging::init();
     srv_log!(Level::Info, "[srv] config: {}", config.describe());
 
     // 插件清单来自配置；缺省或为空时回退到 srv_standard。
@@ -433,11 +438,12 @@ fn main() -> Result<()> {
         srv_log!(Level::Info, "[srv] plugin {name} loaded.");
     }
 
-    // 端口：--port <N> 参数 > SRV_PORT 环境变量 > 默认 50051。
+    // 端口：--port <N> 参数 > SRV_PORT 环境变量 > tcsrvinit.toml 的 port > 默认 50051。
     let port = std::env::args()
         .position(|a| a == "--port")
         .and_then(|i| std::env::args().nth(i + 1))
         .or_else(|| std::env::var("SRV_PORT").ok())
+        .or_else(|| config.port.map(|p| p.to_string()))
         .unwrap_or_else(|| "50051".to_string());
     let port_str = port;
     let port: u16 =

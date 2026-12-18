@@ -10,6 +10,7 @@
 //! `silly`; default `info`). The file receives the same lines that reach
 //! stdout, filtered by level; errors are never filtered out.
 
+use crate::init::DataDirMode;
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::path::PathBuf;
@@ -54,6 +55,7 @@ impl Level {
 }
 
 static LEVEL: OnceLock<Level> = OnceLock::new();
+static DATA_DIR: OnceLock<PathBuf> = OnceLock::new();
 static SINK: LazyLock<Mutex<Option<File>>> = LazyLock::new(|| Mutex::new(None));
 
 /// Create the log file for this process and remember its path.
@@ -91,12 +93,36 @@ fn write_line(level: Level, message: &str) {
     }
 }
 
-pub(crate) fn data_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var(DATA_ENV) {
-        return PathBuf::from(dir);
+/// Resolve the data directory for `mode` without installing it.
+///
+/// `Portable` puts a `terminal_chat` folder next to the running executable;
+/// `NonPortable` keeps the `TC_SRV_DATA_DIR` / `~/.terminal_chat/server` rule.
+pub(crate) fn resolve_data_dir(mode: DataDirMode) -> PathBuf {
+    match mode {
+        DataDirMode::Portable => std::env::current_exe()
+            .ok()
+            .and_then(|exe| exe.parent().map(|dir| dir.join("terminal_chat")))
+            .unwrap_or_else(|| PathBuf::from("terminal_chat")),
+        DataDirMode::NonPortable => {
+            if let Ok(dir) = std::env::var(DATA_ENV) {
+                return PathBuf::from(dir);
+            }
+            let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
+            PathBuf::from(home).join(".terminal_chat").join("server")
+        }
     }
-    let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    PathBuf::from(home).join(".terminal_chat").join("server")
+}
+
+/// Install the resolved data directory before logging is initialized.
+pub(crate) fn set_data_dir(dir: PathBuf) {
+    let _ = DATA_DIR.set(dir);
+}
+
+pub(crate) fn data_dir() -> PathBuf {
+    if let Some(dir) = DATA_DIR.get() {
+        return dir.clone();
+    }
+    resolve_data_dir(DataDirMode::NonPortable)
 }
 
 /// Current UTC date (`YYYY-MM-DD`) and clock (`HHMMSS`) without pulling in a

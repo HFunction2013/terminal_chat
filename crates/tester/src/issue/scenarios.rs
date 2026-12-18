@@ -1328,6 +1328,15 @@ pub fn all() -> Vec<Scenario> {
                 "channels::tests::has_channel_handler_runs_registered_after_hook",
             ),
         },
+        Scenario {
+            issue: 163,
+            title: "tcsrvinit supports optional port and portable data dir mode",
+            kind: unit(
+                "srv",
+                Bins,
+                "init::tests::port_and_data_dir_merge_and_unknown_mode_is_rejected",
+            ),
+        },
     ]
 }
 
