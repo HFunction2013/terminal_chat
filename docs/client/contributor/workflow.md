@@ -45,6 +45,8 @@ Heavy or large test suites and full workspace builds should be run on a GitHub A
 
 ## Dev launcher
 
+Release packages use the workspace `[profile.release]`: full LTO, `panic = "abort"`, symbol stripping, `opt-level = 3`, one codegen unit. Artifact sizes are compared by building `cargo build --release --locked -p cli -p srv -p cli-core -p srv-core -p cli-standard -p srv-standard` before/after changes; there is no hard size gate.
+
 The `tester` crate is a dev-only helper (not shipped in release archives) that launches server/client instances in separate terminal windows. Before spawning any instance it runs `cargo build --workspace` so the runtime-dlopen'd core/standard cdylibs are rebuilt; a bare `cargo run -p cli` / `-p srv` does not pick up changes to those libraries, since they live outside the host crate's cargo build graph. It then launches the built `target/debug/cli` / `target/debug/srv` binaries directly. `tcmd` is the cross-platform dispatcher for the `tester` workflows; use `scripts/tcmd.sh` / `scripts/tcmd.bat` / `scripts/tcmd.ps1` (or the root `tcmd.*` wrappers). The legacy Cargo aliases delegate to `tcmd`:
 
 ```sh

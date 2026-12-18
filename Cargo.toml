@@ -35,6 +35,9 @@ authors = ["HFunction2013"]
 [profile.release]
 opt-level = 3
 codegen-units = 1
+lto = "fat"
+panic = "abort"
+strip = true
 
 [workspace.dependencies]
 cli-core-types = { path = "./crates/cli-core-types" }
