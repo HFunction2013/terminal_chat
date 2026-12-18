@@ -114,10 +114,13 @@ pub fn get_all_channels(out: Out<'_, safer_ffi::vec::Vec<ChannelMetadata>>) -> R
     Result::success()
 }
 
-/// 绑定频道的处理函数（FFI 导出，两参数故不用 `register_hook`）。
+/// 绑定频道的处理函数。
 ///
 /// `handler` 必须是插件导出的 `extern "C" fn(*const Packet) -> PacketResult`
 /// 函数指针。成功返回 `Result::success()`，频道不存在或重复绑定返回错误。
+///
+/// 函数指针参数无法进入 hook 链（宏为每个业务参数生成克隆/可变指针），
+/// 故此导出保持普通 `#[ffi_export]`；注册/注销/查询仍可通过钩子观察。
 #[ffi_export]
 pub fn set_channel_handler(channel_name: &safer_ffi::String, handler: ChannelHandlerFn) -> Result {
     let map = CHANNEL_MAP.lock().unwrap();
@@ -131,7 +134,7 @@ pub fn set_channel_handler(channel_name: &safer_ffi::String, handler: ChannelHan
 }
 
 /// 移除频道的处理函数。
-#[ffi_export]
+#[register_hook]
 pub fn clear_channel_handler(channel_name: &safer_ffi::String) -> Result {
     let mut handlers = CHANNEL_HANDLERS.lock().unwrap();
     if handlers.remove(&channel_name.to_string()).is_some() {
@@ -142,7 +145,7 @@ pub fn clear_channel_handler(channel_name: &safer_ffi::String) -> Result {
 }
 
 /// 频道是否绑定了处理函数。
-#[ffi_export]
+#[register_hook]
 pub fn has_channel_handler(channel_name: &safer_ffi::String) -> Result {
     let handlers = CHANNEL_HANDLERS.lock().unwrap();
     if handlers.contains_key(&channel_name.to_string()) {
@@ -162,4 +165,30 @@ pub(crate) fn find_channel_handler(name: &str) -> Option<ChannelHandlerFn> {
 pub(crate) fn channel_registered(name: &str) -> bool {
     let map = CHANNEL_MAP.lock().unwrap();
     map.contains_key(name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static AFTER_CALLS: AtomicUsize = AtomicUsize::new(0);
+
+    /// `has_channel_handler` (and other single-argument exports) participate in
+    /// the same Before/On/After hook chain as `cli-core` functions.
+    extern "C" fn count_after(_name: *const safer_ffi::String) -> bool {
+        AFTER_CALLS.fetch_add(1, Ordering::SeqCst);
+        false
+    }
+
+    #[test]
+    fn has_channel_handler_runs_registered_after_hook() {
+        AFTER_CALLS.store(0, Ordering::SeqCst);
+        register_after_has_channel_handler(count_after);
+        let name: safer_ffi::String = "no-such-channel".into();
+        let res = unsafe { has_channel_handler(&name) };
+        clear_has_channel_handler_hooks();
+        assert_ne!(res.code, 0);
+        assert_eq!(AFTER_CALLS.load(Ordering::SeqCst), 1);
+    }
 }

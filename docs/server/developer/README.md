@@ -13,7 +13,7 @@ Read this page, then [channels](channels.md), [packets and sessions](packets-and
 | `on_shutdown_plugin` | `OnShutdownPluginFn` | Optional cleanup; called when the plugin is unregistered |
 | channel handlers | `ChannelHandlerFn` | One per registered channel; receive the decoded packet, return response bytes |
 
-All symbols cross a C ABI produced by `safer-ffi` + `hook_macro`. Types live in `srv-core-types`; function-pointer aliases are generated from the core source by its `build.rs`, so adding a hook to `srv-core` automatically gives plugins a matching `…Fn` alias.
+All symbols cross a C ABI produced by `safer-ffi` + `hook_macro`. Types live in `srv-core-types`; function-pointer aliases are generated from the core source by its `build.rs`, so adding a hook to `srv-core` automatically gives plugins a matching `…Fn` alias. Most `srv-core` exports are wrapped in `#[register_hook]`, so plugins (and the host) can also resolve `register_before_<name>`, `register_on_<name>`, `register_after_<name>` and `clear_<name>_hooks` to observe or short-circuit them; `set_channel_handler` (function-pointer argument) and the raw `tc_srv_pusher_*` helpers are intentionally plain C exports. See [hooks](../../contributor/architecture.md#hooks).
 
 ## Minimal plugin skeleton
 

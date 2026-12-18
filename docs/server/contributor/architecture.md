@@ -66,3 +66,9 @@ These primitives take **already-encoded frame payloads**. Fan-out is a core conc
 | Log file creation and levels | `crates/srv/src/logging.rs` |
 
 Keeping that table true is the main architectural rule: a patch that writes frames from a plugin, or stores frequency state in the host, is a regression even if it works.
+
+## Hooks
+
+`srv-core` exports use the same `#[register_hook]` chain as `cli-core`: every annotated function (`register_channel`, `on_recieve_packet`, `add_session`, `print_content`, …) gets a `before_<name>` / `on_<name>` / `after_<name>` registration symbol and `clear_<name>_hooks`. Before/On/After hooks receive cloned parameters (`*mut` for Before, `*const` for On/After); returning `true` interrupts the chain. `srv-core-types/build.rs` scans the annotated functions and generates the matching `Before<Name>FnHook` / `On<Name>FnHook` / `After<Name>FnHook` and register types, so host and plugins resolve the registration symbols the same way they resolve plain hooks.
+
+`clear_channel_handler` and `has_channel_handler` are part of the hook surface. `set_channel_handler` stays a plain `#[ffi_export]` because its second parameter is a function pointer, which the hook macro cannot clone into a hook argument; `tc_srv_pusher_*` keeps its raw C ABI for the same transport-level reason and is intentionally outside the chain. There is no server-side equivalent of `cli-core`'s terminal suspend/resume host callback, because the server owns no terminal.

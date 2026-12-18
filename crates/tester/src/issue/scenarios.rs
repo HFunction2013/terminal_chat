@@ -1319,6 +1319,15 @@ pub fn all() -> Vec<Scenario> {
                 "scaffold::tests::cli_scaffold_creates_commented_templates_and_registers_member",
             ),
         },
+        Scenario {
+            issue: 161,
+            title: "srv-core exports run the before/on/after hook chain",
+            kind: unit(
+                "srv-core",
+                Lib,
+                "channels::tests::has_channel_handler_runs_registered_after_hook",
+            ),
+        },
     ]
 }
 
