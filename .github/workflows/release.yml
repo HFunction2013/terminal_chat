@@ -51,12 +51,12 @@ jobs:
           STAGE=staging
           ART_OS=${{ matrix.artifact_os }}
           ART_ARCH=${{ matrix.artifact_arch }}
-          mkdir -p "$STAGE/cli/docs/user" "$STAGE/cli/docs/developer" "$STAGE/srv/docs/server" dist
+          mkdir -p "$STAGE/cli/docs/user" "$STAGE/cli/docs/developer" "$STAGE/cli/plugins" "$STAGE/srv/docs/server" "$STAGE/srv/plugins" dist
 
           # Client package: cli host + cli_core + cli_standard + docs + license/readme
           cp "$REL/tccli" "$STAGE/cli/"
           cp "$REL"/libcli_core.* "$STAGE/cli/"
-          cp "$REL"/libcli_standard.* "$STAGE/cli/"
+          cp "$REL"/libcli_standard.* "$STAGE/cli/plugins/"
           cp README.md LICENSE "$STAGE/cli/"
           cp docs/client/user/README.md docs/client/user/commands.md docs/client/user/shortcuts.md docs/client/user/logging.md "$STAGE/cli/docs/user/"
           cp docs/client/developer/*.md "$STAGE/cli/docs/developer/"
@@ -65,7 +65,7 @@ jobs:
           # Server package: srv host + srv_core + srv_standard + server guide + license/readme
           cp "$REL/tcsrv" "$STAGE/srv/"
           cp "$REL"/libsrv_core.* "$STAGE/srv/"
-          cp "$REL"/libsrv_standard.* "$STAGE/srv/"
+          cp "$REL"/libsrv_standard.* "$STAGE/srv/plugins/"
           cp README.md LICENSE "$STAGE/srv/"
           cp docs/server/user/*.md "$STAGE/srv/docs/server/"
           cp examples/tcsrvinit.toml schemas/tcsrvinit.schema.json "$STAGE/srv/"
@@ -84,12 +84,12 @@ jobs:
           $Stage = "staging"
           $ArtOs = "${{ matrix.artifact_os }}"
           $ArtArch = "${{ matrix.artifact_arch }}"
-          New-Item -ItemType Directory -Force "$Stage/cli/docs/user", "$Stage/cli/docs/developer", "$Stage/srv/docs/server", "dist" | Out-Null
+          New-Item -ItemType Directory -Force "$Stage/cli/docs/user", "$Stage/cli/docs/developer", "$Stage/cli/plugins", "$Stage/srv/docs/server", "$Stage/srv/plugins", "dist" | Out-Null
 
           # Client package
           Copy-Item "$Rel/tccli.exe" "$Stage/cli/"
           Copy-Item "$Rel/cli_core.dll" "$Stage/cli/"
-          Copy-Item "$Rel/cli_standard.dll" "$Stage/cli/"
+          Copy-Item "$Rel/cli_standard.dll" "$Stage/cli/plugins/"
           Copy-Item "README.md", "LICENSE" "$Stage/cli/"
           Copy-Item "docs/client/user/README.md", "docs/client/user/commands.md", "docs/client/user/shortcuts.md", "docs/client/user/logging.md" "$Stage/cli/docs/user/"
           Copy-Item "docs/client/developer/*.md" "$Stage/cli/docs/developer/"
@@ -98,7 +98,7 @@ jobs:
           # Server package
           Copy-Item "$Rel/tcsrv.exe" "$Stage/srv/"
           Copy-Item "$Rel/srv_core.dll" "$Stage/srv/"
-          Copy-Item "$Rel/srv_standard.dll" "$Stage/srv/"
+          Copy-Item "$Rel/srv_standard.dll" "$Stage/srv/plugins/"
           Copy-Item "README.md", "LICENSE" "$Stage/srv/"
           Copy-Item "docs/server/user/*.md" "$Stage/srv/docs/server/"
           Copy-Item "examples/tcsrvinit.toml", "schemas/tcsrvinit.schema.json" "$Stage/srv/"

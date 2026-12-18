@@ -28,7 +28,7 @@ The server side mirrors this with `srv` host, `srv-core` cdylib, and server plug
 ## 2. Dynamic loading and handle lifetimes
 
 - The host locates its core library with `which_dylib` and opens it once through `libloading`. The core handle is held in a `OnceLock<Library>` for the process lifetime.
-- A plugin cdylib is located by `dylib_name`, opened, and its `get_plugin_metadata` / `on_init_plugin` symbols are resolved. The host passes the core library path inside `HostMetadata`; the plugin opens the same core and resolves its own hook symbols.
+- A plugin cdylib is located by `dylib_name` in this order: `<exe dir>/plugins`, `<exe dir>`, `<$TC_DATA_DIR>/plugins` (skipped when unset), then the default `which_dylib` locations. The server core uses the same order. Release archives ship the standard plugins under `plugins/`. It is opened, and its `get_plugin_metadata` / `on_init_plugin` symbols are resolved. The host passes the core library path inside `HostMetadata`; the plugin opens the same core and resolves its own hook symbols.
 - The plugin's `Arc<Library>` handle is stored in `PLUGIN_LIBS` and kept for the process lifetime. This matters on Windows, where each `LoadLibrary` returns a fresh handle; reloading by path would re-run the plugin's `static` initializers and lose in-process state. The same stored handle is reused for every later `run_command`.
 - Libraries are not `dlclose`d while executing. After a registry entry is removed the command stops working; the handle is released when the process exits.
 - Version compatibility: `min_host_version` / `max_host_version` are checked with dotted numeric comparison before `on_init_plugin`; a mismatch returns a nonzero exit code.

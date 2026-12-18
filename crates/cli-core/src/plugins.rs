@@ -15,6 +15,24 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex};
 use which_dylib::{FindError, FindLibBuilder};
 
+/// Build a library finder with the standard plugin search order:
+/// `<exe>/plugins` -> `<exe>` -> `<$TC_DATA_DIR>/plugins`, then the
+/// default `which_dylib` locations as a final fallback.
+fn plugin_find_builder() -> FindLibBuilder {
+    let mut builder = FindLibBuilder::new();
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(dir) = exe.parent()
+    {
+        builder = builder.add_path(dir.join("plugins")).add_path(dir);
+    }
+    if let Ok(data_dir) = std::env::var("TC_DATA_DIR")
+        && !data_dir.is_empty()
+    {
+        builder = builder.add_path(std::path::PathBuf::from(data_dir).join("plugins"));
+    }
+    builder
+}
+
 static PLUGIN_MAP: LazyLock<Mutex<HashMap<String, PluginMetadata>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
@@ -186,7 +204,7 @@ pub fn is_plugin_command_name_registered(identifier: &safer_ffi::String) -> Resu
 #[register_hook]
 pub fn load_plugin(plugin_name: &safer_ffi::String) -> PluginResult {
     unsafe {
-        match FindLibBuilder::new().find_result(plugin_name) {
+        match plugin_find_builder().find_result(plugin_name) {
             Ok(plugin_lib) => {
                 let plugin_path =
                     plugin_lib.to_str().expect("Failed to convert `PathBuf` to `&str`");
