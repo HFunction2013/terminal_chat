@@ -193,6 +193,7 @@ fn install_ctrlc_handler() {
 mod i18n {
     include!(concat!(env!("OUT_DIR"), "/i18n_cli.rs"));
 }
+mod rc;
 mod tasks;
 mod tui;
 mod ui_registry;
@@ -768,8 +769,8 @@ fn prepare_startup() -> String {
 }
 
 /// 输出指定 shell 的补全脚本（bash/zsh/fish/powershell/elvish）。
-/// 默认启动脚本内容：显式挂载 `std` 命名空间，取代旧版启动时隐式挂载。
-const DEFAULT_RC: &str = "# terminal_chat startup commands\nnamespace load std\n";
+/// 默认启动脚本内容：首行声明初始插件，随后显式挂载 `std` 命名空间。
+const DEFAULT_RC: &str = "# Initial plugin = cli-standard\nnamespace load std\n";
 
 /// 启动脚本路径：`~/.tcclirc` 与当前目录 `.tcclirc`，按此顺序执行。
 fn rc_paths() -> Vec<std::path::PathBuf> {
@@ -802,19 +803,17 @@ fn ensure_default_rc() {
 /// failure can point back at the file. Lines are single commands; there is no
 /// continuation syntax. A `--` style trailing comment is not supported either,
 /// because `#` may be part of a command's own argument.
-fn rc_commands(text: &str) -> impl Iterator<Item = (usize, &str)> {
-    text.lines().enumerate().filter_map(|(idx, raw)| {
-        let line = raw.trim();
-        (!line.is_empty() && !line.starts_with('#')).then_some((idx + 1, line))
-    })
+fn rc_commands(text: &str, mode: &str) -> Vec<(usize, String)> {
+    rc::parse_commands(text, mode)
 }
 
 fn apply_rc_files(run_command: &Symbol<RunCommandFn>, mount_namespace: &Symbol<MountNamespaceFn>) {
     ensure_default_rc();
+    let mode = if std::env::args().any(|a| a == "--tui") { "tui" } else { "repl" };
     for path in rc_paths() {
         let Ok(text) = std::fs::read_to_string(&path) else { continue };
-        for (lineno, line) in rc_commands(&text) {
-            let words: Vec<String> = split(line).unwrap_or_else(|_| vec![line.to_string()]);
+        for (lineno, line) in rc_commands(&text, mode) {
+            let words: Vec<String> = split(&line).unwrap_or_else(|_| vec![line.clone()]);
             let res = match words.as_slice() {
                 [ns, verb, target] if ns == "namespace" && verb == "load" => {
                     let r = mount_namespace(&target.clone().into());
@@ -1327,18 +1326,26 @@ mod tests {
     #[test]
     fn rc_commands_skips_blanks_and_comments_but_keeps_numbers() {
         let text = "# terminal_chat startup commands\n\nnamespace load std\n   \n  # indented comment\nstatus busy\n";
-        let lines: Vec<(usize, &str)> = rc_commands(text).collect();
-        assert_eq!(lines, vec![(3, "namespace load std"), (6, "status busy")]);
+        let lines = rc_commands(text, "repl");
+        assert_eq!(
+            lines,
+            vec![(3, "namespace load std".to_string()), (6, "status busy".to_string())]
+        );
     }
 
     #[test]
     fn rc_commands_rejects_continuations_and_trailing_comments() {
         // No continuation syntax: a trailing backslash stays part of the command.
-        let lines: Vec<(usize, &str)> =
-            rc_commands("say hi \\\nsay bye\nstatus away # not a comment\n").collect();
-        assert_eq!(lines[0], (1, "say hi \\"));
-        assert_eq!(lines[1], (2, "say bye"));
-        assert_eq!(lines[2], (3, "status away # not a comment"));
+        let lines = rc_commands(
+            "say hi \\
+say bye
+status away # not a comment
+",
+            "repl",
+        );
+        assert_eq!(lines[0].1, "say hi \\");
+        assert_eq!(lines[1].1, "say bye");
+        assert_eq!(lines[2].1, "status away # not a comment");
     }
 
     #[test]

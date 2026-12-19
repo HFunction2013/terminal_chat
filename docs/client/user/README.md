@@ -159,3 +159,7 @@ To deploy or operate the backend yourself, see the [server user guide](../../ser
 ## Portable mode
 
 Set `setg PORTABLE yes` to keep the client data directory (logs, rc, translations, plugins, workspaces) under `./terminal_chat/` in the current working directory instead of `~/.terminal_chat/`. Default is `no`; this option is a reserved hook for portable use.
+
+## Startup rc file
+
+The default rc file starts with `# Initial plugin = cli-standard` followed by `namespace load std`; without a `namespace load` entry no plugin is mounted. `#If mode=tui` or `#If mode=repl` gates the next command or brace block, and `{ ... }` groups commands (multi-line blocks open and close on their own lines). Release archives include this default `.tcclirc`.
