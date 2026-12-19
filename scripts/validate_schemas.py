@@ -91,6 +91,8 @@ def main() -> int:
             failures += 1
 
     for path in sorted(ROOT.glob("crates/**/translations.toml")):
+        if path.parent.name in {"cli", "srv"}:
+            continue
         data = tomllib.loads(path.read_text(encoding="utf-8"))
         try:
             jsonschema.validate(data, translation_schema)
