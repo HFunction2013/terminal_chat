@@ -8,5 +8,5 @@ rust-version.workspace = true
 repository.workspace = true
 
 # Build-time helper only: parsed by cli/srv build scripts to turn the
-# top-level i18n/*.toml dictionaries into compiled-in Rust lookup tables.
+# host crate translations.toml dictionaries into compiled-in Rust lookup tables.
 # std-only, no runtime dependencies.

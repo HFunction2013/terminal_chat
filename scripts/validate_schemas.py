@@ -32,8 +32,8 @@ PLACEHOLDER_RE = re.compile(r"\{[A-Za-z0-9_]+\}")
 # Host dictionaries compiled into cli/srv, plus plugin dictionaries registered
 # into the core DICT. All of them are checked for four-locale completeness.
 I18N_DICTIONARIES = [
-    ROOT / "i18n" / "cli.toml",
-    ROOT / "i18n" / "srv.toml",
+    ROOT / "crates" / "cli" / "translations.toml",
+    ROOT / "crates" / "srv" / "translations.toml",
     *ROOT.glob("crates/**/translations.toml"),
 ]
 

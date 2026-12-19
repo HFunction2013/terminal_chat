@@ -151,7 +151,7 @@ Anything that does not map to a listed alias, and the empty/missing case, falls 
 
 ### 9.2 Dictionary files
 
-- **Host dictionaries** live at the top level: `i18n/cli.toml` (cli host) and `i18n/srv.toml` (srv host handshake). The vendored `edit-tui` no longer ships a dictionary: its upstream `i18n/edit.toml` was never `include!`d and its generator was pruned.
+- **Host dictionaries** live in the host crate roots: `crates/cli/translations.toml` (cli host) and `crates/srv/translations.toml` (srv host handshake). The vendored `edit-tui` no longer ships a dictionary: its upstream `i18n/edit.toml` was never `include!`d and its generator was pruned.
 - **Plugin dictionaries** keep their own `translations.toml` at the plugin root (next to `commands.yaml`).
 
 The TOML subset is hand-parsed by `i18n-build`. Each entry is a `[key]` section with four columns; `en` is required, the other three are optional:

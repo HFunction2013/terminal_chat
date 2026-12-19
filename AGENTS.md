@@ -18,12 +18,12 @@ conventions and known pitfalls that are easy to rediscover the hard way.
 - `crates/protos/standard-protos` — protobuf message definitions compiled with `prost`.
 - `crates/net-frame` — shared frame codec (handshake + AES-256-GCM session frames).
 - `crates/helper/cmd-gen` — code generator producing command skeletons from `commands.yaml`.
-- `crates/helper/i18n-build` — builds the host dictionary modules from `i18n/*.toml`.
+- `crates/helper/i18n-build` — builds the host dictionary modules from host crate `translations.toml`.
 - `crates/edit-tui`, `crates/lsh`, `crates/sl-rs`, `crates/neo-lolcat`, `crates/rs-fortune` —
   editor terminal UI and supporting crates.
 - `crates/tester` — headless integration harness; `issue` scenarios run against shared server
   and client instances with isolated HOME directories.
-- `i18n/` — host dictionaries: `cli.toml`, `srv.toml`; four languages
+- host dictionaries: `crates/cli/translations.toml`, `crates/srv/translations.toml`; four languages
   `en-us`, `zh-cn`, `zh-tw`, `ja`. Plugin dictionaries live in each plugin root as
   `translations.toml`.
 - `schemas/` — JSON schemas for `commands.yaml`, `tcsrvinit.toml`, `translations.toml`.

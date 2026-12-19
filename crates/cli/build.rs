@@ -6,9 +6,9 @@ fn main() {
     write_built_file().unwrap();
 
     // Compile in the CLI four-language dictionary (en/zh/zh-tw/ja) from the
-    // top-level i18n/ directory; the generated module is included by src/main.rs.
-    let toml_path = "../../i18n/cli.toml";
-    let toml = fs::read_to_string(toml_path).expect("read i18n/cli.toml");
+    // host crate translations.toml; the generated module is included by src/main.rs.
+    let toml_path = "translations.toml";
+    let toml = fs::read_to_string(toml_path).expect("read crates/cli/translations.toml");
     let code = i18n_build::generate(&toml);
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     fs::write(out_dir.join("i18n_cli.rs"), code).expect("write generated i18n module");
