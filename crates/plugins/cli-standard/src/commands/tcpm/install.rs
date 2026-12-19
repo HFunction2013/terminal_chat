@@ -19,6 +19,9 @@ impl InstallCommand {
         local: Option<String>,
         force: bool,
     ) -> Result<()> {
+        if matches!(plugin.as_str(), "core" | "cli-core" | "srv-core") {
+            return Err(anyhow!("plugin name `{plugin}` is reserved for the host program"));
+        }
         let lib = LIB.get().expect("`cli-core` not initialized");
         cli_core_macros::load_core_symbols!(lib, print_content);
         let _ = (registry, force);
