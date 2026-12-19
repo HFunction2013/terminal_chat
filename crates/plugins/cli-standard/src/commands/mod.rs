@@ -72,6 +72,7 @@ pub mod tasks;
 pub mod tcpm;
 pub mod tree;
 pub mod trop;
+pub mod tui;
 pub mod unban;
 pub mod unignore;
 pub mod unload;
@@ -159,6 +160,7 @@ pub fn all_commands() -> Vec<Arc<dyn CommandExecutor>> {
         Arc::new(notifications::NotificationsCommand),
         Arc::new(workspace::WorkspaceCommand),
         Arc::new(feedback::FeedbackCommand),
+        Arc::new(tui::TuiCommand),
     ]
 }
 

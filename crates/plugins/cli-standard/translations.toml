@@ -13,6 +13,36 @@
 
 # ---- menu groups ----------------------------------------------------------
 
+[std.group.view]
+en = "View"
+zh = "视图"
+zh-tw = "檢視"
+ja = "表示"
+
+[std.menu.view.hide_sidebar]
+en = "Hide sidebar"
+zh = "隐藏侧栏"
+zh-tw = "隱藏側欄"
+ja = "サイドバーを隠す"
+
+[std.menu.view.show_sidebar]
+en = "Show sidebar"
+zh = "显示侧栏"
+zh-tw = "顯示側欄"
+ja = "サイドバーを表示"
+
+[std.menu.view.hide_statusbar]
+en = "Hide status bar"
+zh = "隐藏状态栏"
+zh-tw = "隱藏狀態列"
+ja = "ステータスバーを隠す"
+
+[std.menu.view.show_statusbar]
+en = "Show status bar"
+zh = "显示状态栏"
+zh-tw = "顯示狀態列"
+ja = "ステータスバーを表示"
+
 [std.group.connection]
 en = "Connection"
 zh = "连接"

@@ -28,6 +28,12 @@
           "type": "string",
           "description": "One-line summary shown in help and menus."
         },
+        "type": {
+          "type": "string",
+          "enum": ["both", "tui", "repl"],
+          "default": "both",
+          "description": "Command availability: both (default), tui-only or repl-only."
+        },
         "aliases": {
           "type": "array",
           "items": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },

@@ -103,6 +103,8 @@ const BUILTIN_OPTIONS: &[(&str, &str)] = &[
     ("PORTABLE", "Keep the client data directory under the current working directory (yes/no)"),
     ("FEEDBACK", "Website feedback endpoint URL"),
     ("REGISTRY", "Plugin registry directory or URL (no built-in default)"),
+    ("SHOW_SIDEBAR", "Show the TUI sidebar (yes/no)"),
+    ("SHOW_STATUSBAR", "Show the TUI status bar (yes/no)"),
 ];
 
 #[ffi_export]

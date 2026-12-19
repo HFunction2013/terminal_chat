@@ -986,3 +986,24 @@ commands:
         short: m
         required: false
         help: Your feedback content. fallbacks to editor.
+  - name: tui
+    type: tui
+    about: TUI layout component commands
+    subcommands:
+      - name: component
+        about: Add or remove a TUI layout component
+        subcommands:
+          - name: remove
+            about: Hide a TUI component
+            args:
+              - name: component
+                value_name: COMPONENT
+                required: true
+                help: sidebar or statusbar
+          - name: add
+            about: Show a TUI component
+            args:
+              - name: component
+                value_name: COMPONENT
+                required: true
+                help: sidebar or statusbar

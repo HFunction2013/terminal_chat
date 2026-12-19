@@ -21,6 +21,31 @@ struct RunEntry {
 
 /// 由插件 dispatch 的 Run 类菜单项；表单类菜单项随批次 2 迁移。
 const RUN_ENTRIES: &[RunEntry] = &[
+    // TUI layout toggles (#174); host filters to the applicable state.
+    RunEntry {
+        label: "std.menu.view.hide_sidebar",
+        group: "std.group.view",
+        accel: "V",
+        argv: "tui component remove sidebar",
+    },
+    RunEntry {
+        label: "std.menu.view.show_sidebar",
+        group: "std.group.view",
+        accel: "V",
+        argv: "tui component add sidebar",
+    },
+    RunEntry {
+        label: "std.menu.view.hide_statusbar",
+        group: "std.group.view",
+        accel: "V",
+        argv: "tui component remove statusbar",
+    },
+    RunEntry {
+        label: "std.menu.view.show_statusbar",
+        group: "std.group.view",
+        accel: "V",
+        argv: "tui component add statusbar",
+    },
     // Connection (C)
     RunEntry {
         label: "std.menu.connection.connect",

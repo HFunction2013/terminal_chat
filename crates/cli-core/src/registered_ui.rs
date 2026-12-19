@@ -78,6 +78,10 @@ struct SideItem {
     label: String,
     highlight: bool,
     line: i32,
+    /// Text inserted into the input bar on single click (`{name}`/`{namespace}` filled by host).
+    click: String,
+    /// Command invoked on double click.
+    double_cmd: String,
     owner: String,
 }
 
@@ -210,11 +214,32 @@ fn register_side_item(
         label: label.to_string(),
         highlight: *highlight != 0,
         line: *line,
+        click: String::new(),
+        double_cmd: String::new(),
         owner: crate::plugins::current_owner().unwrap_or_default(),
     };
     let mut items = SIDE_ITEMS.lock().unwrap();
     if !items.iter().any(|existing| existing == &item) {
         items.push(item);
+    }
+    Result::success()
+}
+
+/// Declare single-click (inserted text) and double-click (command) behavior
+/// for a registered sidebar item template (#173).
+#[register_hook]
+fn register_side_item_action(
+    section: &safer_ffi::String,
+    label: &safer_ffi::String,
+    click: &safer_ffi::String,
+    double_cmd: &safer_ffi::String,
+) -> Result {
+    let mut items = SIDE_ITEMS.lock().unwrap();
+    if let Some(item) =
+        items.iter_mut().find(|i| i.section == section.to_string() && i.label == label.to_string())
+    {
+        item.click = click.to_string();
+        item.double_cmd = double_cmd.to_string();
     }
     Result::success()
 }
@@ -304,7 +329,7 @@ fn get_side_items(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Resul
         .iter()
         .map(|i| {
             format!(
-                "{}|{}|{}|{}|{}",
+                "{}|{}|{}|{}|{}|{}|{}",
                 i.section,
                 i.prefix,
                 // Side-item labels are snapshot template placeholders (`{name}` /
@@ -312,7 +337,9 @@ fn get_side_items(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Resul
                 // TUI and must pass through unchanged.
                 i.label,
                 i32::from(i.highlight),
-                i.line
+                i.line,
+                i.click,
+                i.double_cmd
             )
         })
         .collect();

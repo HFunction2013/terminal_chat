@@ -92,6 +92,8 @@ pub struct RegSideItem {
     pub label: String,
     pub highlight: bool,
     pub line: i32,
+    pub click: String,
+    pub double_cmd: String,
 }
 
 /// 底部状态栏追加片段。
@@ -167,7 +169,7 @@ pub fn parse_form_spec_rows(rows: &[String]) -> Option<RegFormSpec> {
                 });
             }
             "FIELD" => {
-                let p = split_row(row, 5);
+                let p = split_row(row, 7);
                 let field = RegFormField {
                     label: p[1].trim().to_string(),
                     required: bool_from_i32(p[2]),
@@ -208,7 +210,7 @@ pub fn parse_side_section_rows(rows: &[String]) -> Vec<RegSideSection> {
 pub fn parse_side_item_rows(rows: &[String]) -> Vec<RegSideItem> {
     rows.iter()
         .filter_map(|row| {
-            let p = split_row(row, 5);
+            let p = split_row(row, 7);
             let section = p[0].trim().to_string();
             let prefix = p[1].to_string();
             let label = p[2].trim().to_string();
@@ -221,6 +223,8 @@ pub fn parse_side_item_rows(rows: &[String]) -> Vec<RegSideItem> {
                 label,
                 highlight: bool_from_i32(p[3]),
                 line: p[4].trim().parse().unwrap_or(0),
+                click: p[5].to_string(),
+                double_cmd: p[6].to_string(),
             })
         })
         .collect()

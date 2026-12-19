@@ -551,6 +551,10 @@ struct App {
     side_items: Vec<ui_registry::RegSideItem>,
     /// 注册表栏目壳折叠态，按段 id 存取；缺省取段壳 `default_open`。
     side_open: HashMap<String, bool>,
+    /// Global option reader, used for runtime UI visibility toggles (#174).
+    get_option: Option<GetOptionFn>,
+    /// Deferred command submitted by a double-clicked sidebar entry.
+    pending_side_cmd: Option<Vec<String>>,
     /// 连接态快照（来自全局 / 会话选项）。
     username: String,
     server: String,
@@ -600,6 +604,8 @@ impl App {
             completion_active: false,
             refocus_input: false,
             dialog: None,
+            get_option: None,
+            pending_side_cmd: None,
             current_freq: None,
             members: Vec::new(),
             sessions: Vec::new(),
@@ -1220,6 +1226,9 @@ impl App {
             self.input.push(' ');
         }
         self.input.push_str(name);
+        if !self.input.ends_with(' ') {
+            self.input.push(' ');
+        }
         self.refocus_input = true;
     }
 
@@ -1627,6 +1636,7 @@ pub fn run(
     app.is_connected = is_connected.copied();
     app.set_interrupted = set_interrupted.copied();
     app.set_current_freq = set_current_freq.copied();
+    app.get_option = Some(*get_option);
     app.get_form_spec = get_form_spec.copied();
     app.list_registered_options = registered_options.copied();
     app.get_option_values = option_values.copied();
@@ -1867,6 +1877,50 @@ fn event_loop(
     Ok(())
 }
 
+impl App {
+    fn ui_component_visible(&self, key: &str) -> bool {
+        let Some(get) = self.get_option else { return true };
+        let v = opt_get(&get, key).trim().to_ascii_lowercase();
+        !matches!(v.as_str(), "no" | "off" | "false" | "0")
+    }
+    fn show_sidebar(&self) -> bool {
+        self.ui_component_visible("SHOW_SIDEBAR")
+    }
+    fn show_statusbar(&self) -> bool {
+        self.ui_component_visible("SHOW_STATUSBAR")
+    }
+}
+
+impl App {
+    /// Apply a registered sidebar item click/activation action (#173).
+    fn handle_side_action(
+        &mut self,
+        item: Option<&ui_registry::RegSideItem>,
+        name: &str,
+        namespace: &str,
+        activated: bool,
+    ) {
+        let fill = |s: &str| fill_side_label(s, name, namespace);
+        if activated {
+            if let Some(cmd) = item.map(|t| fill(&t.double_cmd)).filter(|c| !c.trim().is_empty()) {
+                match shell_words::split(&cmd) {
+                    Ok(argv) if !argv.is_empty() => self.pending_side_cmd = Some(argv),
+                    _ => {}
+                }
+            }
+            return;
+        }
+        let text = match item.map(|t| fill(&t.click)).filter(|c| !c.trim().is_empty()) {
+            Some(c) => c,
+            None => format!("{name} "),
+        };
+        if self.dialog.is_none() {
+            self.input.push_str(&text);
+            self.refocus_input = true;
+        }
+    }
+}
+
 fn draw(
     tui: &mut Tui,
     input: Option<Input>,
@@ -1907,8 +1961,13 @@ fn draw(
     draw_menubar(ctx, app, run_command, output_drain, groups);
     draw_body(ctx, app);
     draw_input(ctx, app, run_command, output_drain);
-    draw_status(ctx, app);
+    if app.show_statusbar() {
+        draw_status(ctx, app);
+    }
     draw_dialog(ctx, app, run_command, output_drain);
+    if let Some(argv) = app.pending_side_cmd.take() {
+        run_argv(app, run_command, output_drain, &argv, false, false);
+    }
 
     if let Some(key) = ctx.keyboard_input() {
         if key == kbmod::CTRL | vk::Q {
@@ -1949,6 +2008,25 @@ fn draw_menubar(
     for group in groups {
         if ctx.menubar_menu_begin(group.name.as_str(), group.accel) {
             for item in &group.items {
+                // Mutually exclusive visibility entries (#174): hide/show sidebar
+                // and statusbar are filtered by current visibility state.
+                let cmd = match &item.action {
+                    Action::Run(argv) => Some(argv.join(" ")),
+                    _ => None,
+                };
+                if let Some(cmd) = cmd {
+                    let hide_sidebar = cmd == "tui component remove sidebar";
+                    let show_sidebar = cmd == "tui component add sidebar";
+                    let hide_status = cmd == "tui component remove statusbar";
+                    let show_status = cmd == "tui component add statusbar";
+                    if (hide_sidebar && !app.show_sidebar())
+                        || (show_sidebar && app.show_sidebar())
+                        || (hide_status && !app.show_statusbar())
+                        || (show_status && app.show_statusbar())
+                    {
+                        continue;
+                    }
+                }
                 let clicked = ctx.menubar_menu_button(item.label.as_str(), '\0', vk::NULL);
                 if clicked {
                     run_action(app, run_command, output_drain, &item.action);
@@ -1975,24 +2053,35 @@ fn chat_offset(total: usize, view: usize, follow: bool, scroll_y: usize) -> usiz
 
 fn draw_body(ctx: &mut Context, app: &mut App) {
     // 内部纵向：菜单栏(1) + 主体 + 输入框(1) + 状态栏(1)。
-    let body_height = (ctx.size().height - 3).max(1);
+    let show_sidebar = app.show_sidebar();
+    if !show_sidebar {
+        // Keep the registered sidebar state intact in App for later restore.
+    }
+    let reserved = if app.show_statusbar() { 3 } else { 2 };
+    let body_height = (ctx.size().height - reserved).max(1);
 
     ctx.table_begin("body");
-    ctx.table_set_columns(&[26, COORD_TYPE_SAFE_MAX]);
+    if show_sidebar {
+        ctx.table_set_columns(&[26, COORD_TYPE_SAFE_MAX]);
+    } else {
+        ctx.table_set_columns(&[COORD_TYPE_SAFE_MAX]);
+    }
     ctx.attr_intrinsic_size(Size { width: COORD_TYPE_SAFE_MAX, height: body_height });
     ctx.table_next_row();
 
-    // 左侧：会话 / 成员。整个侧栏共用一个滚动区，栏目各自可折叠。
-    ctx.block_begin("sidebar");
-    ctx.attr_padding(Rect::two(0, 1));
-    ctx.attr_intrinsic_size(Size { width: 26, height: body_height });
+    if show_sidebar {
+        // 左侧：会话 / 成员。整个侧栏共用一个滚动区，栏目各自可折叠。
+        ctx.block_begin("sidebar");
+        ctx.attr_padding(Rect::two(0, 1));
+        ctx.attr_intrinsic_size(Size { width: 26, height: body_height });
 
-    ctx.scrollarea_begin("sidebar-scroll", Size { width: 26, height: body_height });
+        ctx.scrollarea_begin("sidebar-scroll", Size { width: 26, height: body_height });
 
-    draw_sidebar_registry(ctx, app);
+        draw_sidebar_registry(ctx, app);
 
-    ctx.scrollarea_end();
-    ctx.block_end();
+        ctx.scrollarea_end();
+        ctx.block_end();
+    }
 
     // 右侧：聊天记录滚动区。全量喂入，由框架 scrollarea 处理滚轮 / 滚动条 /
     // 翻页；`follow` 时贴底，否则按回看行数上移。
@@ -2099,8 +2188,10 @@ fn render_sessions_template(
         } else {
             ctx.list_item(false, &format!("{prefix}{text}"))
         };
-        if let ListSelection::Activated = sel {
-            app.append_entry_to_input(&name);
+        match sel {
+            ListSelection::Selected => app.handle_side_action(tpl, &name, "", false),
+            ListSelection::Activated => app.handle_side_action(tpl, &name, "", true),
+            ListSelection::Unchanged => {}
         }
     }
     ctx.list_end();
@@ -2120,13 +2211,16 @@ fn render_members_template(
     let members = app.members.clone();
     for m in &members {
         let name = m.clone();
-        let text = match find_template(templates, 0, false) {
+        let tpl = find_template(templates, 0, false).cloned();
+        let text = match &tpl {
             Some(t) => format!("{}{}", t.prefix, fill_side_label(&t.label, &name, "")),
             None => format!("  {name}"),
         };
         let sel = ctx.list_item(false, &text);
-        if let ListSelection::Activated = sel {
-            app.append_entry_to_input(&name);
+        match sel {
+            ListSelection::Selected => app.handle_side_action(tpl.as_ref(), &name, "", false),
+            ListSelection::Activated => app.handle_side_action(tpl.as_ref(), &name, "", true),
+            ListSelection::Unchanged => {}
         }
     }
     ctx.list_end();
@@ -2148,22 +2242,28 @@ fn render_plugins_template(
         let name = p.name.clone();
         let ns = p.namespace.clone();
         let ns_label = if p.active { format!("{ns}*") } else { ns.clone() };
-        let primary = match find_template(templates, 0, false) {
+        let tpl0 = find_template(templates, 0, false).cloned();
+        let primary = match &tpl0 {
             Some(t) => format!("{}{}", t.prefix, fill_side_label(&t.label, &name, "")),
             None => format!("  • {name}"),
         };
         let sel = ctx.list_item(false, &primary);
-        if let ListSelection::Activated = sel {
-            app.append_entry_to_input(&name);
+        match sel {
+            ListSelection::Selected => app.handle_side_action(tpl0.as_ref(), &name, "", false),
+            ListSelection::Activated => app.handle_side_action(tpl0.as_ref(), &name, "", true),
+            ListSelection::Unchanged => {}
         }
 
-        let secondary = match find_template(templates, 1, false) {
+        let tpl1 = find_template(templates, 1, false).cloned();
+        let secondary = match &tpl1 {
             Some(t) => format!("{}{}", t.prefix, fill_side_label(&t.label, "", &ns_label)),
             None => format!("  : {ns_label}"),
         };
         let sel2 = ctx.list_item(false, &secondary);
-        if let ListSelection::Activated = sel2 {
-            app.append_entry_to_input(&ns);
+        match sel2 {
+            ListSelection::Selected => app.handle_side_action(tpl1.as_ref(), "", &ns, false),
+            ListSelection::Activated => app.handle_side_action(tpl1.as_ref(), "", &ns, true),
+            ListSelection::Unchanged => {}
         }
     }
     ctx.list_end();
@@ -4838,6 +4938,8 @@ mod tests {
             label: "{name}".to_string(),
             highlight: false,
             line: 0,
+            click: String::new(),
+            double_cmd: String::new(),
         }];
 
         draw(
@@ -4904,6 +5006,8 @@ mod tests {
                 label: "{name}".to_string(),
                 highlight: true,
                 line: 0,
+                click: String::new(),
+                double_cmd: String::new(),
             },
             ui_registry::RegSideItem {
                 section: "freq".to_string(),
@@ -4911,6 +5015,8 @@ mod tests {
                 label: "{name}".to_string(),
                 highlight: false,
                 line: 0,
+                click: String::new(),
+                double_cmd: String::new(),
             },
             ui_registry::RegSideItem {
                 section: "members".to_string(),
@@ -4918,6 +5024,8 @@ mod tests {
                 label: "{name}".to_string(),
                 highlight: false,
                 line: 0,
+                click: String::new(),
+                double_cmd: String::new(),
             },
         ];
 
@@ -5036,6 +5144,8 @@ mod tests {
             label: "{name}".to_string(),
             highlight: false,
             line: 0,
+            click: String::new(),
+            double_cmd: String::new(),
         }];
         app.members = vec!["alice".to_string()];
 
