@@ -129,3 +129,12 @@ Pick the entry point that matches your role:
 ## Contributing
 
 Issues and pull requests are welcome. Before making changes, read the [contributor workflow](docs/client/contributor/workflow.md), which covers the build/test/CI conventions, code style, and the `cmd-gen` command-skeleton rules.
+
+## Recent additions
+
+- Global options: `LOGLEVEL` (client log level), `PORTABLE` (`yes` keeps data under `./terminal_chat/`), and `FEEDBACK` (website feedback endpoint).
+- Commands: `source <FILE>` and `mksource <FILE>` for rc-syntax files; `log` is deprecated in favour of `setg LOGLEVEL`.
+- Startup rc: default `.tcclirc` begins with `# Initial plugin = cli-standard`, supports `#If mode=tui|repl` gates and `{ }` blocks; release archives ship it.
+- Plugin lookup order: `<exe>/plugins` → `<exe>` → `<$TC_DATA_DIR>/plugins`; release archives place standard plugins under `plugins/`.
+- Release profile: full LTO, `panic = "abort"`, symbol stripping.
+- Docs index: [client user](docs/client/user/README.md), [client developer](docs/client/developer/README.md), [client contributor](docs/client/contributor/README.md), [server user](docs/server/user/README.md), [server developer](docs/server/developer/README.md), [server contributor](docs/server/contributor/README.md).
