@@ -34,7 +34,7 @@ PLACEHOLDER_RE = re.compile(r"\{[A-Za-z0-9_]+\}")
 I18N_DICTIONARIES = [
     ROOT / "crates" / "cli" / "translations.toml",
     ROOT / "crates" / "srv" / "translations.toml",
-    *ROOT.glob("crates/**/translations.toml"),
+    *(p for p in ROOT.glob("crates/**/translations.toml") if p.parent.name not in {"cli", "srv"}),
 ]
 
 
