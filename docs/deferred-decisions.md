@@ -48,4 +48,6 @@ scaffold, `#186` docs sync.
 | #183 | Website hosting | Separate repository `HFunction2013/terminal-chat-web`, plain PHP, feedback endpoint set via `setg FEEDBACK`. |
 | #184 | Website feedback endpoint now or later | Implemented in this round, alongside the client/server mirroring. |
 | #185 | GUI toolkit | `egui`/`eframe` behind the optional `enable-gui` feature; the GUI reuses core state and the registry snapshot, and has no separate harness. |
+| #180 (late) | Single `translations.toml` vs. a directory of files | Both: `<data dir>/translations/*.toml` loads first, `<data dir>/translations.toml` last so the single file wins for the same key; `TC_TRANSLATIONS_DIR` pins the directory and disables the single-file form. |
+| #184 (late) | Where the reported server version comes from | Live `status` channel (`offline` when not connected, `unknown` when the server does not answer) rather than a handshake snapshot, so the report always reflects the server actually in use. |
 | #150 | Per-issue test layout | One physical file per issue under `crates/tester/src/issue/cases/`, function-level tests stay in the owning crate, REPL and TUI scenarios labelled separately. |

@@ -46,3 +46,8 @@ There is no GUI test harness, and there should not be one. The pieces worth asse
 - feature gating (a REPL-only build must report `--tui` unavailable; a non-GUI build must report `--gui` unavailable).
 
 A GUI-specific test would only re-assert egui itself, which is why the release matrix builds the GUI variant instead of testing it separately.
+
+CI checks that the feature really changes the build, not just that the command exits 0: the
+`gui-build` job requires `eframe` in `cargo tree -p cli --features enable-gui`, and
+`no-tui-build` requires `edit-tui` to be absent. Add the same guard when you add a variant —
+a `cargo check` that silently compiled a stub looks identical to one that worked.
