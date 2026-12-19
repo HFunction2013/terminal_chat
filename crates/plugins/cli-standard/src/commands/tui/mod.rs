@@ -23,6 +23,7 @@ impl CommandExecutor for TuiCommand {
     }
 }
 
+#[allow(dead_code)] // only the generated aggregator uses it
 pub fn all_commands() -> Vec<Arc<dyn CommandExecutor>> {
     vec![Arc::new(TuiCommand)]
 }

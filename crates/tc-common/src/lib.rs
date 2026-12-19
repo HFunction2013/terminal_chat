@@ -167,3 +167,21 @@ pub fn workspace_state_dir() -> PathBuf {
         .unwrap_or_else(|| "default".to_string());
     if cur == "default" { base } else { base.join("workspaces").join(cur) }
 }
+
+/// Expand a leading `~` (or `~/`) to the current user's home directory and
+/// resolve relative paths against the process working directory.
+pub fn expand_path(raw: &str) -> std::path::PathBuf {
+    let trimmed = raw.trim();
+    let expanded = if trimmed == "~" {
+        home()
+    } else if let Some(rest) = trimmed.strip_prefix("~/") {
+        home().join(rest)
+    } else {
+        std::path::PathBuf::from(trimmed)
+    };
+    if expanded.is_absolute() {
+        expanded
+    } else {
+        std::env::current_dir().map(|cwd| cwd.join(&expanded)).unwrap_or(expanded)
+    }
+}

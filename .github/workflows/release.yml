@@ -76,6 +76,7 @@ jobs:
           cp "$REL"/libsrv_core.* "$STAGE/srv/"
           cp "$REL"/libsrv_standard.* "$STAGE/srv/plugins/"
           cp "$REL"/libtranslation_srv.* "$STAGE/srv/plugins/"
+          cp "$REL"/libtcpm_srv.* "$STAGE/srv/plugins/"
           cp README.md LICENSE "$STAGE/srv/"
           cp docs/server/user/*.md "$STAGE/srv/docs/server/"
           cp examples/tcsrvinit.toml schemas/tcsrvinit.schema.json "$STAGE/srv/"
@@ -83,8 +84,24 @@ jobs:
           # Drop cargo dep-info files; only shared libraries and binaries ship.
           find "$STAGE" -name '*.d' -delete
 
+          # Plugin registry bundle: `plugins/<name>/<version>/` consumed by `tcpm`
+          # (see docs/client/user/tcpm.md), plus the standalone tcpm-dev package.
+          VER="${GITHUB_REF_NAME#v}"
+          mkdir -p "$STAGE/registry/plugins/tcpm-dev/$VER" "$STAGE/registry/plugins/translation-cli/$VER"
+          cp "$REL"/libtcpm_dev.* "$STAGE/registry/plugins/tcpm-dev/$VER/"
+          cp "$REL"/libtranslation_cli.* "$STAGE/registry/plugins/translation-cli/$VER/"
+          TCPM_DYLIB=$(basename "$(ls "$REL"/libtcpm_dev.* | head -1)")
+          TRANSLATION_DYLIB=$(basename "$(ls "$REL"/libtranslation_cli.* | head -1)")
+          printf 'name = "tcpm-dev"\nversion = "%s"\ndescription = "client-side plugin manager"\nlicense = "MIT"\ndylib = "%s"\ntags = ["plugin", "registry"]\n' \
+            "$VER" "$TCPM_DYLIB" > "$STAGE/registry/plugins/tcpm-dev/$VER/manifest.toml"
+          printf 'name = "translation-cli"\nversion = "%s"\ndescription = "user translation dictionaries for the client"\nlicense = "MIT"\ndylib = "%s"\ntags = ["translation", "i18n"]\n' \
+            "$VER" "$TRANSLATION_DYLIB" > "$STAGE/registry/plugins/translation-cli/$VER/manifest.toml"
+          cp -R "$STAGE/registry/plugins" "$STAGE/tcpm-dev"
+
           tar -czf "dist/terminal-chat-cli-${ART_OS}-${ART_ARCH}.tar.gz" -C "$STAGE/cli" .
           tar -czf "dist/terminal-chat-srv-${ART_OS}-${ART_ARCH}.tar.gz" -C "$STAGE/srv" .
+          tar -czf "dist/terminal-chat-tcpm-dev-${ART_OS}-${ART_ARCH}.tar.gz" -C "$STAGE/tcpm-dev" .
+          tar -czf "dist/plugins-${ART_OS}-${ART_ARCH}.tar.gz" -C "$STAGE/registry" .
 
       - name: Stage and archive (Windows)
         if: runner.os == 'Windows'
@@ -116,6 +133,7 @@ jobs:
           Copy-Item "$Rel/srv_core.dll" "$Stage/srv/"
           Copy-Item "$Rel/srv_standard.dll" "$Stage/srv/plugins/"
           Copy-Item "$Rel/translation_srv.dll" "$Stage/srv/plugins/"
+          Copy-Item "$Rel/tcpm_srv.dll" "$Stage/srv/plugins/"
           Copy-Item "README.md", "LICENSE" "$Stage/srv/"
           Copy-Item "docs/server/user/*.md" "$Stage/srv/docs/server/"
           Copy-Item "examples/tcsrvinit.toml", "schemas/tcsrvinit.schema.json" "$Stage/srv/"
@@ -123,8 +141,36 @@ jobs:
           # Drop cargo dep-info files; only shared libraries and binaries ship.
           Get-ChildItem -Path $Stage -Recurse -Filter *.d | Remove-Item -Force
 
+          # Plugin registry bundle and the standalone tcpm-dev package.
+          $Ver = "${{ github.ref_name }}" -replace '^v', ''
+          $Registry = "$Stage/registry/plugins"
+          New-Item -ItemType Directory -Force "$Registry/tcpm-dev/$Ver", "$Registry/translation-cli/$Ver" | Out-Null
+          Copy-Item "$Rel/tcpm_dev.dll" "$Registry/tcpm-dev/$Ver/"
+          Copy-Item "$Rel/translation_cli.dll" "$Registry/translation-cli/$Ver/"
+          $TcpmManifest = @(
+            'name = "tcpm-dev"',
+            "version = `"$Ver`"",
+            'description = "client-side plugin manager"',
+            'license = "MIT"',
+            'dylib = "tcpm_dev.dll"',
+            'tags = ["plugin", "registry"]'
+          ) -join "`n"
+          Set-Content "$Registry/tcpm-dev/$Ver/manifest.toml" $TcpmManifest
+          $TranslationManifest = @(
+            'name = "translation-cli"',
+            "version = `"$Ver`"",
+            'description = "user translation dictionaries for the client"',
+            'license = "MIT"',
+            'dylib = "translation_cli.dll"',
+            'tags = ["translation", "i18n"]'
+          ) -join "`n"
+          Set-Content "$Registry/translation-cli/$Ver/manifest.toml" $TranslationManifest
+          Copy-Item "$Registry" "$Stage/tcpm-dev" -Recurse -Force
+
           Compress-Archive -Path "$Stage/cli/*" -DestinationPath "dist/terminal-chat-cli-$ArtOs-$ArtArch.zip"
           Compress-Archive -Path "$Stage/srv/*" -DestinationPath "dist/terminal-chat-srv-$ArtOs-$ArtArch.zip"
+          Compress-Archive -Path "$Stage/tcpm-dev/*" -DestinationPath "dist/terminal-chat-tcpm-dev-$ArtOs-$ArtArch.zip"
+          Compress-Archive -Path "$Stage/registry/*" -DestinationPath "dist/plugins-$ArtOs-$ArtArch.zip"
 
       - name: Upload client archive
         uses: actions/upload-artifact@v4
@@ -138,6 +184,20 @@ jobs:
         with:
           name: srv-${{ matrix.artifact_os }}-${{ matrix.artifact_arch }}
           path: dist/terminal-chat-srv-*
+          retention-days: 7
+
+      - name: Upload tcpm-dev archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: tcpm-dev-${{ matrix.artifact_os }}-${{ matrix.artifact_arch }}
+          path: dist/terminal-chat-tcpm-dev-*
+          retention-days: 7
+
+      - name: Upload plugin registry bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: plugins-${{ matrix.artifact_os }}-${{ matrix.artifact_arch }}
+          path: dist/plugins-*
           retention-days: 7
 
   publish:

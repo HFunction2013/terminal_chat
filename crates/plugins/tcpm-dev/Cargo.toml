@@ -1,0 +1,34 @@
+[package]
+name = "tcpm-dev"
+description = "client-side plugin manager: browse, install, remove and publish plugins"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+anyhow = { workspace = true }
+base64 = { workspace = true }
+clap = { workspace = true }
+cli-core-macros = { workspace = true }
+cli-core-types = { workspace = true }
+libloading = { workspace = true }
+prost = { workspace = true }
+safer-ffi = { workspace = true }
+serde = { workspace = true }
+sha2 = { workspace = true }
+tc-common = { path = "../../tc-common" }
+tcpm-dev-protos = { path = "../../protos/tcpm-dev-protos" }
+tcpm-protos = { path = "../../protos/tcpm-protos" }
+toml = { workspace = true }
+
+[build-dependencies]
+yaml2cmd-build = { workspace = true }
+
+[lints]
+workspace = true

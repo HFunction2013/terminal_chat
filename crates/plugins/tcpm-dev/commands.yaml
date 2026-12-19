@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../../../schemas/commands.schema.json
+commands:
+  - name: tcpm
+    about: Manage plugins through a registry
+    subcommands:
+      - name: registry
+        about: Show the configured registry and where plugins are installed
+      - name: list
+        about: List plugins available from the registry
+        args:
+          - name: query
+            required: false
+            value_name: QUERY
+            help: Filter by name, tag or description
+      - name: installed
+        about: List plugins installed on this client
+      - name: install
+        about: Install a plugin from the registry
+        args:
+          - name: name
+            required: true
+            value_name: NAME
+            help: Plugin name
+          - name: version
+            required: false
+            value_name: VERSION
+            help: Version to install (defaults to the newest)
+          - name: server
+            long: server
+            action: set_true
+            help: Install into the connected server instead of this client
+      - name: remove
+        about: Remove an installed plugin
+        args:
+          - name: name
+            required: true
+            value_name: NAME
+            help: Plugin name
+          - name: server
+            long: server
+            action: set_true
+            help: Remove from the connected server instead of this client
+      - name: publish
+        about: Upload a plugin library into the server registry
+        args:
+          - name: file
+            required: true
+            value_name: FILE
+            help: Local plugin library (.so/.dylib/.dll)
+          - name: name
+            long: name
+            required: true
+            value_name: NAME
+            help: Plugin name
+          - name: version
+            long: version
+            required: true
+            value_name: VERSION
+            help: Plugin version
+          - name: dylib
+            long: dylib
+            required: false
+            value_name: DYLIB
+            help: Library file name inside the registry (defaults to the file name)
+          - name: description
+            long: description
+            required: false
+            value_name: TEXT
+            help: Free-form description
+          - name: tag
+            long: tag
+            required: false
+            value_name: TAG
+            num_args: 0..
+            help: Tags, repeatable

@@ -1,0 +1,17 @@
+[package]
+name = "tcpm-protos"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+rust-version.workspace = true
+build = "build.rs"
+repository.workspace = true
+
+[dependencies]
+prost = { workspace = true }
+
+[build-dependencies]
+prost-build = { workspace = true }
+glob = "0.3"
+protoc-bin-vendored = "3.3.0"

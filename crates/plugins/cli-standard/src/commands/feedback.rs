@@ -80,7 +80,7 @@ fn loaded_plugins(dir: &std::path::Path) -> Vec<String> {
 fn is_tui_mode() -> bool {
     let lib = LIB.get().expect("`cli-core` not initialized");
     cli_core_macros::load_core_symbols!(lib, is_tui_mode);
-    unsafe { is_tui_mode() != 0 }
+    is_tui_mode() != 0
 }
 
 impl FeedbackCommand {

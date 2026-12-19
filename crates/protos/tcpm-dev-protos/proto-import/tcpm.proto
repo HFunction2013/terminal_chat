@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package tcpm;
+
+// One plugin as published in a registry index or installed on a host.
+message RegistryEntry {
+  string name = 1;
+  string version = 2;
+  string description = 3;
+  string author = 4;
+  string license = 5;
+  string homepage = 6;
+  // File name of the shared library inside `plugins/<name>/`.
+  string dylib = 7;
+  // Hex SHA-256 of the shared library bytes.
+  string sha256 = 8;
+  uint64 size = 9;
+  repeated string tags = 10;
+  // Loaded on the host: manifests carry it, registry rows do not.
+  bool installed = 11;
+}
+
+// Browse a registry; `query` filters by name/tag substring.
+message ListRequest {
+  string query = 1;
+}
+
+message ListResponse {
+  repeated RegistryEntry entries = 1;
+  // Registry source actually used, for diagnostics.
+  string source = 2;
+  string message = 3;
+}
+
+// Install a plugin from the registry into the local plugin directory.
+message InstallRequest {
+  string name = 1;
+  // Empty installs the newest version listed by the registry.
+  string version = 2;
+}
+
+message InstallResponse {
+  bool success = 1;
+  string message = 2;
+  RegistryEntry entry = 3;
+}
+
+message RemoveRequest {
+  string name = 1;
+}
+
+message RemoveResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// Plugins already installed on the host.
+message InstalledRequest {}
+
+message InstalledResponse {
+  repeated RegistryEntry entries = 1;
+  string plugin_dir = 2;
+}

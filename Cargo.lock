@@ -2243,6 +2243,65 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcpm-dev"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64",
+ "clap",
+ "cli-core-macros",
+ "cli-core-types",
+ "libloading",
+ "prost",
+ "safer-ffi",
+ "serde",
+ "sha2",
+ "tc-common",
+ "tcpm-dev-protos",
+ "tcpm-protos",
+ "toml",
+ "yaml2cmd-build",
+]
+
+[[package]]
+name = "tcpm-dev-protos"
+version = "0.1.0"
+dependencies = [
+ "glob",
+ "prost",
+ "prost-build",
+ "protoc-bin-vendored",
+ "tcpm-protos",
+]
+
+[[package]]
+name = "tcpm-protos"
+version = "0.1.0"
+dependencies = [
+ "glob",
+ "prost",
+ "prost-build",
+ "protoc-bin-vendored",
+]
+
+[[package]]
+name = "tcpm-srv"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "libloading",
+ "prost",
+ "safer-ffi",
+ "serde",
+ "sha2",
+ "srv-core-types",
+ "tc-common",
+ "tcpm-dev-protos",
+ "tcpm-protos",
+ "toml",
+]
+
+[[package]]
 name = "tempfile"
 version = "3.27.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

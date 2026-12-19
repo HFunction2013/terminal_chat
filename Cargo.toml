@@ -10,6 +10,8 @@ members = [
     "crates/sl-rs",
     "crates/neo-lolcat", 
     "crates/protos/standard-protos",
+    "crates/protos/tcpm-protos",
+    "crates/protos/tcpm-dev-protos",
     "crates/plugins/cli-standard",
     "crates/plugins/example", 
     "crates/cli-core-types",
@@ -24,6 +26,8 @@ members = [
     "crates/tc-common",
     "crates/plugins/translation-cli",
     "crates/plugins/translation-srv",
+    "crates/plugins/tcpm-srv",
+    "crates/plugins/tcpm-dev",
 ]
 resolver = "2"
 

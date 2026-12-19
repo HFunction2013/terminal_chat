@@ -1,0 +1,28 @@
+[package]
+name = "tcpm-srv"
+description = "server-side plugin manager: registry browse, install, remove, publish"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+base64 = { workspace = true }
+libloading = { workspace = true }
+prost = { workspace = true }
+safer-ffi = { workspace = true }
+serde = { workspace = true }
+sha2 = { workspace = true }
+srv-core-types = { workspace = true }
+tc-common = { path = "../../tc-common" }
+tcpm-dev-protos = { path = "../../protos/tcpm-dev-protos" }
+tcpm-protos = { path = "../../protos/tcpm-protos" }
+toml = { workspace = true }
+
+[lints]
+workspace = true

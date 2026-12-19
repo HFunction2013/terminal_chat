@@ -58,3 +58,9 @@ Prefix families keep the registry readable and make it obvious which module owns
 
 - Unit-test the handler directly: encode a request, call it with a fabricated `SessionInfo`, decode the response.
 - End-to-end, use the `tester` crate: it starts a real `tcsrv` and `tccli` pair and drives the command that reaches your channel. Prefer this for anything that touches frequency state or the filesystem.
+
+## tcpm channels
+
+`tcpm-srv` adds `tcpm_list`, `tcpm_installed`, `tcpm_install`, `tcpm_remove` and
+`tcpm_publish`. See [tcpm](../../client/developer/tcpm.md) for the message flow
+and the registry layout.

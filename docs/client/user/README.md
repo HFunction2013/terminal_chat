@@ -1,6 +1,6 @@
 # User Guide
 
-This guide is for everyday users. After reading it you should be able to connect to a server, join a frequency to chat, send and receive files, and manage installed plugins. See [commands.md](commands.md) for the full command parameters, [shortcuts.md](shortcuts.md) for interface keys, and [logging.md](logging.md) for recording a session to a file.
+This guide is for everyday users. After reading it you should be able to connect to a server, join a frequency to chat, send and receive files, and manage installed plugins. See [commands.md](commands.md) for the full command parameters, [tcpm.md](tcpm.md) for the plugin registry, [shortcuts.md](shortcuts.md) for interface keys, and [logging.md](logging.md) for recording a session to a file.
 
 ## Basic concepts
 

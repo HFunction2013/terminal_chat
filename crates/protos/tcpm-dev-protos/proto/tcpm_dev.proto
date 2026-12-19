@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package tcpm.dev;
+
+import "tcpm.proto";
+
+// Upload one plugin library into a server registry, chunk by chunk.
+message PublishRequest {
+  // Metadata describing the library; `dylib`, `sha256` and `size` are filled
+  // by the publisher and verified by the server on the last chunk.
+  tcpm.RegistryEntry entry = 1;
+  bytes chunk = 2;
+  // Marks the final chunk; the server only writes after verification.
+  bool last = 3;
+}
+
+message PublishResponse {
+  bool success = 1;
+  string message = 2;
+  string sha256 = 3;
+  uint64 size = 4;
+}
