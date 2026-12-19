@@ -80,7 +80,11 @@ jobs:
       # The GUI is an optional front-end, so a normal build never compiles it;
       # this job is the only place where `enable-gui` must actually compile.
       - name: cargo check --features enable-gui
-        run: cargo check -p cli -p cli-standard --features enable-gui --locked
+        run: |
+          # Fail loudly if the feature is not actually active: a check that
+          # silently compiled the stub would otherwise look green.
+          cargo tree -p cli --features enable-gui -e normal --prefix none | grep -q "^eframe v"
+          cargo check -p cli -p cli-standard --features enable-gui --locked
 
   no-tui-build:
     name: REPL-only build (ubuntu)
@@ -95,4 +99,10 @@ jobs:
 
       # Release variant 2: no TUI code compiled, `--tui` must report it missing.
       - name: cargo check --no-default-features
-        run: cargo check -p cli -p cli-standard --no-default-features --locked
+        run: |
+          # The TUI dependency must be gone, otherwise the variant is not real.
+          if cargo tree -p cli --no-default-features -e normal --prefix none | grep -q "^edit-tui v"; then
+            echo "edit-tui is still linked into the REPL-only build" >&2
+            exit 1
+          fi
+          cargo check -p cli -p cli-standard --no-default-features --locked
