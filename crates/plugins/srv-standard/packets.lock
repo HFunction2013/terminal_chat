@@ -38,6 +38,8 @@
       "remote_ls",
       "remote_cd",
       "remote_mkdir",
+      "lock_file",
+      "unlock_file",
       "file_info",
       "remote_checksum",
       "upload",

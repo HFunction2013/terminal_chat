@@ -91,6 +91,12 @@ packets:
     - name: remote_mkdir
       handler: on_remote_mkdir
       description: "Make remote directory"
+    - name: lock_file
+      handler: on_lock_file
+      description: "Take an exclusive remote file edit lock"
+    - name: unlock_file
+      handler: on_unlock_file
+      description: "Release a remote file edit lock"
     - name: file_info
       handler: on_file_info
       description: "Remote file information"

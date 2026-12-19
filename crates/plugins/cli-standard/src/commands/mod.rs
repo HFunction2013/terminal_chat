@@ -23,6 +23,7 @@ pub mod deop;
 pub mod disband;
 pub mod disconnect;
 pub mod download;
+pub mod edit;
 pub mod editor;
 pub mod feedback;
 pub mod file_info;
@@ -53,6 +54,7 @@ pub mod plugin;
 pub mod proxy;
 pub mod pwd;
 pub mod reconnect;
+pub mod remote_edit;
 pub mod reply;
 pub mod restart;
 pub mod rm;
@@ -82,6 +84,7 @@ pub mod unset;
 pub mod unsetg;
 pub mod upload;
 pub mod user_info;
+pub mod view;
 pub mod whoami;
 pub mod workspace;
 
@@ -158,6 +161,8 @@ pub fn all_commands() -> Vec<Arc<dyn CommandExecutor>> {
         Arc::new(disband::DisbandCommand),
         Arc::new(sleep::SleepCommand),
         Arc::new(editor::EditorCommand),
+        Arc::new(edit::EditCommand),
+        Arc::new(view::ViewCommand),
         Arc::new(notifications::NotificationsCommand),
         Arc::new(workspace::WorkspaceCommand),
         Arc::new(feedback::FeedbackCommand),

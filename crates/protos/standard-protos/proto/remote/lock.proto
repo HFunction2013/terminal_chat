@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package remote.lock;
+
+// Remote file edit locks (#177). `edit` takes an exclusive lock, `view` takes
+// none, and the lock is released after the diff is uploaded or on disconnect.
+
+message LockRequest {
+    string path = 1;
+}
+
+message LockResponse {
+    bool success = 1;
+    string message = 2;
+    // Current owner when the lock is refused.
+    string owner = 3;
+}
+
+message UnlockRequest {
+    string path = 1;
+}
+
+message UnlockResponse {
+    bool success = 1;
+    string message = 2;
+}

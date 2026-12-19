@@ -251,6 +251,7 @@ use handlers::freq::handle_leave_freq;
 use handlers::freq::handle_moderators;
 use handlers::fs::handle_download;
 use handlers::fs::handle_file_info;
+use handlers::fs::handle_lock_file;
 use handlers::fs::handle_remote_cd;
 use handlers::fs::handle_remote_checksum;
 use handlers::fs::handle_remote_cp;
@@ -260,6 +261,7 @@ use handlers::fs::handle_remote_mv;
 use handlers::fs::handle_remote_pwd;
 use handlers::fs::handle_remote_rm;
 use handlers::fs::handle_remote_tree;
+use handlers::fs::handle_unlock_file;
 use handlers::fs::handle_upload;
 use handlers::messaging::handle_call_user;
 use handlers::messaging::handle_reply_message;
@@ -581,6 +583,18 @@ rpc_handler!(
     protos::remote::fs::MkdirRequest,
     protos::remote::fs::MkdirResponse,
     handle_remote_mkdir
+);
+rpc_handler!(
+    on_lock_file,
+    protos::remote::lock::LockRequest,
+    protos::remote::lock::LockResponse,
+    handle_lock_file
+);
+rpc_handler!(
+    on_unlock_file,
+    protos::remote::lock::UnlockRequest,
+    protos::remote::lock::UnlockResponse,
+    handle_unlock_file
 );
 rpc_handler!(
     on_file_info,

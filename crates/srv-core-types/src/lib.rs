@@ -11,6 +11,7 @@ pub use result::*;
 pub mod sessions;
 pub use sessions::*;
 pub mod init_fn_types;
+pub mod locks;
 pub mod plugin_fn_types;
 pub use init_fn_types::*;
 pub use plugin_fn_types::*;

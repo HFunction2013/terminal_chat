@@ -56,7 +56,7 @@ impl EditorCommand {
         }
     };
 
-    fn choose_editor() -> Option<String> {
+    pub(crate) fn choose_editor() -> Option<String> {
         for editor in Self::CANDIDATES {
             if let Some(path) = find_editor(editor) {
                 return Some(path.to_string_lossy().to_string());

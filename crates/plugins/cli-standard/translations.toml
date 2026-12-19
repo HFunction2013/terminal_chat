@@ -3397,3 +3397,23 @@ en = "Restarting the client process..."
 zh = "正在重启客户端进程……"
 zh-tw = "正在重啟用戶端進程……"
 ja = "クライアントプロセスを再起動しています……"
+
+# ---- remote edit/view (#177) ---------------------------------------------
+
+[std.prompt.fs.no_editor]
+en = "no editor found; install one (vim/nano/micro) or set EDITOR"
+zh = "未找到编辑器；请安装（vim/nano/micro）或设置 EDITOR"
+zh-tw = "找不到編輯器；請安裝（vim/nano/micro）或設定 EDITOR"
+ja = "エディタが見つかりません（vim/nano/micro を導入するか EDITOR を設定してください）"
+
+[std.prompt.fs.unchanged]
+en = "no changes to upload"
+zh = "内容未变化，未上传"
+zh-tw = "內容未變更，未上傳"
+ja = "変更がないためアップロードしません"
+
+[std.prompt.fs.edit_uploaded]
+en = "{path} updated ({count} bytes)"
+zh = "{path} 已更新（{count} 字节）"
+zh-tw = "{path} 已更新（{count} 位元組）"
+ja = "{path} を更新しました（{count} バイト）"

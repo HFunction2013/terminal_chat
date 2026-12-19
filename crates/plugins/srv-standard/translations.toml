@@ -648,3 +648,35 @@ en = "feedback received"
 zh = "已收到反馈"
 zh-tw = "已收到回饋"
 ja = "フィードバックを受け取りました"
+
+# ---- remote edit locks (#177) --------------------------------------------
+
+[srv.fs.lock_ok]
+en = "lock acquired for {path}"
+zh = "已获取 {path} 的编辑锁"
+zh-tw = "已取得 {path} 的編輯鎖"
+ja = "{path} の編集ロックを取得しました"
+
+[srv.fs.lock_busy]
+en = "{path} is being edited by {owner}"
+zh = "{path} 正被 {owner} 编辑"
+zh-tw = "{path} 正被 {owner} 編輯"
+ja = "{path} は {owner} が編集中です"
+
+[srv.fs.unlock_all]
+en = "released {count} lock(s)"
+zh = "已释放 {count} 个编辑锁"
+zh-tw = "已釋放 {count} 個編輯鎖"
+ja = "{count} 個のロックを解放しました"
+
+[srv.fs.unlock_ok]
+en = "lock released for {path}"
+zh = "已释放 {path} 的编辑锁"
+zh-tw = "已釋放 {path} 的編輯鎖"
+ja = "{path} のロックを解放しました"
+
+[srv.fs.unlock_not_owner]
+en = "no lock held for {path}"
+zh = "没有持有 {path} 的编辑锁"
+zh-tw = "沒有持有 {path} 的編輯鎖"
+ja = "{path} のロックを保持していません"

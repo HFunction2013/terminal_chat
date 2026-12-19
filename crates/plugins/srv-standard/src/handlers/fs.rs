@@ -695,3 +695,57 @@ pub(crate) fn handle_download(
         },
     }
 }
+
+/// `lock_file`：为远程编辑取独占锁；已被他人持有时返回持有者。
+pub(crate) fn handle_lock_file(
+    sender: String,
+    req: protos::remote::lock::LockRequest,
+) -> protos::remote::lock::LockResponse {
+    use srv_core_types::locks;
+    let path = norm_path("/", &req.path);
+    let now = now_ts();
+    // 惰性回收：先清掉长期没人碰过的锁，把“客户端异常消失”收敛到 TTL。
+    locks::reclaim_idle(now, locks::DEFAULT_TTL_SECS);
+    match locks::try_lock(&sender, &path, now) {
+        Ok(()) => protos::remote::lock::LockResponse {
+            success: true,
+            message: crate::i18n::t("srv.fs.lock_ok").replace("{path}", &path).to_string(),
+            owner: sender,
+        },
+        Err(owner) => protos::remote::lock::LockResponse {
+            success: false,
+            message: crate::i18n::t("srv.fs.lock_busy")
+                .replace("{path}", &path)
+                .replace("{owner}", &owner)
+                .to_string(),
+            owner,
+        },
+    }
+}
+
+/// `unlock_file`：释放自己持有的锁；`path` 为空时释放该会话的全部锁（断连收尾）。
+pub(crate) fn handle_unlock_file(
+    sender: String,
+    req: protos::remote::lock::UnlockRequest,
+) -> protos::remote::lock::UnlockResponse {
+    use srv_core_types::locks;
+    if req.path.trim().is_empty() {
+        let count = locks::release_session(&sender);
+        return protos::remote::lock::UnlockResponse {
+            success: true,
+            message: crate::i18n::t("srv.fs.unlock_all")
+                .replace("{count}", &count.to_string())
+                .to_string(),
+        };
+    }
+    let path = norm_path("/", &req.path);
+    let released = locks::unlock(&sender, &path);
+    protos::remote::lock::UnlockResponse {
+        success: released,
+        message: if released {
+            crate::i18n::t("srv.fs.unlock_ok").replace("{path}", &path).to_string()
+        } else {
+            crate::i18n::t("srv.fs.unlock_not_owner").replace("{path}", &path).to_string()
+        },
+    }
+}

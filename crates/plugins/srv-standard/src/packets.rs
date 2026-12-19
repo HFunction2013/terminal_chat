@@ -179,6 +179,18 @@ pub(crate) const PACKETS: &[Packet] = &[
         handler: crate::on_remote_mkdir,
     },
     Packet {
+        name: "lock_file",
+        group: "fs",
+        description: "Take an exclusive remote file edit lock",
+        handler: crate::on_lock_file,
+    },
+    Packet {
+        name: "unlock_file",
+        group: "fs",
+        description: "Release a remote file edit lock",
+        handler: crate::on_unlock_file,
+    },
+    Packet {
         name: "file_info",
         group: "fs",
         description: "Remote file information",

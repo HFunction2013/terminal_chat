@@ -872,6 +872,22 @@ commands:
         short: e
         help: set editor
         action: set
+  - name: edit
+    about: Edit a remote file (takes an exclusive lock)
+    args:
+      - name: path
+        type: REMOTE_PATH
+        value_name: PATH
+        required: true
+        help: remote file to edit
+  - name: view
+    about: View a remote file (read-only, no lock)
+    args:
+      - name: path
+        type: REMOTE_PATH
+        value_name: PATH
+        required: true
+        help: remote file to view
   - name: workspace
     about: Workspace support.
     subcommands:
