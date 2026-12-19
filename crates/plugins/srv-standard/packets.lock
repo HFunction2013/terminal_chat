@@ -1,0 +1,55 @@
+{
+  "generated_from": "crates/plugins/srv-standard/packets.yaml",
+  "packets": {
+    "freq": [
+      "trop_user",
+      "trop_user",
+      "trop_user",
+      "trop_user",
+      "trop_user",
+      "trop_user",
+      "trop_user",
+      "trop_user",
+      "trop_user",
+      "trop_user",
+      "trop_user",
+      "trop_user",
+      "trop_user",
+      "trop_user",
+      "trop_user"
+    ],
+    "fs": [
+      "remote_tree",
+      "remote_tree",
+      "remote_tree",
+      "remote_tree",
+      "remote_tree",
+      "remote_tree",
+      "remote_tree",
+      "remote_tree",
+      "remote_tree",
+      "remote_tree",
+      "remote_tree",
+      "remote_tree"
+    ],
+    "messaging": [
+      "whoami",
+      "whoami",
+      "whoami",
+      "whoami",
+      "whoami"
+    ],
+    "session": [
+      "notifications",
+      "notifications",
+      "notifications",
+      "notifications",
+      "notifications"
+    ],
+    "user": [
+      "set_presence",
+      "set_presence",
+      "set_presence"
+    ]
+  }
+}

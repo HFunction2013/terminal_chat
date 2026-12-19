@@ -1,0 +1,163 @@
+# packets.yaml - server packet/handler nesting for srv-standard (#178).
+# Grouped by handler category folders under src/handlers/.
+packets:
+  messaging:
+    - name: send_message
+      handler: on_send_message
+      description: "Send a message to a freq (broadcast or directed)"
+  messaging:
+    - name: reply_message
+      handler: on_reply_message
+      description: "Reply to the last speaker"
+  messaging:
+    - name: call_user
+      handler: on_call_user
+      description: "Call (at) an user in a freq"
+  messaging:
+    - name: user_info
+      handler: on_user_info
+      description: "Show user information"
+  messaging:
+    - name: whoami
+      handler: on_whoami
+      description: "Show current user identity"
+  user:
+    - name: ignore_user
+      handler: on_ignore
+      description: "Ignore an user"
+  user:
+    - name: unignore_user
+      handler: on_unignore
+      description: "Unignore an user"
+  user:
+    - name: set_presence
+      handler: on_set_presence
+      description: "Set away/busy presence"
+  session:
+    - name: send_feedback
+      handler: on_send_feedback
+      description: "Accept a client feedback report"
+  freq:
+    - name: create_freq
+      handler: on_create_freq
+      description: "Create a frequency channel"
+  freq:
+    - name: join_freq
+      handler: on_join_freq
+      description: "Join a frequency channel"
+  freq:
+    - name: leave_freq
+      handler: on_leave_freq
+      description: "Leave current frequency"
+  freq:
+    - name: freq_info
+      handler: on_freq_info
+      description: "Show frequency information"
+  freq:
+    - name: disband_freq
+      handler: on_disband_freq
+      description: "Disband current frequency"
+  freq:
+    - name: active_freqs
+      handler: on_active_freqs
+      description: "List active frequencies"
+  session:
+    - name: active_users
+      handler: on_active_users
+      description: "List active users in a freq"
+  freq:
+    - name: moderators
+      handler: on_moderators
+      description: "List moderators in a freq"
+  freq:
+    - name: kick_user
+      handler: on_kick
+      description: "Kick an user from freq"
+  freq:
+    - name: ban_user
+      handler: on_ban
+      description: "Ban an user from freq"
+  freq:
+    - name: unban_user
+      handler: on_unban
+      description: "Unban an user"
+  freq:
+    - name: mute_user
+      handler: on_mute
+      description: "Mute an user"
+  freq:
+    - name: unmute_user
+      handler: on_unmute
+      description: "Unmute an user"
+  freq:
+    - name: op_user
+      handler: on_op
+      description: "Grant moderator to an user"
+  freq:
+    - name: deop_user
+      handler: on_deop
+      description: "Revoke moderator from an user"
+  freq:
+    - name: trop_user
+      handler: on_trop
+      description: "Transfer creator permission"
+  fs:
+    - name: remote_pwd
+      handler: on_remote_pwd
+      description: "Show remote working directory"
+  fs:
+    - name: remote_ls
+      handler: on_remote_ls
+      description: "List remote directory"
+  fs:
+    - name: remote_cd
+      handler: on_remote_cd
+      description: "Change remote directory"
+  fs:
+    - name: remote_mkdir
+      handler: on_remote_mkdir
+      description: "Make remote directory"
+  fs:
+    - name: file_info
+      handler: on_file_info
+      description: "Remote file information"
+  fs:
+    - name: remote_checksum
+      handler: on_remote_checksum
+      description: "Remote file SHA256"
+  fs:
+    - name: upload
+      handler: on_upload
+      description: "Upload a file to server"
+  fs:
+    - name: download
+      handler: on_download
+      description: "Download a file from server"
+  fs:
+    - name: remote_rm
+      handler: on_remote_rm
+      description: "Remove remote file/directory"
+  fs:
+    - name: remote_mv
+      handler: on_remote_mv
+      description: "Move/rename remote file"
+  fs:
+    - name: remote_cp
+      handler: on_remote_cp
+      description: "Copy remote file"
+  fs:
+    - name: remote_tree
+      handler: on_remote_tree
+      description: "Show remote directory tree"
+  session:
+    - name: status
+      handler: on_status
+      description: "Server ping / network test"
+  session:
+    - name: route
+      handler: on_route
+      description: "Trace route to server"
+  session:
+    - name: notifications
+      handler: on_notifications
+      description: "Poll pending notifications"
