@@ -173,3 +173,5 @@ tc> workspace import ./work-project.toml
 
 - `source <FILE>` — execute commands from an rc-syntax file (relative paths use the process working directory; per-line failures print `file:line: command (message)` and continue).
 - `mksource <FILE>` — write the startup rc commands and the current command history to an rc file.
+
+- `setg FEEDBACK <url>` — website feedback endpoint; `feedback <text>` stores a report with system, client version, build info, log directory and endpoint choice.

@@ -101,6 +101,7 @@ const BUILTIN_OPTIONS: &[(&str, &str)] = &[
     ("LANGUAGE", "Interface language code"),
     ("LOGLEVEL", "Client log level (error|info|verbose|silly)"),
     ("PORTABLE", "Keep the client data directory under the current working directory (yes/no)"),
+    ("FEEDBACK", "Website feedback endpoint URL"),
 ];
 
 #[ffi_export]
