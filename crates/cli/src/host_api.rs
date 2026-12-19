@@ -115,6 +115,10 @@ pub(crate) fn opt_get_effective(
 }
 
 /// 全局选项真值判定：`on/true/1/yes/y/enabled`（大小写、首尾空白不敏感）。
+///
+/// 只有 TUI 前端会问"这个选项开着吗"；REPL-only 构建里保留实现是为了让
+/// 共享的 `host_api` 在两个变体间保持同一份代码，因此允许它未被调用。
+#[allow(dead_code)]
 pub(crate) fn is_truthy(v: &str) -> bool {
     matches!(
         v.trim().to_lowercase().as_str(),

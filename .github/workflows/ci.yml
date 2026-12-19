@@ -57,3 +57,42 @@ jobs:
 
       - name: Validate commands.yaml and translations.toml
         run: python3 scripts/validate_schemas.py
+
+  gui-build:
+    name: enable-gui build (ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      # X11/Wayland dev headers are needed to link eframe's winit/glow stack.
+      - name: Install GUI system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libx11-dev libxcursor-dev libxrandr-dev libxi-dev libxkbcommon-dev \
+            libwayland-dev libgl1-mesa-dev pkg-config
+
+      # The GUI is an optional front-end, so a normal build never compiles it;
+      # this job is the only place where `enable-gui` must actually compile.
+      - name: cargo check --features enable-gui
+        run: cargo check -p cli -p cli-standard --features enable-gui --locked
+
+  no-tui-build:
+    name: REPL-only build (ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      # Release variant 2: no TUI code compiled, `--tui` must report it missing.
+      - name: cargo check --no-default-features
+        run: cargo check -p cli -p cli-standard --no-default-features --locked

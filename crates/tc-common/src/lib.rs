@@ -134,28 +134,6 @@ fn mask_ips(line: &str) -> String {
     out
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn sanitize_masks_ips_emails_and_credentials() {
-        let raw = "connect 127.0.0.1:50051 as alice@example.com\nPASSWORD=hunter2\nUSERNAME=bob";
-        let clean = sanitize_log(raw);
-        assert!(!clean.contains("127.0.0.1"), "{clean}");
-        assert!(!clean.contains("alice@example.com"), "{clean}");
-        assert!(!clean.contains("hunter2"), "{clean}");
-        assert!(clean.contains("USERNAME=bob"), "{clean}");
-    }
-
-    #[test]
-    fn data_dir_honours_env_override() {
-        // Only assert the shape: env manipulation is process-global.
-        let dir = data_dir();
-        assert!(dir.ends_with(DIR_NAME) || std::env::var("TC_DATA_DIR").is_ok());
-    }
-}
-
 /// State root for the active workspace: `default` uses [`data_dir`], other
 /// workspaces live under `<data_dir>/workspaces/<name>`.
 pub fn workspace_state_dir() -> PathBuf {
@@ -183,5 +161,27 @@ pub fn expand_path(raw: &str) -> std::path::PathBuf {
         expanded
     } else {
         std::env::current_dir().map(|cwd| cwd.join(&expanded)).unwrap_or(expanded)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sanitize_masks_ips_emails_and_credentials() {
+        let raw = "connect 127.0.0.1:50051 as alice@example.com\nPASSWORD=hunter2\nUSERNAME=bob";
+        let clean = sanitize_log(raw);
+        assert!(!clean.contains("127.0.0.1"), "{clean}");
+        assert!(!clean.contains("alice@example.com"), "{clean}");
+        assert!(!clean.contains("hunter2"), "{clean}");
+        assert!(clean.contains("USERNAME=bob"), "{clean}");
+    }
+
+    #[test]
+    fn data_dir_honours_env_override() {
+        // Only assert the shape: env manipulation is process-global.
+        let dir = data_dir();
+        assert!(dir.ends_with(DIR_NAME) || std::env::var("TC_DATA_DIR").is_ok());
     }
 }
