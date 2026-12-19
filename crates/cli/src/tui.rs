@@ -2421,6 +2421,59 @@ fn draw_dialog(
         return;
     }
 
+    // 连接配置：服务器与用户名合并在同一个带标题表单中展示；仅当前阶段字段可编辑。
+    if matches!(app.dialog, Some(Dialog::Connect { .. })) {
+        let (stage, mut server, mut username) = match app.dialog.take().unwrap() {
+            Dialog::Connect { stage, server, username } => (stage, server, username),
+            other => {
+                app.dialog = Some(other);
+                unreachable!()
+            }
+        };
+        let title = crate::tr("dialog.connect");
+        ctx.modal_begin("connect-dialog", title);
+        ctx.block_begin("content");
+        ctx.inherit_focus();
+        ctx.attr_padding(Rect::three(1, 2, 1));
+        let server_label = crate::tr("dialog.connect_server");
+        ctx.label("dlg-server-label", server_label);
+        let mut advance = false;
+        if stage == DialogStage::AskServer {
+            ctx.editline("dlg-server-input", &mut server);
+            ctx.focus_on_first_present();
+            if app.refocus_input {
+                app.refocus_input = false;
+                ctx.steal_focus();
+            }
+            advance = ctx.is_focused() && ctx.consume_shortcut(vk::RETURN);
+        } else {
+            ctx.label("dlg-server-value", server.as_str());
+        }
+        let user_label = crate::tr("dialog.nickname");
+        ctx.label("dlg-user-label", user_label);
+        if stage == DialogStage::AskUser {
+            ctx.editline("dlg-user-input", &mut username);
+            ctx.focus_on_first_present();
+            if app.refocus_input {
+                app.refocus_input = false;
+                ctx.steal_focus();
+            }
+            advance = ctx.is_focused() && ctx.consume_shortcut(vk::RETURN);
+        } else {
+            ctx.label("dlg-user-value", username.as_str());
+        }
+        ctx.block_end();
+        app.dialog = Some(Dialog::Connect { stage, server, username });
+        if advance {
+            dialog_advance(app, run_command, output_drain);
+        }
+        let esc = ctx.modal_end();
+        if esc {
+            app.dialog = None;
+        }
+        return;
+    }
+
     let (title, prompt, secret) = match app.dialog.as_ref().unwrap() {
         Dialog::Connect { stage, .. } => match stage {
             DialogStage::AskServer => {
