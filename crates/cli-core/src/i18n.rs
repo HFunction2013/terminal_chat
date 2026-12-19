@@ -271,7 +271,7 @@ mod tests {
         for tw in ["zh-tw", "zh-hant", "zh-hk", "zh-mo", "zh_TW", "zh-HK"] {
             assert_eq!(parse_value(tw), Some(Lang::ZhTw), "{tw}");
         }
-        for ja in ["ja", "ja-jp", "ja_JP.UTF-8"] {
+        for ja in ["ja-jp", "ja-JP", "ja", "ja_JP.UTF-8"] {
             assert_eq!(parse_value(ja), Some(Lang::Ja), "{ja}");
         }
         for en in ["en", "en_US", "fr", "de_DE.UTF-8"] {
@@ -330,7 +330,7 @@ mod tests {
         // 缺 zh-tw 回退 zh；未知 key 不落回显 key。
         assert_eq!(translate("ui.unknown"), generic_fallback(Lang::ZhTw));
 
-        set_language("ja");
+        set_language("ja-jp");
         assert_eq!(translate("ui.hello"), "こんにちは");
         // ja 缺 → zh-tw → zh → en。
         assert_eq!(translate("ui.tw_only"), "繁中");
@@ -382,6 +382,8 @@ mod tests {
         assert_eq!(current_lang(), Lang::ZhCn);
         set_language("zh-Hant");
         assert_eq!(current_lang(), Lang::ZhTw);
+        set_language("ja-jp");
+        assert_eq!(current_lang(), Lang::Ja);
         set_language("ja");
         assert_eq!(current_lang(), Lang::Ja);
         set_language("en_US");
@@ -419,7 +421,7 @@ mod tests {
                 Lang::En => "en",
                 Lang::ZhCn => "zh",
                 Lang::ZhTw => "zh-tw",
-                Lang::Ja => "ja",
+                Lang::Ja => "ja-jp",
             });
             let text = translate("definitely.not.registered");
             assert!(!text.contains("definitely"), "key leaked: {text}");

@@ -158,7 +158,9 @@ mod tests {
         for cn in ["zh-Hans-CN", "zh-Hans-SG", "zh_CN.UTF-8", "zh-cn", "zh"] {
             assert_eq!(parse_lang(cn), Lang::ZhCn, "{cn}");
         }
-        assert_eq!(parse_lang("ja_JP.UTF-8") as i32, Lang::Ja as i32);
-        assert_eq!(parse_lang("en_US.UTF-8") as i32, Lang::En as i32);
+        for ja in ["ja-jp", "ja-JP", "ja_JP.UTF-8", "ja"] {
+            assert_eq!(parse_lang(ja), Lang::Ja, "{ja}");
+        }
+        assert_eq!(parse_lang("en_US.UTF-8"), Lang::En);
     }
 }

@@ -35,7 +35,7 @@ Conventions used by every hook:
 | `get_registered_options` | `fn(Out<Vec<String>>) -> Result` | List all registered option keys (for completion) |
 | `get_option_values` | `fn(&String, Out<Vec<String>>) -> Result` | Static value candidates for a registered key: language codes, `yes`/`no`, or the declared list; empty for free-form options |
 
-Built-in seeds: `LANGUAGE` → language codes (`en-us`, `zh-cn`, `zh-tw`, `ja`); `PREFER_COMMAND_LINE` → `yes`/`no`. Free-form options such as `SERVER` stay free text and return no static candidates.
+Built-in seeds: `LANGUAGE` → language codes (`en-us`, `zh-cn`, `zh-tw`, `ja-jp`); `PREFER_COMMAND_LINE` → `yes`/`no`. Free-form options such as `SERVER` stay free text and return no static candidates.
 
 Unguarded keys are rejected by `set`/`setg`, so a plugin that introduces its own settings must register them here.
 
@@ -120,7 +120,7 @@ Core keeps a runtime dictionary keyed by i18n key. Cli-side plugins report their
 | `En` | `en-us` | `en`, `en_US` | `0` |
 | `ZhCn` | `zh-cn` | `zh`, `zh-hans`, `zh_CN` | `1` |
 | `ZhTw` | `zh-tw` | `zh-hant`, `zh-hk`, `zh-mo`, `zh_HK` | `2` |
-| `Ja` | `ja` | `ja-jp` | `3` |
+| `Ja` | `ja-jp` | `ja`, `ja_JP` | `3` |
 
 ### Hooks
 
@@ -138,7 +138,7 @@ Fallback chains when a column is empty:
 
 | Active language | Chain |
 | --- | --- |
-| `ja` | `ja` → `zh-tw` → `zh-cn` → `en` |
+| `ja-jp` | `ja-jp` → `zh-tw` → `zh-cn` → `en` |
 | `zh-tw` | `zh-tw` → `zh-cn` → `en` |
 | `zh-cn` | `zh-cn` → `en` |
 | `en` | `en` |

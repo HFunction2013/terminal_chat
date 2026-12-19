@@ -145,7 +145,7 @@ The runtime and the build-time generator both know four languages. The internal 
 | `En` | `en-us` | `en`, `en_US` | `0` |
 | `ZhCn` | `zh-cn` | `zh`, `zh-hans`, `zh_CN` | `1` |
 | `ZhTw` | `zh-tw` | `zh-hant`, `zh-hk`, `zh-mo`, `zh_HK`, any `zh` tag whose script subtag is `hant` or whose region is `tw`/`hk`/`mo` (`zh-Hant-TW`, `zh-Hant-HK`; underscore and `.encoding` forms are normalized first) | `2` |
-| `Ja` | `ja` | `ja-jp` | `3` |
+| `Ja` | `ja-jp` | `ja`, `ja_JP` | `3` |
 
 Anything that does not map to a listed alias, and the empty/missing case, falls back to `En`.
 
@@ -200,7 +200,7 @@ An unknown key echoes the key itself (a typo surfaces at lookup time rather than
 
 | Active language | Fallback order |
 | --- | --- |
-| `Ja` (`ja`) | `ja` → `zh-tw` → `zh-cn` → `en` |
+| `Ja` (`ja-jp`) | `ja-jp` → `zh-tw` → `zh-cn` → `en` |
 | `ZhTw` (`zh-tw`) | `zh-tw` → `zh-cn` → `en` |
 | `ZhCn` (`zh-cn`) | `zh-cn` → `en` |
 | `En` (`en`) | `en` |

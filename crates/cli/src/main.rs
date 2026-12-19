@@ -1563,7 +1563,10 @@ status away # not a comment
     fn repl_option_value_completes_registered_key_candidates() {
         *STUB_OPTIONS.lock().unwrap() = vec!["LANGUAGE".into(), "PREFER_COMMAND_LINE".into()];
         *STUB_OPTION_VALUE_ROWS.lock().unwrap() = vec![
-            ("LANGUAGE".into(), vec!["en-us".into(), "zh-cn".into(), "zh-tw".into(), "ja".into()]),
+            (
+                "LANGUAGE".into(),
+                vec!["en-us".into(), "zh-cn".into(), "zh-tw".into(), "ja-jp".into()],
+            ),
             ("PREFER_COMMAND_LINE".into(), vec!["yes".into(), "no".into()]),
         ];
         let h = stub_helper();

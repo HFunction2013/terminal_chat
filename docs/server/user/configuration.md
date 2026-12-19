@@ -124,6 +124,7 @@ Server-pushed responses (welcome message, frequency and file errors) follow the 
 
 ```sh
 LANGUAGE=zh-cn tcsrv        # server-side messages in Simplified Chinese
+LANGUAGE=ja-jp tcsrv        # server-side messages in Japanese (xx-xx form; short `ja` also accepted)
 ```
 
 ## Libraries that must sit next to the executable

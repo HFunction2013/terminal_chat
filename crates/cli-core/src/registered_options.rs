@@ -19,7 +19,7 @@ use std::sync::{LazyLock, Mutex};
 enum ValueKind {
     /// 自由格式选项（如 SERVER / EDITOR），值位置不做静态补全。
     Free,
-    /// 界面语言码：`en-us` / `zh-cn` / `zh-tw` / `ja`。
+    /// 界面语言码：`en-us` / `zh-cn` / `zh-tw` / `ja-jp`（都是 xx-xx 形式）。
     Language,
     /// 布尔是否：`yes` / `no`。
     YesNo,
@@ -81,7 +81,7 @@ fn parse_kind(raw: &str) -> ValueKind {
 fn kind_candidates(kind: ValueKind, values: &[String]) -> Vec<String> {
     match kind {
         ValueKind::Language => {
-            vec!["en-us", "zh-cn", "zh-tw", "ja"].into_iter().map(str::to_string).collect()
+            vec!["en-us", "zh-cn", "zh-tw", "ja-jp"].into_iter().map(str::to_string).collect()
         }
         ValueKind::YesNo => vec!["yes", "no"].into_iter().map(str::to_string).collect(),
         ValueKind::List => values.to_vec(),
@@ -268,7 +268,7 @@ mod tests {
             let mut lang: ManuallyDrop<safer_ffi::vec::Vec<safer_ffi::String>> =
                 ManuallyDrop::new(safer_ffi::vec::Vec::from(std::vec::Vec::new()));
             let _ = get_option_values(&"LANGUAGE".into(), Out::from(&mut lang));
-            assert_eq!(read_values(&mut lang), vec!["en-us", "zh-cn", "zh-tw", "ja"]);
+            assert_eq!(read_values(&mut lang), vec!["en-us", "zh-cn", "zh-tw", "ja-jp"]);
 
             let mut yesno: ManuallyDrop<safer_ffi::vec::Vec<safer_ffi::String>> =
                 ManuallyDrop::new(safer_ffi::vec::Vec::from(std::vec::Vec::new()));

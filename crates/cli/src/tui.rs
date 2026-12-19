@@ -3831,7 +3831,10 @@ mod tests {
         stub_command_table(&mut app);
         app.get_option_values = Some(STUB_OPTION_VALUES);
         *STUB_OPTION_VALUE_ROWS.lock().unwrap() = vec![
-            ("LANGUAGE".into(), vec!["en-us".into(), "zh-cn".into(), "zh-tw".into(), "ja".into()]),
+            (
+                "LANGUAGE".into(),
+                vec!["en-us".into(), "zh-cn".into(), "zh-tw".into(), "ja-jp".into()],
+            ),
             ("PREFER_COMMAND_LINE".into(), vec!["yes".into(), "no".into()]),
         ];
         app.registered_options = vec!["LANGUAGE".into(), "PREFER_COMMAND_LINE".into()];

@@ -23,7 +23,7 @@ This guide is for everyday users. After reading it you should be able to connect
 | `QUIET` | Set to `true` to silence background pushes and reduce screen noise |
 | `PREFER_COMMAND_LINE` | Set to `true` so parameterized commands go straight to the terminal input instead of opening a parameter form |
 | `EDITOR` | External editor invoked when composing long messages/macros |
-| `LANGUAGE` | Client interface language: `en-us` (English), `zh-cn` (Simplified Chinese), `zh-tw` (Traditional Chinese) or `ja` (Japanese); set with `setg LANGUAGE ja`. Takes effect without restarting the TUI |
+| `LANGUAGE` | Client interface language: `en-us` (English), `zh-cn` (Simplified Chinese), `zh-tw` (Traditional Chinese) or `ja-jp` (Japanese); set with `setg LANGUAGE ja-jp`. Takes effect without restarting the TUI |
 
 ## Startup script (`~/.tcclirc`)
 
@@ -54,22 +54,22 @@ Built-in client and server messages ship in four languages:
 | English | `en-us` | `en`, `en_US` |
 | Simplified Chinese | `zh-cn` | `zh`, `zh-hans`, `zh_CN` |
 | Traditional Chinese | `zh-tw` | `zh-hant`, `zh-hk`, `zh-mo`, `zh_HK` |
-| Japanese | `ja` | `ja-jp` |
+| Japanese | `ja-jp` | `ja`, `ja_JP` |
 
 **Client (cli).** The active language is resolved in this order:
 
-1. Global option `LANGUAGE` — set it with `setg LANGUAGE zh-tw`, `setg LANGUAGE ja`, `setg LANGUAGE zh` or `setg LANGUAGE en`. In the TUI the menu, forms, sidebar and status bar refresh immediately; no restart is needed. The `LANGUAGE` option also appears as a static completion candidate alongside the three other codes.
+1. Global option `LANGUAGE` — set it with `setg LANGUAGE zh-tw`, `setg LANGUAGE ja-jp`, `setg LANGUAGE zh-cn` or `setg LANGUAGE en-us`. In the TUI the menu, forms, sidebar and status bar refresh immediately; no restart is needed. The `LANGUAGE` option also appears as a static completion candidate alongside the three other codes.
 2. Environment variables, in GNU priority order `LANGUAGE` → `LC_ALL` → `LC_MESSAGES` → `LANG`. A value may be a `:`-separated priority list; the first non-empty segment wins. Each segment is normalized before matching: lowercased, `_` changed to `-`, and any `.UTF-8` / `@euro` encoding or modifier suffix stripped (so `zh_CN.UTF-8`, `zh-hant@euro` are recognized).
 3. On Windows, when no POSIX locale variable is set, the system preferred UI language is used.
 4. If nothing matches, English is the default.
 
-**Server (srv).** Server-pushed response messages follow the server process's own locale only: `LANGUAGE`/`LC_ALL`/`LC_MESSAGES`/`LANG`, falling back to English. The client does not send its language to the server, and the handshake protocol is unchanged.
+**Server (srv).** Server-pushed response messages follow the server process's own locale only: `LANGUAGE`/`LC_ALL`/`LC_MESSAGES`/`LANG`, falling back to English. Language codes use the `xx-xx` form on both sides: `en-us`, `zh-cn`, `zh-tw`, `ja-jp` (the short `ja` is still accepted as an alias). The client does not send its language to the server, and the handshake protocol is unchanged.
 
 **Missing translations.** A few strings may still lack a translation in a given language. They fall back automatically along the chain below; you should not see a broken or missing message:
 
 | Active language | Fallback order |
 | --- | --- |
-| Japanese (`ja`) | Japanese → Traditional Chinese → Simplified Chinese → English |
+| Japanese (`ja-jp`) | Japanese → Traditional Chinese → Simplified Chinese → English |
 | Traditional Chinese (`zh-tw`) | Traditional Chinese → Simplified Chinese → English |
 | Simplified Chinese (`zh-cn`) | Simplified Chinese → English |
 | English (`en-us`) | English |
