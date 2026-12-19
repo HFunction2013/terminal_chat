@@ -11,6 +11,6 @@ impl CommandExecutor for AddCommand {
     }
     fn run(&self, matches: &ArgMatches) -> Result<()> {
         let c = matches.get_one::<String>("component").cloned().unwrap_or_default();
-        crate::commands::tui::component::set_component(&c, true)
+        crate::commands::tui::set_component(&c, true)
     }
 }

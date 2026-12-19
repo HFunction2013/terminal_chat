@@ -14,7 +14,7 @@ path = "src/main.rs"
 
 [features]
 default = ["enable-tui"]
-enable-tui = []
+enable-tui = ["dep:edit-tui"]
 enable-gui = []
 
 [dependencies]
@@ -39,7 +39,7 @@ libloading = { workspace = true }
 safer-ffi = { workspace = true }
 yaml2cmd = { workspace = true }
 cli-core-types = { workspace = true }
-edit-tui = { path = "../edit-tui" }
+edit-tui = { path = "../edit-tui", optional = true }
 rs-fortune = { workspace = true }
 which_dylib = { workspace = true }
 

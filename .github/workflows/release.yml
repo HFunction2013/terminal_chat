@@ -44,7 +44,7 @@ jobs:
         run: cargo build --release --locked -p cli -p srv -p cli-core -p srv-core -p cli-standard -p srv-standard
 
       - name: Build REPL-only client (enable-tui disabled)
-        run: cargo build --release --locked -p cli --no-default-features
+        run: cargo build --release --locked -p cli -p cli-standard --no-default-features --target-dir target-repl
 
       - name: Stage and archive (Linux / macOS)
         if: runner.os != 'Windows'
@@ -54,12 +54,15 @@ jobs:
           STAGE=staging
           ART_OS=${{ matrix.artifact_os }}
           ART_ARCH=${{ matrix.artifact_arch }}
-          mkdir -p "$STAGE/cli/docs/user" "$STAGE/cli/docs/developer" "$STAGE/cli/plugins" "$STAGE/srv/docs/server" "$STAGE/srv/plugins" dist
+          mkdir -p "$STAGE/cli/docs/user" "$STAGE/cli/docs/developer" "$STAGE/cli/plugins" "$STAGE/cli/repl-only/plugins" "$STAGE/srv/docs/server" "$STAGE/srv/plugins" dist
 
           # Client package: cli host + cli_core + cli_standard + docs + license/readme
           cp "$REL/tccli" "$STAGE/cli/"
           cp "$REL"/libcli_core.* "$STAGE/cli/"
           cp "$REL"/libcli_standard.* "$STAGE/cli/plugins/"
+          # REPL-only variant: no TUI code compiled, `--tui` reports it is unavailable.
+          cp target-repl/release/tccli "$STAGE/cli/repl-only/tccli-repl"
+          cp target-repl/release/libcli_standard.* "$STAGE/cli/repl-only/plugins/"
           cp README.md LICENSE "$STAGE/cli/"
           cp examples/default.tcclirc "$STAGE/cli/.tcclirc"
           cp docs/client/user/README.md docs/client/user/commands.md docs/client/user/shortcuts.md docs/client/user/logging.md "$STAGE/cli/docs/user/"
@@ -88,12 +91,15 @@ jobs:
           $Stage = "staging"
           $ArtOs = "${{ matrix.artifact_os }}"
           $ArtArch = "${{ matrix.artifact_arch }}"
-          New-Item -ItemType Directory -Force "$Stage/cli/docs/user", "$Stage/cli/docs/developer", "$Stage/cli/plugins", "$Stage/srv/docs/server", "$Stage/srv/plugins", "dist" | Out-Null
+          New-Item -ItemType Directory -Force "$Stage/cli/docs/user", "$Stage/cli/docs/developer", "$Stage/cli/plugins", "$Stage/cli/repl-only/plugins", "$Stage/srv/docs/server", "$Stage/srv/plugins", "dist" | Out-Null
 
           # Client package
           Copy-Item "$Rel/tccli.exe" "$Stage/cli/"
           Copy-Item "$Rel/cli_core.dll" "$Stage/cli/"
           Copy-Item "$Rel/cli_standard.dll" "$Stage/cli/plugins/"
+          # REPL-only variant: no TUI code compiled, `--tui` reports it is unavailable.
+          Copy-Item "target-repl/release/tccli.exe" "$Stage/cli/repl-only/tccli-repl.exe"
+          Copy-Item "target-repl/release/cli_standard.dll" "$Stage/cli/repl-only/plugins/"
           Copy-Item "README.md", "LICENSE" "$Stage/cli/"
           Copy-Item "examples/default.tcclirc" "$Stage/cli/.tcclirc"
           Copy-Item "docs/client/user/README.md", "docs/client/user/commands.md", "docs/client/user/shortcuts.md", "docs/client/user/logging.md" "$Stage/cli/docs/user/"

@@ -10,6 +10,12 @@ repository.workspace = true
 [lib]
 crate-type = ["cdylib"]
 
+[features]
+default = ["enable-tui"]
+# TUI-only commands (`type: tui` in commands.yaml) are compiled only with this flag.
+# The REPL-only release variant builds this plugin with `--no-default-features`.
+enable-tui = []
+
 [dependencies]
 toml = { workspace = true }
 net-frame = { workspace = true }

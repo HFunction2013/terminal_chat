@@ -8,27 +8,7 @@ use cli_core_types::Result;
 use safer_ffi::prelude::*;
 use std::mem::ManuallyDrop;
 
-/// 列出已注册菜单项的 FFI 符号类型（cli-core `get_menu_items`）。
-pub type GetMenuItemsFn =
-    unsafe extern "C" fn(Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result;
-
-/// 按命令名取表单规格的 FFI 符号类型（cli-core `get_form_spec`）。
-pub type GetFormSpecFn = unsafe extern "C" fn(
-    &safer_ffi::String,
-    Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>,
-) -> Result;
-
-/// 列出已注册侧栏大项的 FFI 符号类型（cli-core `get_side_sections`）。
-pub type GetSideSectionsFn =
-    unsafe extern "C" fn(Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result;
-
-/// 列出已注册侧栏小项的 FFI 符号类型（cli-core `get_side_items`）。
-pub type GetSideItemsFn =
-    unsafe extern "C" fn(Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result;
-
-/// 列出已注册底部片段的 FFI 符号类型（cli-core `get_bottom_fragments`）。
-pub type GetBottomFragmentsFn =
-    unsafe extern "C" fn(Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result;
+pub use crate::host_api::*;
 
 /// 表单输入字段（owned 模型）。
 #[derive(Debug, Clone, PartialEq, Eq)]

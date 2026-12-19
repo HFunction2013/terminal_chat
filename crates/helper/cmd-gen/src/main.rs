@@ -20,6 +20,10 @@ struct CommandDef {
     #[serde(default)]
     debug_only: bool,
 
+    /// 命令生效的前端：both（默认）/ tui / repl；用于生成编译期门控。
+    #[serde(default = "default_kind", rename = "type")]
+    kind: String,
+
     #[serde(default)]
     subcommands: Vec<CommandDef>,
 
@@ -51,6 +55,19 @@ struct ArgDef {
     conflicts_with: Option<String>,
     #[serde(default)]
     value_parser: Option<String>,
+}
+
+fn default_kind() -> String {
+    "both".to_string()
+}
+
+/// 拖生成该命令的 `#[cfg(...)]` 门控属性（`both` 返回空）。
+fn kind_cfg(kind: &str) -> &'static str {
+    match kind {
+        "tui" => "#[cfg(feature = \"enable-tui\")]\n",
+        "repl" => "#[cfg(not(feature = \"enable-tui\"))]\n",
+        _ => "",
+    }
 }
 
 /// 把命令名转成 Rust 结构体名
@@ -367,6 +384,10 @@ fn generate_sub_all_commands(cmd: &CommandDef, indent: usize) -> String {
             result.push_str(&format!("{}#[cfg(debug_assertions)]\n", indent_str));
         }
 
+        if !kind_cfg(&sub.kind).is_empty() {
+            result.push_str(&format!("{}{}", indent_str, kind_cfg(&sub.kind)));
+        }
+
         let struct_name = to_struct_name(&sub.name);
         result.push_str(&format!(
             "{}Arc::new({}::{}),\n",
@@ -514,6 +535,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 mod_rs.push_str("#[cfg(debug_assertions)]\n");
             }
 
+            if let Some(cmd) = cmd {
+                mod_rs.push_str(kind_cfg(&cmd.kind));
+            }
+
             mod_rs.push_str(&format!("pub mod {};\n", cmd_name.to_string().into_safe()));
         }
     }
@@ -540,6 +565,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             && cmd.debug_only
         {
             mod_rs.push_str("        #[cfg(debug_assertions)]\n");
+        }
+
+        if let Some(cmd) = cmd
+            && !kind_cfg(&cmd.kind).is_empty()
+        {
+            mod_rs.push_str(&format!("        {}", kind_cfg(&cmd.kind)));
         }
 
         let struct_name = to_struct_name(cmd_name);
@@ -649,6 +680,8 @@ impl CommandExecutor for {parent_struct_name} {{
                     if sub.debug_only {
                         sub_mod_rs.push_str("#[cfg(debug_assertions)]\n");
                     }
+
+                    sub_mod_rs.push_str(kind_cfg(&sub.kind));
 
                     sub_mod_rs.push_str(&format!("pub mod {};\n", sub.name.clone().into_safe()));
                 }

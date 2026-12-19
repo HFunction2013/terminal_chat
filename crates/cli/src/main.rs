@@ -135,12 +135,14 @@ fn register_terminal_hooks(suspend: *const (), resume: *const ()) {
 
 /// TUI 挂起：离开 alt 屏并恢复进入 TUI 前的原始终端态，交给外部子进程。
 extern "C" fn tui_terminal_suspend() -> cli_core_types::Result {
+    #[cfg(feature = "enable-tui")]
     edit_tui::sys::suspend_terminal();
     cli_core_types::Result::success()
 }
 
 /// TUI 恢复：重切 raw 模式并重进 alt 屏；下一帧由事件循环整屏重绘。
 extern "C" fn tui_terminal_resume() -> cli_core_types::Result {
+    #[cfg(feature = "enable-tui")]
     let _ = edit_tui::sys::resume_terminal();
     cli_core_types::Result::success()
 }
@@ -194,9 +196,18 @@ mod i18n {
     include!(concat!(env!("OUT_DIR"), "/i18n_cli.rs"));
 }
 mod gui;
+mod host_api;
 mod rc;
 mod tasks;
+#[cfg(feature = "enable-tui")]
 mod tui;
+#[cfg(not(feature = "enable-tui"))]
+#[path = "tui_off.rs"]
+mod tui;
+#[cfg(feature = "enable-tui")]
+mod ui_registry;
+#[cfg(not(feature = "enable-tui"))]
+#[path = "ui_registry_off.rs"]
 mod ui_registry;
 mod built_info {
     include!(concat!(env!("OUT_DIR"), "/built.rs"));
