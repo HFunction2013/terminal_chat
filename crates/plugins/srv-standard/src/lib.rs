@@ -273,6 +273,7 @@ use handlers::moderation::handle_unban;
 use handlers::moderation::handle_unmute;
 use handlers::session::handle_notifications;
 use handlers::session::handle_route;
+use handlers::session::handle_send_feedback;
 use handlers::session::handle_status;
 use handlers::user::handle_ignore;
 use handlers::user::handle_set_presence;
@@ -447,6 +448,12 @@ rpc_handler!(
     protos::messaging::user::UnignoreRequest,
     protos::messaging::user::UnignoreResponse,
     handle_unignore
+);
+rpc_handler!(
+    on_send_feedback,
+    protos::feedback::FeedbackRequest,
+    protos::feedback::FeedbackResponse,
+    handle_send_feedback
 );
 rpc_handler!(
     on_set_presence,
@@ -673,6 +680,7 @@ const CHANNELS: &[(&str, &str, ChannelHandlerFn)] = &[
     ("ignore_user", "Ignore an user", on_ignore),
     ("unignore_user", "Unignore an user", on_unignore),
     ("set_presence", "Set away/busy presence", on_set_presence),
+    ("send_feedback", "Accept a client feedback report", on_send_feedback),
     ("create_freq", "Create a frequency channel", on_create_freq),
     ("join_freq", "Join a frequency channel", on_join_freq),
     ("leave_freq", "Leave current frequency", on_leave_freq),

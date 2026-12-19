@@ -62,3 +62,29 @@ pub(crate) fn handle_notifications(
         message: crate::i18n::t("srv.session.notifications").to_string(),
     }
 }
+
+/// Accept a client feedback report, append it to the server-side feedback log,
+/// and acknowledge (#184).
+pub(crate) fn handle_send_feedback(
+    sender: String,
+    req: protos::feedback::FeedbackRequest,
+) -> protos::feedback::FeedbackResponse {
+    let line = format!(
+        "from={sender} client_version={} system={} content={}",
+        req.client_version, req.system, req.content
+    );
+    let path = std::env::var("HOME")
+        .map(|h| format!("{h}/.terminal_chat/logs/feedback.log"))
+        .unwrap_or_else(|_| "feedback.log".to_string());
+    if let Some(parent) = std::path::Path::new(&path).parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+        use std::io::Write;
+        let _ = writeln!(f, "{line}");
+    }
+    protos::feedback::FeedbackResponse {
+        success: true,
+        message: crate::i18n::t("srv.feedback.received").to_string(),
+    }
+}

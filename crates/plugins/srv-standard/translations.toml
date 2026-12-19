@@ -642,3 +642,9 @@ en = "fallback probe"
 zh = ""
 zh-tw = ""
 ja = ""
+
+[srv.feedback.received]
+en = "feedback received"
+zh = "已收到反馈"
+zh-tw = "已收到回饋"
+ja = "フィードバックを受け取りました"

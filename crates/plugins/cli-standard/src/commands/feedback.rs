@@ -33,14 +33,49 @@ impl FeedbackCommand {
             target.as_deref().unwrap_or("server-only"),
             content
         );
-        // Best-effort HTTP delivery when FEEDBACK points at an http(s) endpoint.
-        if let Some(url) = target.as_deref().filter(|u| !u.is_empty()) {
+        // Delivery rules (#184): FEEDBACK set -> website upload + mirror to the
+        // connected server; FEEDBACK unset -> server only, and fail directly when
+        // no server is connected.
+        let url = target.as_deref().filter(|u| !u.is_empty());
+        let connected = crate::connection::is_connected();
+        let mut delivered = false;
+        if let Some(url) = url {
             match post_report(url, &report) {
-                Ok(()) => print_content(&crate::tr("std.prompt.misc.feedback_sent").into()),
+                Ok(()) => {
+                    delivered = true;
+                    print_content(&crate::tr("std.prompt.misc.feedback_sent").into());
+                }
                 Err(e) => {
                     print_content(&safer_ffi::String::from(format!("feedback upload failed: {e}")))
                 }
             }
+        }
+        if connected {
+            let req = protos::feedback::FeedbackRequest {
+                content,
+                client_version: env!("CARGO_PKG_VERSION").to_string(),
+                system: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
+            };
+            match crate::connection::rpc::<_, protos::feedback::FeedbackResponse>(
+                "send_feedback",
+                &req,
+            ) {
+                Ok(resp) if resp.success => delivered = true,
+                Ok(resp) => print_content(&safer_ffi::String::from(format!(
+                    "server rejected feedback: {}",
+                    resp.message
+                ))),
+                Err(e) => {
+                    print_content(&safer_ffi::String::from(format!("server feedback failed: {e}")))
+                }
+            }
+        } else if url.is_none() {
+            return Err(anyhow!(
+                "feedback failed: no server connected and FEEDBACK endpoint is unset"
+            ));
+        }
+        if !delivered {
+            return Err(anyhow!("feedback delivery failed"));
         }
         let path = crate::local::state_dir().join(crate::local::FEEDBACK_FILE);
         use std::io::Write;
