@@ -166,6 +166,24 @@ tc> workspace export -o ./work-project.toml
 tc> workspace import ./work-project.toml
 ```
 
+## User translations
+
+The `translation-cli` plugin lets you override built-in UI text without rebuilding anything.
+
+| Command | Purpose |
+| --- | --- |
+| `translation path` | Print the dictionary directory (and the single-file dictionary when it exists) |
+| `translation list` | List the loaded dictionary files with per-file row counts |
+| `translation reload` | Re-read the dictionaries and apply them over the built-in text |
+| `translation get <KEY>` | Print every row stored for one key |
+
+Dictionaries are read from two places, in this order:
+
+1. every `*.toml` in `<data dir>/translations/` (name order; `TC_TRANSLATIONS_DIR` moves this directory and then disables the single-file form);
+2. `<data dir>/translations.toml` — loaded last, so its rows win over rows with the same key in the directory.
+
+Each file holds an array of `[[entry]]` tables with `key` plus any of `en`, `zh`, `zh-tw`, `ja`. A user row replaces the built-in text for the same key, so a missing translation can be filled and a wrong one corrected. Rows are reported to core with the plugin as owner, so unloading the plugin drops them again and the built-in text comes back. Changes need `translation reload` (or a restart).
+
 ## Debug & hidden commands
 
 - `log [on|off|error|info|verbose|silly]`: turn client logging on or off and choose how much it records; `silly`/`verbose` add connection and push traffic, `error` keeps only failures. `logs` still works as an alias.
@@ -174,4 +192,5 @@ tc> workspace import ./work-project.toml
 - `source <FILE>` — execute commands from an rc-syntax file (relative paths use the process working directory; per-line failures print `file:line: command (message)` and continue).
 - `mksource <FILE>` — write the startup rc commands and the current command history to an rc file.
 
-- `setg FEEDBACK <url>` — website feedback endpoint; `feedback <text>` stores a report with system, client version, build info, log directory and endpoint choice.
+- `setg FEEDBACK <url>` — website feedback endpoint. A report carries system/arch, client version, server version (read from the live `status` channel, `offline` when not connected), build commit@branch, the plugin libraries in the data dir, the endpoint choice and the sanitized tail of the newest log. With `FEEDBACK` set the report goes to the website and is mirrored to the connected server; without it the report goes to the server only, and fails straight away when nothing is connected. In the TUI the report is staged and waits for `feedback --confirm`; a REPL send goes out immediately.
+- Crash recall: a panic writes the sanitized crash summary to `feedback_pending.txt` in the state dir and the next start prints one line asking whether to send it — `feedback --confirm` sends, `feedback --cancel` discards.

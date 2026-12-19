@@ -18,16 +18,46 @@ fn collect_report(content: &str) -> String {
     let sanitized_log = tc_common::sanitize_log(&log_tail);
     let plugins = loaded_plugins(&data.join("plugins"));
     let target = crate::connection::read_global("FEEDBACK").map(|v| v.to_string());
+    let built =
+        format!("{}@{}", option_env!("GIT_COMMIT_HASH").unwrap_or("unknown"), built_info_branch());
     format!(
-        "system={} {} client_version={} server_version=unknown built={} plugins=[{}]\nendpoint={}\ncontent={}\n--- log tail (sanitized) ---\n{sanitized_log}",
+        "system={} {} client_version={} server_version={} built={} plugins=[{}]\nendpoint={}\ncontent={}\n--- log tail (sanitized) ---\n{sanitized_log}",
         std::env::consts::OS,
         std::env::consts::ARCH,
         env!("CARGO_PKG_VERSION"),
-        option_env!("GIT_COMMIT_HASH").unwrap_or("unknown"),
+        server_version(),
+        built,
         plugins.join(","),
         target.as_deref().unwrap_or("server-only"),
         content
     )
+}
+
+/// Git branch the client was built from, or `unknown` for tarball builds.
+fn built_info_branch() -> &'static str {
+    option_env!("GIT_BRANCH").filter(|b| !b.is_empty()).unwrap_or("unknown")
+}
+
+/// Server version from the live `status` channel, or a reason it is missing.
+///
+/// Feedback must stay usable with no server connected, so this never fails the
+/// report: it degrades to `offline` / `unknown`.
+fn server_version() -> String {
+    if !crate::connection::is_connected() {
+        return "offline".to_string();
+    }
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis().to_string())
+        .unwrap_or_default();
+    match crate::connection::rpc::<_, protos::connection::session::StatusResponse>(
+        "status",
+        &protos::connection::session::StatusRequest { nonce },
+    ) {
+        Ok(resp) if !resp.server_version.is_empty() => resp.server_version,
+        Ok(_) => "unknown".to_string(),
+        Err(_) => "unknown".to_string(),
+    }
 }
 
 /// Tail of the newest log file (bounded by lines, not bytes).
@@ -232,5 +262,34 @@ impl CommandExecutor for FeedbackCommand {
         let confirmed = matches.get_flag("confirm");
         let cancel = matches.get_flag("cancel");
         self.execute(content, confirmed, cancel)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn report_carries_versions_and_degrades_without_a_server() {
+        let report = collect_report("hello");
+        assert!(report.contains("system="), "{report}");
+        assert!(report.contains("client_version="), "{report}");
+        // No server in a unit test: the field must still be present and honest.
+        assert!(
+            report.contains("server_version=offline") || report.contains("server_version=unknown"),
+            "{report}"
+        );
+        assert!(report.contains("built="), "{report}");
+        assert!(report.contains("content=hello"), "{report}");
+        assert!(report.contains("--- log tail (sanitized) ---"), "{report}");
+    }
+
+    #[test]
+    fn report_marks_the_real_endpoint_or_server_only() {
+        let report = collect_report("x");
+        assert!(
+            report.contains("endpoint=server-only") || report.contains("endpoint=http"),
+            "{report}"
+        );
     }
 }
