@@ -11,6 +11,7 @@
 //! srv 主程序与插件均通过 `libloading` 动态加载并调用。
 
 mod channels;
+pub mod locks;
 mod packets;
 mod plugins;
 mod print_content;
