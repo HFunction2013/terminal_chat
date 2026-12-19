@@ -1,55 +1,57 @@
 {
   "generated_from": "crates/plugins/srv-standard/packets.yaml",
   "packets": {
+    "messaging": [
+      "send_message",
+      "reply_message",
+      "call_user"
+    ],
+    "user": [
+      "user_info",
+      "whoami",
+      "ignore_user",
+      "unignore_user",
+      "set_presence"
+    ],
     "freq": [
-      "trop_user",
-      "trop_user",
-      "trop_user",
-      "trop_user",
-      "trop_user",
-      "trop_user",
-      "trop_user",
-      "trop_user",
-      "trop_user",
-      "trop_user",
-      "trop_user",
-      "trop_user",
-      "trop_user",
-      "trop_user",
+      "create_freq",
+      "join_freq",
+      "leave_freq",
+      "freq_info",
+      "disband_freq",
+      "active_freqs",
+      "active_users",
+      "moderators"
+    ],
+    "moderation": [
+      "kick_user",
+      "ban_user",
+      "unban_user",
+      "mute_user",
+      "unmute_user",
+      "op_user",
+      "deop_user",
       "trop_user"
     ],
     "fs": [
-      "remote_tree",
-      "remote_tree",
-      "remote_tree",
-      "remote_tree",
-      "remote_tree",
-      "remote_tree",
-      "remote_tree",
-      "remote_tree",
-      "remote_tree",
-      "remote_tree",
-      "remote_tree",
+      "remote_pwd",
+      "remote_ls",
+      "remote_cd",
+      "remote_mkdir",
+      "file_info",
+      "remote_checksum",
+      "upload",
+      "download",
+      "remote_rm",
+      "remote_mv",
+      "remote_cp",
       "remote_tree"
     ],
-    "messaging": [
-      "whoami",
-      "whoami",
-      "whoami",
-      "whoami",
-      "whoami"
-    ],
     "session": [
-      "notifications",
-      "notifications",
-      "notifications",
-      "notifications",
+      "send_feedback",
+      "status",
+      "route",
       "notifications"
-    ],
-    "user": [
-      "set_presence",
-      "set_presence",
-      "set_presence"
     ]
   }
 }

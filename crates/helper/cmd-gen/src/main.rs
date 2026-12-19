@@ -1,3 +1,5 @@
+mod packets;
+
 use check_keyword::CheckKeyword;
 use serde::Deserialize;
 use std::env;
@@ -456,6 +458,12 @@ fn cleanup_orphaned_files(
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // `cmd-gen packets <plugin>`: server-side stub generation (#178).
+    if std::env::args().nth(1).as_deref() == Some("packets") {
+        let plugin = std::env::args().nth(2).unwrap_or_else(|| "srv-standard".to_string());
+        return packets::run(&plugin);
+    }
+
     let ctx = std::env::args().nth(1).unwrap_or_else(|| "plugins/cli-standard".to_string());
     let manifest = env::var("CARGO_MANIFEST_DIR").unwrap();
 

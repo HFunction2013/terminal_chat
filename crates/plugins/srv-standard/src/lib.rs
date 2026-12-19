@@ -239,6 +239,7 @@ fn respond(resp_bytes: &[u8], msg: impl Into<String>) -> PacketResult {
 
 /// 生成一个 RPC handler：decode 请求 -> 业务函数 -> encode 响应。
 mod handlers;
+mod packets;
 mod storage;
 use handlers::freq::handle_active_freqs;
 use handlers::freq::handle_active_users;
@@ -671,48 +672,6 @@ fn init_library(path: &str) -> &'static Library {
 }
 
 /// (channel 名, 元数据, handler)。
-const CHANNELS: &[(&str, &str, ChannelHandlerFn)] = &[
-    ("send_message", "Send a message to a freq (broadcast or directed)", on_send_message),
-    ("reply_message", "Reply to the last speaker", on_reply_message),
-    ("call_user", "Call (at) an user in a freq", on_call_user),
-    ("user_info", "Show user information", on_user_info),
-    ("whoami", "Show current user identity", on_whoami),
-    ("ignore_user", "Ignore an user", on_ignore),
-    ("unignore_user", "Unignore an user", on_unignore),
-    ("set_presence", "Set away/busy presence", on_set_presence),
-    ("send_feedback", "Accept a client feedback report", on_send_feedback),
-    ("create_freq", "Create a frequency channel", on_create_freq),
-    ("join_freq", "Join a frequency channel", on_join_freq),
-    ("leave_freq", "Leave current frequency", on_leave_freq),
-    ("freq_info", "Show frequency information", on_freq_info),
-    ("disband_freq", "Disband current frequency", on_disband_freq),
-    ("active_freqs", "List active frequencies", on_active_freqs),
-    ("active_users", "List active users in a freq", on_active_users),
-    ("moderators", "List moderators in a freq", on_moderators),
-    ("kick_user", "Kick an user from freq", on_kick),
-    ("ban_user", "Ban an user from freq", on_ban),
-    ("unban_user", "Unban an user", on_unban),
-    ("mute_user", "Mute an user", on_mute),
-    ("unmute_user", "Unmute an user", on_unmute),
-    ("op_user", "Grant moderator to an user", on_op),
-    ("deop_user", "Revoke moderator from an user", on_deop),
-    ("trop_user", "Transfer creator permission", on_trop),
-    ("remote_pwd", "Show remote working directory", on_remote_pwd),
-    ("remote_ls", "List remote directory", on_remote_ls),
-    ("remote_cd", "Change remote directory", on_remote_cd),
-    ("remote_mkdir", "Make remote directory", on_remote_mkdir),
-    ("file_info", "Remote file information", on_file_info),
-    ("remote_checksum", "Remote file SHA256", on_remote_checksum),
-    ("upload", "Upload a file to server", on_upload),
-    ("download", "Download a file from server", on_download),
-    ("remote_rm", "Remove remote file/directory", on_remote_rm),
-    ("remote_mv", "Move/rename remote file", on_remote_mv),
-    ("remote_cp", "Copy remote file", on_remote_cp),
-    ("remote_tree", "Show remote directory tree", on_remote_tree),
-    ("status", "Server ping / network test", on_status),
-    ("route", "Trace route to server", on_route),
-    ("notifications", "Poll pending notifications", on_notifications),
-];
 
 fn channel_metadata(name: &str, desc: &str) -> ChannelMetadata {
     ChannelMetadata {
@@ -766,10 +725,14 @@ pub fn on_init_plugin(h_meta: SrvHostMetadata) -> SrvPluginResult {
     }
     storage::spawn_gc_heartbeat();
 
-    for (name, desc, handler) in CHANNELS {
-        register_channel_with_handler(lib, &channel_metadata(name, desc), *handler);
+    for packet in packets::PACKETS {
+        register_channel_with_handler(
+            lib,
+            &channel_metadata(packet.name, packet.description),
+            packet.handler,
+        );
     }
-    println!("[srv-standard] registered {} channel(s).", CHANNELS.len());
+    println!("[srv-standard] registered {} channel(s).", packets::PACKETS.len());
 
     SrvPluginResult { success: true.into(), exit_code: 0, msg: TaggedOption::None }
 }
@@ -786,6 +749,33 @@ pub fn on_shutdown_plugin() -> SrvPluginResult {
 #[cfg(test)]
 mod tests {
     use super::i18n::{Lang, t, t_lang};
+    use super::packets::PACKETS;
+
+    #[test]
+    fn packets_lock_matches_generated_table() {
+        let lock = include_str!("../packets.lock");
+        for packet in PACKETS {
+            let needle = format!("\"{}\"", packet.name);
+            assert_eq!(
+                lock.matches(&needle).count(),
+                1,
+                "packets.lock must list `{}` exactly once",
+                packet.name
+            );
+        }
+    }
+
+    #[test]
+    fn every_packet_has_a_group_folder() {
+        for packet in PACKETS {
+            assert!(
+                ["messaging", "user", "freq", "moderation", "fs", "session"]
+                    .contains(&packet.group),
+                "unexpected packet group `{}`",
+                packet.group
+            );
+        }
+    }
 
     #[test]
     fn i18n_selects_en_and_zh() {

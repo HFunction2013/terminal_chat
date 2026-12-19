@@ -25,6 +25,7 @@ use cli_core_types::{
     GetAllPluginsFn, IsConnectedFn, IsNamespaceActiveFn, PluginMetadata, RunCommandFn,
     SetCurrentFreqFn, SetInterruptedFn,
 };
+#[cfg(test)]
 use safer_ffi::option::TaggedOption;
 use safer_ffi::prelude::*;
 use std::collections::HashMap;
@@ -1166,6 +1167,7 @@ impl App {
     /// 接受当前高亮候选：替换活动缓冲的末词（路径候选已含父目录前缀）。
     /// 侧栏条目双击（或 Enter）：把名称追加到主输入框末尾，空格分隔；
     /// 不替换正在输入的末词。弹窗表单打开时不向主输入框写入。
+    #[cfg(test)]
     fn append_entry_to_input(&mut self, name: &str) {
         if self.dialog.is_some() || name.is_empty() {
             return;
