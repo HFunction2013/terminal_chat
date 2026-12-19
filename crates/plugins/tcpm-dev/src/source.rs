@@ -94,13 +94,6 @@ fn run_gh(args: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&output.stdout).to_string())
 }
 
-/// Asset names of the newest release of `repo`.
-pub(crate) fn github_assets(repo: &str) -> Result<Vec<String>> {
-    let out =
-        run_gh(&["release", "view", "--repo", repo, "--json", "assets", "--jq", ".assets[].name"])?;
-    Ok(out.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect())
-}
-
 /// Download `asset` from the newest release of `repo` into `dest`.
 pub(crate) fn github_download(repo: &str, asset: &str, dest: &Path) -> Result<PathBuf> {
     std::fs::create_dir_all(dest).with_context(|| format!("creating {}", dest.display()))?;
