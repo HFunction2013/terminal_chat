@@ -125,6 +125,27 @@ type PushDrainFn = unsafe extern "C" fn() -> safer_ffi::Vec<safer_ffi::String>;
 /// cli-core 导出：注册终端挂起 / 恢复钩子（参数为函数地址，0 表示未注册）。
 type SetHooksFn = extern "C" fn(i64, i64);
 
+/// 崩溃回捞（#184）：panic 时把脱敏后的崩溃摘要写成待发送的反馈报告，
+/// 下次启动由 [`report_pending_feedback`] 提示用户确认。
+fn install_crash_feedback_hook() {
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let dir = tc_common::workspace_state_dir();
+        let _ = std::fs::create_dir_all(&dir);
+        let body = tc_common::sanitize_log(&format!("crash: {info}"));
+        let _ = std::fs::write(dir.join("feedback_pending.txt"), body);
+        default_hook(info);
+    }));
+}
+
+/// 启动时检查上次崩溃保留的报告，提示用户确认发送或丢弃。
+fn report_pending_feedback() {
+    let path = tc_common::workspace_state_dir().join("feedback_pending.txt");
+    if path.is_file() {
+        println!("{}", crate::tr("start.feedback_pending"));
+    }
+}
+
 /// 注册终端挂起 / 恢复钩子到 cli-core；符号缺失（旧核心）时静默回退。
 fn register_terminal_hooks(suspend: *const (), resume: *const ()) {
     let lib = get_cli_core();
@@ -885,6 +906,7 @@ fn print_completions(cli: &Command, shell_name: &str) -> Result<(), String> {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    install_crash_feedback_hook();
     // 获取函数指针
     let run_command: Symbol<RunCommandFn> = unsafe { get_cli_core().get(b"run_command") }
         .map_err(|e| format!("Failed to find symbol 'run_command': {e}"))?;
@@ -1086,6 +1108,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     register_terminal_hooks(repl_terminal_suspend as *const (), repl_terminal_resume as *const ());
     let colored = prepare_startup();
     execute!(stdout(), Show)?;
+    // 上次崩溃保留的反馈报告：提示用户确认（#184）。
+    report_pending_feedback();
 
     // 拉取已注册选项 key 快照（符号缺失时的回退）；同时保留符号供补全时实时拉取。
     let registered_options_sym: Option<Symbol<tui::GetRegisteredOptionsFn>> =

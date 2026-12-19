@@ -276,3 +276,11 @@ en = "Really run: {argv}?"
 zh = "确定执行：{argv} 吗？"
 zh-tw = "確定執行：{argv} 嗎？"
 ja = "実行します：{argv} か？"
+
+# ---- crash feedback recall (#184) ----------------------------------------
+
+[start.feedback_pending]
+en = "A crash report is waiting. Run `feedback --confirm` to send it or `feedback --cancel` to discard it."
+zh = "有崩溃报告待处理。运行 `feedback --confirm` 发送，或 `feedback --cancel` 丢弃。"
+zh-tw = "有崩潰報告待處理。執行 `feedback --confirm` 傳送，或 `feedback --cancel` 捨棄。"
+ja = "クラッシュレポートが保留中です。`feedback --confirm` で送信、`feedback --cancel` で破棄できます。"

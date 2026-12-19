@@ -1008,6 +1008,14 @@ commands:
         short: m
         required: false
         help: Your feedback content. fallbacks to editor.
+      - name: confirm
+        long: confirm
+        action: set_true
+        help: Send the staged feedback report (TUI confirmation / crash recall).
+      - name: cancel
+        long: cancel
+        action: set_true
+        help: Discard the staged feedback report.
   - name: tui
     type: tui
     about: TUI layout component commands

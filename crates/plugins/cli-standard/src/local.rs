@@ -13,6 +13,9 @@ pub const LOGGING_FILE: &str = "logging";
 pub const PROXY_FILE: &str = "proxy";
 pub const FEEDBACK_FILE: &str = "feedback.log";
 
+/// 待确认/崩溃保留的反馈报告（#184）。
+pub const PENDING_FEEDBACK_FILE: &str = "feedback_pending.txt";
+
 /// 日志级别：数值越大越啰嗦，记录时按“当前级别 >= 行级别”过滤。
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum LogLevel {

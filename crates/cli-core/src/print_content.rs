@@ -28,6 +28,12 @@ pub fn tc_cli_set_tui_mode(enabled: bool) {
     }
 }
 
+/// 当前是否处于 TUI 模式（1 是 / 0 否），供插件决定交互方式（#184）。
+#[ffi_export]
+pub fn tc_cli_is_tui_mode() -> i32 {
+    i32::from(TUI_MODE.load(Ordering::SeqCst))
+}
+
 /// 取走并清空 TUI 输出缓冲（命令同步输出）。
 #[ffi_export]
 pub fn tc_cli_output_drain() -> safer_ffi::Vec<safer_ffi::String> {

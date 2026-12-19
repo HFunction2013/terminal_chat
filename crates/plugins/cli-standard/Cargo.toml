@@ -34,6 +34,7 @@ cli-core-types = { workspace = true }
 cli-core-macros = { workspace = true }
 libloading = { workspace = true }
 sha2 = "0.10"
+tc-common = { path = "../../tc-common" }
 
 [build-dependencies]
 yaml2cmd-build = { workspace = true }

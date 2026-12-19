@@ -15,6 +15,9 @@ pub type ListRemoteDirFn =
 /// 插件回报当前 TCP 连接态：1=已连接，0=未连接。core hook 内部转发到插件时使用。
 pub type PluginIsConnectedFn = extern "C" fn() -> i32;
 
+/// 查询宿主是否处于 TUI 模式（1 是 / 0 否；核心 `tc_cli_is_tui_mode`）。
+pub type IsTuiModeFn = extern "C" fn() -> i32;
+
 /// 插件参数补全回调（可选导出符号 `tc_complete_arg`）。
 ///
 /// 仅用于插件自定义概念——core 内置类型（成员 / 远端路径 / 本地路径 / 选项 key /

@@ -3417,3 +3417,21 @@ en = "{path} updated ({count} bytes)"
 zh = "{path} 已更新（{count} 字节）"
 zh-tw = "{path} 已更新（{count} 位元組）"
 ja = "{path} を更新しました（{count} バイト）"
+
+[std.err.misc.no_pending_feedback]
+en = "no staged feedback report to confirm"
+zh = "没有待确认的反馈报告"
+zh-tw = "沒有待確認的意見回報"
+ja = "確認待ちのフィードバックはありません"
+
+[std.prompt.misc.feedback_pending]
+en = "feedback collected; run `feedback --confirm` to send it or `feedback --cancel` to discard it"
+zh = "反馈已收集；运行 `feedback --confirm` 发送，或 `feedback --cancel` 丢弃"
+zh-tw = "意見已收集；執行 `feedback --confirm` 傳送，或 `feedback --cancel` 捨棄"
+ja = "フィードバックを収集しました。`feedback --confirm` で送信、`feedback --cancel` で破棄します"
+
+[std.prompt.misc.feedback_discarded]
+en = "staged feedback discarded"
+zh = "已丢弃待发送的反馈"
+zh-tw = "已捨棄待傳送的意見"
+ja = "保留中のフィードバックを破棄しました"
