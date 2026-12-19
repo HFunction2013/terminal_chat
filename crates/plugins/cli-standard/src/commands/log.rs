@@ -2,10 +2,11 @@
 // Toggle client-side logging and pick how much it records.
 use crate::LIB;
 use crate::commands::CommandExecutor;
-use crate::local::{LogLevel, append_log_at, now_secs, set_logging_level};
+use crate::local::{LogLevel, append_log_at, now_secs};
 #[allow(unused_imports)]
 use anyhow::{Result, anyhow};
 use clap::ArgMatches;
+use cli_core_types::GlobalOption;
 use safer_ffi::prelude::*;
 
 pub struct LogCommand;
@@ -16,7 +17,7 @@ impl LogCommand {
     #[allow(unused_variables)]
     pub fn execute(&self, operation: Option<String>) -> Result<()> {
         let lib = LIB.get().expect("`cli-core` not initialized");
-        cli_core_macros::load_core_symbols!(lib, print_content);
+        cli_core_macros::load_core_symbols!(lib, print_content, set_global_option);
         let op = operation.unwrap_or_else(|| "on".to_string());
         match op.as_str() {
             "on" => {
@@ -36,7 +37,10 @@ impl LogCommand {
                         crate::tr("std.err.misc.invalid_log_level").replace("{op}", other)
                     ));
                 };
-                set_logging_level(level);
+                let option = GlobalOption::new("LOGLEVEL", level.as_str());
+                let mut echo = std::mem::ManuallyDrop::new(GlobalOption::default());
+                let _res = set_global_option(&option, Out::from(&mut echo));
+                let _echo = std::mem::ManuallyDrop::into_inner(echo);
                 std::fs::write(crate::local::state_dir().join(crate::local::LOGGING_FILE), "on")
                     .ok();
                 append_log_at(

@@ -749,7 +749,7 @@ commands:
       - name: hard
         about: Exit and relaunch the client process with the original arguments
   - name: log
-    about: enable, disable or re-level client logging
+    about: Enable, disable or re-level client logging (deprecated; use `setg LOGLEVEL <level>`)
     aliases: [logs]
     args:
       - name: operation

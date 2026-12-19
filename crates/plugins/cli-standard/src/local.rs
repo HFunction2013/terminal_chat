@@ -13,12 +13,6 @@ pub const LOGGING_FILE: &str = "logging";
 pub const PROXY_FILE: &str = "proxy";
 pub const FEEDBACK_FILE: &str = "feedback.log";
 
-/// 日志文件（`log on` 后追加实际日志）。
-pub const LOG_FILE: &str = "logging.log";
-
-/// 日志级别文件（`log <level>` 写入级别名）。
-pub const LOG_LEVEL_FILE: &str = "logging_level";
-
 /// 日志级别：数值越大越啰嗦，记录时按“当前级别 >= 行级别”过滤。
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum LogLevel {
@@ -54,17 +48,11 @@ pub fn logging_enabled() -> bool {
     fs::read_to_string(base_dir().join(LOGGING_FILE)).map(|s| s.trim() == "on").unwrap_or(false)
 }
 
-/// 当前日志级别（未设置时为 `info`）。
+/// 当前日志级别：读取全局选项 `LOGLEVEL`（未设置时为 `info`）。
 pub fn logging_level() -> LogLevel {
-    fs::read_to_string(base_dir().join(LOG_LEVEL_FILE))
-        .ok()
-        .and_then(|s| LogLevel::parse(&s))
+    crate::connection::read_global("LOGLEVEL")
+        .and_then(|s| LogLevel::parse(&s.to_string()))
         .unwrap_or(LogLevel::Info)
-}
-
-/// 设置日志级别（持久化，供后续会话沿用）。
-pub fn set_logging_level(level: LogLevel) {
-    let _ = fs::write(base_dir().join(LOG_LEVEL_FILE), level.as_str());
 }
 
 /// 追加一行到日志文件（`log on` 后生效；文件不存在则创建）。
@@ -73,15 +61,19 @@ pub fn append_log(line: &str) {
 }
 
 /// 按级别追加日志：未开启或行级别高于当前级别时丢弃。
+/// 文件布局与服务器一致：`<data>/logs/<YYYY-MM-DD>/<pid>-<HHMMSS>.log`。
 pub fn append_log_at(level: LogLevel, line: &str) {
     use std::io::Write;
     if !logging_enabled() || level > logging_level() {
         return;
     }
-    if let Ok(mut f) =
-        fs::OpenOptions::new().create(true).append(true).open(state_dir().join(LOG_FILE))
-    {
-        let _ = writeln!(f, "{}", line);
+    let now = chrono::Local::now();
+    let dir = state_dir().join("logs").join(now.format("%Y-%m-%d").to_string());
+    let _ = fs::create_dir_all(&dir);
+    let path = dir.join(format!("{}-{}.log", std::process::id(), now.format("%H%M%S")));
+    if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(path) {
+        let _ =
+            writeln!(f, "{} {:<7} {}", now.format("%H%M%S"), level.as_str().to_uppercase(), line);
     }
 }
 

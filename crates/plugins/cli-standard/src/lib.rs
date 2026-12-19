@@ -99,6 +99,7 @@ const BUILTIN_OPTIONS: &[(&str, &str)] = &[
     ("PREFER_COMMAND_LINE", "Prefer command-line entry over parameter forms"),
     ("EDITOR", "External editor command"),
     ("LANGUAGE", "Interface language code"),
+    ("LOGLEVEL", "Client log level (error|info|verbose|silly)"),
 ];
 
 #[ffi_export]

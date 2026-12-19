@@ -14,7 +14,7 @@ use safer_ffi::prelude::*;
 use std::mem::ManuallyDrop;
 
 /// 经 coreapi 读取一个全局选项；未设置或调用失败返回 `None`。
-fn read_global(key: &str) -> Option<safer_ffi::String> {
+pub(crate) fn read_global(key: &str) -> Option<safer_ffi::String> {
     let lib = LIB.get().expect("`cli-core` not initialized");
     cli_core_macros::load_core_symbols!(lib, get_global_option);
     let mut buf: ManuallyDrop<TaggedOption<safer_ffi::String>> =
