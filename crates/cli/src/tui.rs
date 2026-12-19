@@ -1226,9 +1226,6 @@ impl App {
             self.input.push(' ');
         }
         self.input.push_str(name);
-        if !self.input.ends_with(' ') {
-            self.input.push(' ');
-        }
         self.refocus_input = true;
     }
 
