@@ -102,6 +102,7 @@ const BUILTIN_OPTIONS: &[(&str, &str)] = &[
     ("LOGLEVEL", "Client log level (error|info|verbose|silly)"),
     ("PORTABLE", "Keep the client data directory under the current working directory (yes/no)"),
     ("FEEDBACK", "Website feedback endpoint URL"),
+    ("REGISTRY", "Plugin registry directory or URL (no built-in default)"),
 ];
 
 #[ffi_export]
@@ -124,6 +125,7 @@ pub fn on_init_plugin(h_meta: HostMetadata) -> PluginResult {
             &safer_ffi::String::from(*ja),
         );
     }
+    load_user_translations(lib);
     menu::register_menu(lib);
     forms::register_forms(lib);
     forms::register_form_menu_items(lib);
@@ -285,6 +287,28 @@ mod i18n_tests {
         assert_eq!(
             t_lang(Lang::Ja, "std.msg.restart.soft"),
             "実行状態を再読み込みしました（エイリアス、マクロ、設定）。接続とプラグインは保持されます。"
+        );
+    }
+}
+
+/// Load user overrides from `<data-dir>/translations.toml`. Format: each
+/// top-level key is an i18n key mapped to a table with `en`, `zh`, `zh_tw`
+/// and/or `ja`; user entries override built-in entries registered above.
+fn load_user_translations(lib: &Library) {
+    let path = crate::local::base_dir().join("translations.toml");
+    let Ok(text) = std::fs::read_to_string(path) else { return };
+    let Ok(value) = toml::from_str::<toml::Value>(&text) else { return };
+    let Some(table) = value.as_table() else { return };
+    cli_core_macros::load_core_symbols!(lib, register_i18n_entry);
+    for (key, v) in table {
+        let Some(fields) = v.as_table() else { continue };
+        let get = |name: &str| fields.get(name).and_then(|x| x.as_str()).unwrap_or("");
+        let _ = register_i18n_entry(
+            &safer_ffi::String::from(key.as_str()),
+            &safer_ffi::String::from(get("en")),
+            &safer_ffi::String::from(get("zh")),
+            &safer_ffi::String::from(get("zh_tw")),
+            &safer_ffi::String::from(get("ja")),
         );
     }
 }

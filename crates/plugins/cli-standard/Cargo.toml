@@ -11,6 +11,7 @@ repository.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
+toml = { workspace = true }
 net-frame = { workspace = true }
 clap = { workspace = true }
 anyhow = { workspace = true }

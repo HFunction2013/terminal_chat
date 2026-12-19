@@ -422,6 +422,7 @@ dependencies = [
  "sha2",
  "shell-words",
  "standard-protos",
+ "toml",
  "which",
  "yaml2cmd-build",
 ]
