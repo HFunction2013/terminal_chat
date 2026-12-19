@@ -145,13 +145,30 @@ fn parse_locale(norm: &str) -> Lang {
     let base = norm.split('.').next().unwrap_or(norm).split('@').next().unwrap_or(norm);
     if base == "ja" || base == "ja-jp" {
         Lang::Ja
-    } else if base == "zh-tw" || base == "zh-hant" || base == "zh-hk" || base == "zh-mo" {
-        Lang::ZhTw
     } else if base.starts_with("zh") {
-        Lang::ZhCn
+        classify_zh(base)
     } else {
         Lang::En
     }
+}
+
+/// Split a `zh` tag into Simplified / Traditional: the script subtag (`hans` /
+/// `hant`) wins, then a traditional region (`tw` / `hk` / `mo`), and anything
+/// else is Simplified. Matching only the whole primary tag misses full
+/// BCP-47 tags such as `zh-Hant-TW` (Windows UI languages arrive in that form).
+fn classify_zh(base: &str) -> Lang {
+    let mut hant = false;
+    let mut hans = false;
+    let mut traditional_region = false;
+    for subtag in base.split('-').skip(1) {
+        match subtag {
+            "hant" => hant = true,
+            "hans" => hans = true,
+            "tw" | "hk" | "mo" => traditional_region = true,
+            _ => {}
+        }
+    }
+    if hant || (!hans && traditional_region) { Lang::ZhTw } else { Lang::ZhCn }
 }
 "#,
     );
@@ -277,6 +294,37 @@ ja = "甲\t乙"
         let parsed = parse(src);
         assert_eq!(parsed[0].en, "line one\nline two \"quoted\"");
         assert_eq!(parsed[0].zh, "甲\t乙");
+    }
+
+    #[test]
+    fn generated_parser_classifies_script_and_region_subtags() {
+        let code = generate("[x]\nen = \"X\"\n");
+        assert!(code.contains("fn classify_zh"));
+        assert!(code.contains("\"hant\" => hant = true"));
+        // `_` locales (LANG=zh_TW.UTF-8) are normalized before parsing.
+        assert!(code.contains("replace('_', \"-\")"));
+        // The generated helper is plain Rust over `base`; evaluate the same
+        // branches in a tiny harness so a regression in the emitted code fails
+        // here rather than only on a Traditional Chinese machine.
+        let dir = std::env::temp_dir().join(format!("i18n-build-locale-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = format!(
+            "{code}\nfn main() {{\n    let cases = [(\"zh-hant-tw\", Lang::ZhTw), (\"zh-hant-hk\", Lang::ZhTw), (\"zh-hant-mo\", Lang::ZhTw), (\"zh-tw\", Lang::ZhTw), (\"zh-hant\", Lang::ZhTw), (\"zh-hans-cn\", Lang::ZhCn), (\"zh-cn\", Lang::ZhCn), (\"zh\", Lang::ZhCn), (\"ja-jp\", Lang::Ja)];\n    for (tag, want) in cases {{\n        assert_eq!(parse_locale(tag), want, \"{{tag}}\");\n    }}\n}}\n"
+        );
+        let file = dir.join("probe.rs");
+        std::fs::write(&file, &src).unwrap();
+        let out = dir.join("probe_bin");
+        let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".to_string());
+        let status = std::process::Command::new(rustc)
+            .args(["--edition", "2021", "-A", "warnings", "-o"])
+            .arg(&out)
+            .arg(&file)
+            .status()
+            .expect("rustc must be available to test the generated parser");
+        assert!(status.success(), "compiling the generated parser failed");
+        let ran = std::process::Command::new(&out).status().unwrap();
+        assert!(ran.success(), "generated parser misclassified a locale");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

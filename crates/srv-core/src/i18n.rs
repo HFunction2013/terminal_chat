@@ -24,7 +24,7 @@ struct Entry {
 
 static DICT: LazyLock<Mutex<HashMap<String, Entry>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Lang {
     En,
     ZhCn,
@@ -32,21 +32,48 @@ enum Lang {
     Ja,
 }
 
+/// Normalize one locale value: lowercase, `_` to `-`, drop `.encoding` / `@modifier`.
+fn normalize_locale(raw: &str) -> String {
+    let lowered = raw.trim().to_ascii_lowercase().replace('_', "-");
+    lowered.split('.').next().unwrap_or(&lowered).split('@').next().unwrap_or(&lowered).to_string()
+}
+
+/// Simplified vs. Traditional from a normalized `zh` tag: the script subtag
+/// (`hans` / `hant`) wins, then a traditional region (`tw` / `hk` / `mo`),
+/// otherwise Simplified. Exact-matching only `zh-tw` missed `zh-Hant-TW` and
+/// underscore forms such as `zh_TW.UTF-8`.
+fn classify_zh(base: &str) -> Lang {
+    let mut hant = false;
+    let mut hans = false;
+    let mut traditional_region = false;
+    for subtag in base.split('-').skip(1) {
+        match subtag {
+            "hant" => hant = true,
+            "hans" => hans = true,
+            "tw" | "hk" | "mo" => traditional_region = true,
+            _ => {}
+        }
+    }
+    if hant || (!hans && traditional_region) { Lang::ZhTw } else { Lang::ZhCn }
+}
+
+fn parse_lang(raw: &str) -> Lang {
+    let base = normalize_locale(raw);
+    if base.starts_with("ja") {
+        Lang::Ja
+    } else if base.starts_with("zh") {
+        classify_zh(&base)
+    } else {
+        Lang::En
+    }
+}
+
 fn detect_lang() -> Lang {
     let raw = std::env::var("LANGUAGE")
         .or_else(|_| std::env::var("TC_LANG"))
         .or_else(|_| std::env::var("LANG"))
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    if raw.starts_with("ja") {
-        Lang::Ja
-    } else if raw.contains("zh-tw") || raw.contains("zh-hant") || raw.contains("zh-hk") {
-        Lang::ZhTw
-    } else if raw.starts_with("zh") {
-        Lang::ZhCn
-    } else {
-        Lang::En
-    }
+        .unwrap_or_default();
+    parse_lang(&raw)
 }
 
 fn pick<'a>(en: &'a str, candidates: &[&'a str]) -> &'a str {
@@ -121,5 +148,17 @@ mod tests {
         assert_eq!(&*tc_srv_translate(&"srv.missing.key".into()), "");
         unregister_by_owner("translation-srv");
         assert_eq!(&*tc_srv_translate(&"srv.test.key".into()), "");
+    }
+
+    #[test]
+    fn parse_lang_handles_script_region_and_encoding_forms() {
+        for tw in ["zh-Hant-TW", "zh-Hant-HK", "zh-Hant-MO", "zh_TW.UTF-8", "zh-tw", "zh-Hant"] {
+            assert_eq!(parse_lang(tw), Lang::ZhTw, "{tw}");
+        }
+        for cn in ["zh-Hans-CN", "zh-Hans-SG", "zh_CN.UTF-8", "zh-cn", "zh"] {
+            assert_eq!(parse_lang(cn), Lang::ZhCn, "{cn}");
+        }
+        assert_eq!(parse_lang("ja_JP.UTF-8") as i32, Lang::Ja as i32);
+        assert_eq!(parse_lang("en_US.UTF-8") as i32, Lang::En as i32);
     }
 }
