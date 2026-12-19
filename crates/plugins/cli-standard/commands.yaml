@@ -273,6 +273,12 @@ commands:
             long: force
             help: Override old one (if exists).
             action: set_true
+          - name: channel
+            long: channel
+            required: false
+            action: set
+            default_value: stable
+            help: Release channel (stable|beta|nightly)
       - name: search
         about: Search plugin in registry
         args:

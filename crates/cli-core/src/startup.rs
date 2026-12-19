@@ -24,6 +24,13 @@ pub fn modify_pb_label(label: &safer_ffi::String) -> Result {
     Result::success()
 }
 
+/// Host hook to mark startup begin/end (#172).
+#[register_hook]
+pub fn set_startup_state(on: &i32) -> Result {
+    set_startup(*on != 0);
+    Result::success()
+}
+
 /// Host-side mark startup begin/end and read current label.
 pub fn set_startup(on: bool) {
     STARTUP.store(on, Ordering::SeqCst);

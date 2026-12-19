@@ -672,7 +672,19 @@ impl Drop for AtExit {
     }
 }
 
+type SetStartupStateFn = unsafe extern "C" fn(&i32) -> cli_core_types::Result;
+
+/// Notify cli-core that startup rc/command execution is in progress (#172).
+fn set_startup_state(on: bool) {
+    let Some(lib) = try_get_cli_core() else { return };
+    if let Ok(f) = unsafe { lib.get::<SetStartupStateFn>(b"set_startup_state") } {
+        let flag = i32::from(on);
+        let _ = unsafe { f(&flag) };
+    }
+}
+
 fn prepare_startup() -> String {
+    set_startup_state(true);
     // TODO: stub tasks.
     let t = crate::tr;
     let tasks: Vec<(String, u64)> = vec![
@@ -766,6 +778,7 @@ fn prepare_startup() -> String {
     task_handle.join().unwrap();
     anim_handle.join().unwrap();
 
+    set_startup_state(false);
     colored.lock().unwrap().clone()
 }
 
@@ -810,6 +823,7 @@ fn rc_commands(text: &str, mode: &str) -> Vec<(usize, String)> {
 
 fn apply_rc_files(run_command: &Symbol<RunCommandFn>, mount_namespace: &Symbol<MountNamespaceFn>) {
     ensure_default_rc();
+    set_startup_state(true);
     let mode = if std::env::args().any(|a| a == "--tui") { "tui" } else { "repl" };
     for path in rc_paths() {
         let Ok(text) = std::fs::read_to_string(&path) else { continue };
@@ -836,6 +850,7 @@ fn apply_rc_files(run_command: &Symbol<RunCommandFn>, mount_namespace: &Symbol<M
             }
         }
     }
+    set_startup_state(false);
 }
 
 fn print_completions(cli: &Command, shell_name: &str) -> Result<(), String> {
