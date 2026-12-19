@@ -1340,6 +1340,12 @@ fn is_dangerous(cmd: &str) -> bool {
     matches!(cmd, "disband" | "kick" | "ban" | "rm")
 }
 
+/// 需要二次确认的命令：破坏性操作，以及会采集并外发本地信息的 `feedback`
+/// （#184：TUI 必须先确认，REPL 直接发送）。
+fn needs_confirm(cmd: &str) -> bool {
+    is_dangerous(cmd) || cmd == "feedback"
+}
+
 /// 按命令与目标参数生成确认弹窗文案。
 fn confirm_message(cmd: &str, argv: &[String]) -> String {
     let target = argv.get(1).cloned().unwrap_or_default();
@@ -1348,6 +1354,7 @@ fn confirm_message(cmd: &str, argv: &[String]) -> String {
         "kick" => crate::tr("confirm.kick").replace("{target}", &target),
         "ban" => crate::tr("confirm.ban").replace("{target}", &target),
         "rm" => crate::tr("confirm.rm").replace("{target}", &target),
+        "feedback" => crate::tr("confirm.feedback").to_string(),
         _ => crate::tr("confirm.run").replace("{argv}", &argv.join(" ")),
     }
 }
@@ -2609,9 +2616,10 @@ fn execute_or_dialog(
         app.open_form(&spec);
         return;
     }
-    // 危险操作：先弹二次确认框，确认后再执行。
-    if is_dangerous(cmd) {
-        app.open_confirm(confirm_message(cmd, argv), argv.to_vec());
+    // 危险操作与 feedback 采集：先弹二次确认框，确认后再执行。
+    if needs_confirm(cmd) {
+        let argv = confirm_argv(cmd, argv);
+        app.open_confirm(confirm_message(cmd, &argv), argv);
         return;
     }
     run_argv(app, run_command, output_drain, argv, false, false);
@@ -2734,6 +2742,16 @@ fn dialog_advance(app: &mut App, run_command: &RunCommandFn, output_drain: &Outp
         Dialog::Confirm { .. } => finish_confirm(app, run_command, output_drain),
         Dialog::Info { .. } => {}
     }
+}
+
+/// 确认后要执行的 argv：`feedback` 在确认路径上补 `--confirm`，让插件走
+/// "投递已暂存报告"分支，而不是再采集一次（#184）。
+fn confirm_argv(cmd: &str, argv: &[String]) -> Vec<String> {
+    let mut out = argv.to_vec();
+    if cmd == "feedback" && !out.iter().any(|a| a == "--confirm") {
+        out.push("--confirm".into());
+    }
+    out
 }
 
 /// 确认框通过：执行原待提交 argv。
@@ -2994,7 +3012,8 @@ fn finish_form(app: &mut App, run_command: &RunCommandFn, output_drain: &OutputD
     let vals: Vec<String> = form.values.iter().map(|s| s.trim().to_string()).collect();
     let argv = form_argv(&form.spec, &vals);
     let cmd = argv.first().map(|s| s.as_str()).unwrap_or("");
-    if is_dangerous(cmd) {
+    if needs_confirm(cmd) {
+        let argv = confirm_argv(cmd, &argv);
         app.open_confirm(confirm_message(cmd, &argv), argv);
         return;
     }
@@ -4670,6 +4689,23 @@ mod tests {
         for cmd in ["msg", "unban", "unignore", "deop", "trop", "leave_freq", "join_freq", "help"] {
             assert!(!is_dangerous(cmd), "{cmd} should not be dangerous");
         }
+    }
+
+    #[test]
+    fn feedback_requires_confirmation_and_appends_the_flag() {
+        // #184: the TUI asks before collecting; the confirmed run must carry
+        // `--confirm` so the plugin delivers the staged report instead of
+        // collecting a second one. The REPL path never goes through here.
+        assert!(needs_confirm("feedback"));
+        let argv = vec!["feedback".to_string()];
+        assert_eq!(confirm_argv("feedback", &argv), vec!["feedback", "--confirm"]);
+        // An explicit `--confirm` is not duplicated.
+        let flagged = vec!["feedback".to_string(), "--confirm".to_string()];
+        assert_eq!(confirm_argv("feedback", &flagged), flagged);
+        // Other destructive commands keep their argv untouched.
+        let kick = vec!["kick".to_string(), "alice".to_string()];
+        assert_eq!(confirm_argv("kick", &kick), kick);
+        assert!(!needs_confirm("msg"));
     }
 
     #[test]

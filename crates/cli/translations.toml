@@ -271,6 +271,12 @@ zh = "确定删除远端文件 {target} 吗？"
 zh-tw = "確定刪除遠端檔案 {target} 嗎？"
 ja = "リモートファイル {target} を削除しますか？"
 
+[confirm.feedback]
+en = "Send the feedback report (system, versions, sanitized log, plugins)?"
+zh = "确定发送反馈报告吗？（系统、版本、脱敏日志、插件列表）"
+zh-tw = "確定傳送意見回饋嗎？（系統、版本、去識別化日誌、外掛清單）"
+ja = "フィードバックを送信しますか？（システム、バージョン、匿名化ログ、プラグイン）"
+
 [confirm.run]
 en = "Really run: {argv}?"
 zh = "确定执行：{argv} 吗？"

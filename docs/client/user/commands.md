@@ -50,7 +50,7 @@ Commands are grouped by usage scenario. Parameter names match the built-in help;
 | `ignore <USER>` | Ignore a user's messages | — |
 | `unignore <USER>` | Stop ignoring a user | — |
 | `user_info <USER>` | Show user information | — |
-| `feedback [body]` | Send feedback; opens the editor without a body | — |
+| `feedback [body]` | Send a feedback report; opens the editor without a body. In the TUI it asks for confirmation first (the dialog runs `feedback --confirm`), the REPL sends directly. `--confirm` delivers a report staged by a crash, `--cancel` discards it | — |
 | `notifications` | Pull pending notifications (message/call/mute/kick/ban) | — |
 
 ## Scheduled tasks
