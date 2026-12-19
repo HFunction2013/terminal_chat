@@ -563,8 +563,31 @@ mod tests {
         // 占位符模板与 prefix 符号都不是 i18n key，原样保留。
         let matched: Vec<&String> = rows.iter().filter(|r| r.starts_with("sec-rt|")).collect();
         assert_eq!(matched.len(), 2);
-        assert_eq!(matched[0], "sec-rt| • |{name}|0|0");
-        assert_eq!(matched[1], "sec-rt| : |{namespace}|0|1");
+        // Seven columns: section|prefix|label|highlight|line|click|double-click.
+        // The action columns stay empty until `register_side_item_action` runs (#173).
+        assert_eq!(matched[0], "sec-rt| • |{name}|0|0||");
+        assert_eq!(matched[1], "sec-rt| : |{namespace}|0|1||");
+
+        // Declaring the actions fills those two columns in place.
+        unsafe {
+            let _ = register_side_item_action(
+                &"sec-rt".into(),
+                &"{name}".into(),
+                &"{name}".into(),
+                &"msg {name}".into(),
+            );
+        }
+        let mut buf: ManuallyDrop<safer_ffi::vec::Vec<safer_ffi::String>> =
+            ManuallyDrop::new(safer_ffi::vec::Vec::from(std::vec::Vec::new()));
+        unsafe {
+            let _ = get_side_items(Out::from(&mut buf));
+        }
+        let rows: Vec<String> =
+            ManuallyDrop::into_inner(buf).iter().map(|s| s.to_string()).collect();
+        assert!(
+            rows.iter().any(|r| r == "sec-rt| • |{name}|0|0|{name}|msg {name}"),
+            "side item actions must round-trip: {rows:?}"
+        );
 
         set_lang("zh");
         let mut buf: ManuallyDrop<safer_ffi::vec::Vec<safer_ffi::String>> =
