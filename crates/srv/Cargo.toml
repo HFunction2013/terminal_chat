@@ -12,6 +12,7 @@ name = "tcsrv"
 path = "src/main.rs"
 
 [dependencies]
+tc-common = { path = "../tc-common" }
 anyhow = { workspace = true }
 libloading = { workspace = true }
 safer-ffi = { workspace = true }

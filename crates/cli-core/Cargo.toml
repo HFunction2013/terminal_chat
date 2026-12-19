@@ -11,6 +11,7 @@ repository.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
+tc-common = { path = "../tc-common" }
 libloading = { workspace = true }
 safer-ffi = { workspace = true }
 hook_macro = { workspace = true }

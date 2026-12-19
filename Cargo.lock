@@ -360,6 +360,7 @@ dependencies = [
  "shell-words",
  "sl-rs",
  "standard-protos",
+ "tc-common",
  "which_dylib",
  "yaml2cmd",
 ]
@@ -381,6 +382,7 @@ dependencies = [
  "serde_yaml",
  "shell-words",
  "standard-protos",
+ "tc-common",
  "which_dylib",
 ]
 
@@ -2078,6 +2080,7 @@ dependencies = [
  "socket2",
  "srv-core-types",
  "standard-protos",
+ "tc-common",
  "toml",
  "which_dylib",
 ]
@@ -2117,6 +2120,7 @@ dependencies = [
  "sha2",
  "srv-core-types",
  "standard-protos",
+ "tc-common",
 ]
 
 [[package]]
@@ -2224,6 +2228,10 @@ dependencies = [
  "quote",
  "syn 2.0.119",
 ]
+
+[[package]]
+name = "tc-common"
+version = "0.1.0"
 
 [[package]]
 name = "tcmd"

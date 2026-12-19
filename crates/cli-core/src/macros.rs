@@ -14,14 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 fn state_dir() -> PathBuf {
-    let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    let base = PathBuf::from(home).join(".terminal_chat");
-    let cur = std::fs::read_to_string(base.join("current_workspace"))
-        .ok()
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "default".to_string());
-    if cur == "default" { base } else { base.join("workspaces").join(cur) }
+    tc_common::workspace_state_dir()
 }
 
 fn macro_file() -> PathBuf {

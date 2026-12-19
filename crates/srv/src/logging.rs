@@ -107,8 +107,7 @@ pub(crate) fn resolve_data_dir(mode: DataDirMode) -> PathBuf {
             if let Ok(dir) = std::env::var(DATA_ENV) {
                 return PathBuf::from(dir);
             }
-            let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-            PathBuf::from(home).join(".terminal_chat").join("server")
+            tc_common::server_data_dir()
         }
     }
 }

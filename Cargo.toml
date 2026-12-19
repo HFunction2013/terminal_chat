@@ -21,6 +21,7 @@ members = [
     "crates/tester",
     "crates/tcmd",
     "crates/net-frame",
+    "crates/tc-common",
 ]
 resolver = "2"
 

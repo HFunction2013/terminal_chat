@@ -7,8 +7,7 @@ use std::path::PathBuf;
 const SEP: char = '\x1f';
 
 fn base_dir() -> PathBuf {
-    let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    PathBuf::from(home).join(".terminal_chat")
+    tc_common::data_dir()
 }
 
 fn decode_b64(s: &str) -> Option<String> {

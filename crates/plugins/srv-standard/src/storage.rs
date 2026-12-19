@@ -38,10 +38,7 @@ struct IndexFile {
 pub(crate) fn data_root() -> PathBuf {
     let root = match std::env::var("TC_SRV_DATA_DIR") {
         Ok(dir) if !dir.is_empty() => PathBuf::from(dir),
-        _ => {
-            let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-            PathBuf::from(home).join(".terminal_chat").join(DIR_NAME)
-        }
+        _ => tc_common::server_data_dir(),
     };
     let _ = fs::create_dir_all(&root);
     root
