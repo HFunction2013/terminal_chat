@@ -193,6 +193,7 @@ fn install_ctrlc_handler() {
 mod i18n {
     include!(concat!(env!("OUT_DIR"), "/i18n_cli.rs"));
 }
+mod gui;
 mod rc;
 mod tasks;
 mod tui;
@@ -881,6 +882,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         unsafe { get_cli_core().get(b"mount_namespace") }
             .map_err(|e| format!("Failed to find symbol 'mount_namespace': {e}"))?;
     apply_rc_files(&run_command, &mount_namespace);
+    if std::env::args().any(|a| a == "--gui") {
+        if let Err(e) = gui::launch() {
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
 
     #[cfg(unix)]
     unsafe {

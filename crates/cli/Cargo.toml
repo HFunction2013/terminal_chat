@@ -12,6 +12,11 @@ authors.workspace = true
 name = "tccli"
 path = "src/main.rs"
 
+[features]
+default = ["enable-tui"]
+enable-tui = []
+enable-gui = []
+
 [dependencies]
 clap = { workspace = true }
 shell-words = "1.1.1"
