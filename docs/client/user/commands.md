@@ -170,3 +170,6 @@ tc> workspace import ./work-project.toml
 
 - `log [on|off|error|info|verbose|silly]`: turn client logging on or off and choose how much it records; `silly`/`verbose` add connection and push traffic, `error` keeps only failures. `logs` still works as an alias.
 - `sleep <TIME>`: hidden placeholder command.
+
+- `source <FILE>` — execute commands from an rc-syntax file (relative paths use the process working directory; per-line failures print `file:line: command (message)` and continue).
+- `mksource <FILE>` — write the startup rc commands and the current command history to an rc file.

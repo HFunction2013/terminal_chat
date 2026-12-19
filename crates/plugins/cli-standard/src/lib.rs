@@ -144,6 +144,10 @@ pub fn run_command(args: &safer_ffi::Vec<safer_ffi::String>) -> CmdResult {
     //     std::iter::once("tc-cli".to_string()).chain(args.iter().map(|s| s.to_string())).collect();
 
     let full_args_refs: Vec<&str> = args.iter().map(|s| s.as_ref()).collect();
+    let recorded = full_args_refs.join(" ");
+    if !recorded.trim().is_empty() {
+        crate::local::append_cmd_history(&recorded);
+    }
 
     // 每次执行前按当前语言现译命令树：`CMD` 只保留原始英文骨架，避免首次构建时
     // 把 about/help 固化成当时语言，之后 `setg LANGUAGE` 切换不生效。

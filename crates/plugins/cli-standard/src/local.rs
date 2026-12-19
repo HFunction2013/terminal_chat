@@ -386,3 +386,18 @@ pub fn copy_dir(src: &Path, dst: &Path) -> std::io::Result<()> {
     }
     Ok(())
 }
+
+/// 记录一条已执行命令（供 `mksource` 导出当前命令列表）。
+pub fn append_cmd_history(cmd: &str) {
+    use std::io::Write;
+    let path = state_dir().join("cmd_history");
+    if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(f, "{cmd}");
+    }
+}
+
+pub fn read_cmd_history() -> Vec<String> {
+    fs::read_to_string(state_dir().join("cmd_history"))
+        .map(|s| s.lines().filter(|l| !l.trim().is_empty()).map(str::to_string).collect())
+        .unwrap_or_default()
+}

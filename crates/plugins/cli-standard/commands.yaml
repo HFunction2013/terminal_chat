@@ -486,6 +486,22 @@ commands:
         value_name: DIR
         required: true
         help: DIR to change.
+  - name: source
+    about: Execute commands from an rc-syntax file
+    args:
+      - name: file
+        type: LOCAL_PATH
+        value_name: FILE
+        required: true
+        help: File to execute
+  - name: mksource
+    about: Write startup commands and current command list to a file
+    args:
+      - name: file
+        type: LOCAL_PATH
+        value_name: FILE
+        required: true
+        help: Output file
   - name: pwd
     about: Get current remote directory.
   - name: ls

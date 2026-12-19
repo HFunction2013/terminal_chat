@@ -41,6 +41,7 @@ pub mod log;
 pub mod lpwd;
 pub mod ls;
 pub mod mkdir;
+pub mod mksource;
 pub mod msg;
 pub mod mute;
 pub mod mv;
@@ -65,6 +66,7 @@ pub mod setg;
 pub mod shell;
 pub mod show;
 pub mod sleep;
+pub mod source;
 pub mod status;
 pub mod tasks;
 pub mod tcpm;
@@ -104,6 +106,8 @@ pub fn all_commands() -> Vec<Arc<dyn CommandExecutor>> {
         Arc::new(checksum::ChecksumCommand),
         Arc::new(cd::CdCommand),
         Arc::new(pwd::PwdCommand),
+        Arc::new(source::SourceCommand),
+        Arc::new(mksource::MksourceCommand),
         Arc::new(ls::LsCommand),
         Arc::new(mkdir::MkdirCommand),
         Arc::new(file_info::FileInfoCommand),
