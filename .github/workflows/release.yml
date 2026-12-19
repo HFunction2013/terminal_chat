@@ -31,6 +31,10 @@ jobs:
             arch: x86_64
             artifact_os: windows
             artifact_arch: x86_64
+          - os: windows-11-arm
+            arch: aarch64
+            artifact_os: windows
+            artifact_arch: arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -228,6 +232,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           prerelease: true
-          body_path: docs/release-notes/v0.1.0-preview.md
+          body_path: docs/release-notes/v0.1.0-preview.2.md
           generate_release_notes: true
           files: dist/*
