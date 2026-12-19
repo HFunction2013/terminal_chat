@@ -100,6 +100,7 @@ const BUILTIN_OPTIONS: &[(&str, &str)] = &[
     ("EDITOR", "External editor command"),
     ("LANGUAGE", "Interface language code"),
     ("LOGLEVEL", "Client log level (error|info|verbose|silly)"),
+    ("PORTABLE", "Keep the client data directory under the current working directory (yes/no)"),
 ];
 
 #[ffi_export]

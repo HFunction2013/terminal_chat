@@ -85,10 +85,27 @@ pub fn now_secs() -> u64 {
         .unwrap_or(0)
 }
 
-/// 配置根目录 `~/.terminal_chat`（创建缺失目录）。
+/// 是否启用便携模式：全局选项 `PORTABLE` 为 yes/on/true/1 时开启。
+pub fn portable_enabled() -> bool {
+    crate::connection::read_global("PORTABLE")
+        .map(|v| {
+            matches!(
+                v.to_string().trim().to_ascii_lowercase().as_str(),
+                "yes" | "on" | "true" | "1"
+            )
+        })
+        .unwrap_or(false)
+}
+
+/// 配置根目录：默认 `~/.terminal_chat`；`PORTABLE yes` 时为当前工作目录下的
+/// `terminal_chat/`。日志、rc、翻译与插件目录都基于它解析。
 pub fn base_dir() -> PathBuf {
-    let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    let dir = PathBuf::from(home).join(DIR_NAME);
+    let dir = if portable_enabled() {
+        std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")).join("terminal_chat")
+    } else {
+        let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
+        PathBuf::from(home).join(DIR_NAME)
+    };
     let _ = fs::create_dir_all(&dir);
     dir
 }

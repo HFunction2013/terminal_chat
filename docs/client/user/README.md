@@ -155,3 +155,7 @@ To deploy or operate the backend yourself, see the [server user guide](../../ser
 - Type `help` inside the command line; in the TUI, open the help popup from the top menu.
 - List available option keys: `show options`; inspect current variable values: `show variables`.
 - List online members, moderators, and frequencies: `show active_users`, `show moderators`, `show active_freqs`.
+
+## Portable mode
+
+Set `setg PORTABLE yes` to keep the client data directory (logs, rc, translations, plugins, workspaces) under `./terminal_chat/` in the current working directory instead of `~/.terminal_chat/`. Default is `no`; this option is a reserved hook for portable use.
