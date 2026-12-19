@@ -22,6 +22,8 @@ members = [
     "crates/tcmd",
     "crates/net-frame",
     "crates/tc-common",
+    "crates/plugins/translation-cli",
+    "crates/plugins/translation-srv",
 ]
 resolver = "2"
 

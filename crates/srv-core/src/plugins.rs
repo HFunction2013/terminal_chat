@@ -236,6 +236,8 @@ pub fn unregister_plugin(name: &safer_ffi::String) -> Result {
     let mut map = PLUGIN_MAP.lock().unwrap();
     if map.remove(&name.to_string()).is_some() {
         PLUGIN_LIBS.lock().unwrap().remove(&name.to_string());
+        // Runtime translation rows belong to the plugin that reported them.
+        crate::i18n::unregister_by_owner(&name.to_string());
         Result::success()
     } else {
         Result::error("not found")

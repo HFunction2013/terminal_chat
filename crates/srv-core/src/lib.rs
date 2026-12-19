@@ -11,8 +11,10 @@
 //! srv 主程序与插件均通过 `libloading` 动态加载并调用。
 
 mod channels;
+mod i18n;
 mod packets;
 mod plugins;
 mod print_content;
 pub mod pusher;
+pub use i18n::tc_srv_translate;
 mod sessions;

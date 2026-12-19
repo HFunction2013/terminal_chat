@@ -21,7 +21,6 @@ pub(crate) const GC_TTL_SECS: u64 = 14 * 24 * 3600;
 const HEARTBEAT_SECS: u64 = 24 * 3600;
 /// 插件卸载时置位，通知 GC 心跳线程退出。
 static GC_STOP: AtomicBool = AtomicBool::new(false);
-const DIR_NAME: &str = "server";
 const CHUNKS_DIR: &str = "chunks";
 const INDEX_FILE: &str = "index.yaml";
 

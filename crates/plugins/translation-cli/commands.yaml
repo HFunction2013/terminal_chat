@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../../../schemas/commands.schema.json
+commands:
+  - name: translation
+    about: Manage user translation dictionaries that override built-in text
+    subcommands:
+      - name: path
+        about: Print the dictionary directory
+      - name: list
+        about: List loaded dictionary files and their entry counts
+      - name: reload
+        about: Reload dictionaries from disk and override built-in text
+      - name: get
+        about: Print every translation stored for a key
+        args:
+          - name: key
+            required: true
+            value_name: KEY
+            help: Message key, for example cli.msg.help

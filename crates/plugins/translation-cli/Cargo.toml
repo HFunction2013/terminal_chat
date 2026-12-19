@@ -1,0 +1,29 @@
+[package]
+name = "translation-cli"
+description = "user translation dictionaries for the terminal client"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+anyhow = { workspace = true }
+clap = { workspace = true }
+cli-core-types = { workspace = true }
+cli-core-macros = { workspace = true }
+libloading = { workspace = true }
+safer-ffi = { workspace = true }
+serde = { workspace = true }
+toml = { workspace = true }
+tc-common = { path = "../../tc-common" }
+
+[build-dependencies]
+yaml2cmd-build = { workspace = true }
+
+[lints]
+workspace = true

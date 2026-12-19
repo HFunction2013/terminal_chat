@@ -1,0 +1,23 @@
+[package]
+name = "translation-srv"
+description = "user translation dictionaries for the terminal server"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+version.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+libloading = { workspace = true }
+safer-ffi = { workspace = true }
+serde = { workspace = true }
+srv-core-types = { workspace = true }
+toml = { workspace = true }
+tc-common = { path = "../../tc-common" }
+
+[lints]
+workspace = true

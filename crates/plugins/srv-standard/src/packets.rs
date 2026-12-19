@@ -4,6 +4,7 @@
 /// One registered server packet.
 pub struct Packet {
     pub name: &'static str,
+    #[allow(dead_code)] // kept for generated-table diagnostics
     pub group: &'static str,
     pub description: &'static str,
     pub handler: srv_core_types::plugin_fn_types::ChannelHandlerFn,

@@ -10,8 +10,26 @@
 //!
 //! 用户身份：`packet.sender` 由 srv 主程序规范化为 `user@ip` 形式。
 
-mod i18n {
+mod i18n_compiled {
     include!(concat!(env!("OUT_DIR"), "/trans.rs"));
+}
+
+/// 词典查询：先问 srv-core 的运行时覆盖表（`translation-srv` 上报），
+/// 没有覆盖再落到编译期内置词典（#180）。
+mod i18n {
+    // Re-exported for the dictionary tests in this crate.
+    #[allow(unused_imports)]
+    pub(crate) use crate::i18n_compiled::{Lang, entries, t as t_compiled, t_lang};
+
+    pub(crate) fn t(key: &str) -> &'static str {
+        if let Some(text) = crate::core_translate(key) {
+            return Box::leak(text.into_boxed_str());
+        }
+        // SAFETY: the compiled table only ever returns `'static` strings
+        // (`TABLE` entries or the static fallback), so widening the lifetime
+        // here is sound.
+        unsafe { std::mem::transmute::<&str, &'static str>(t_compiled(key)) }
+    }
 }
 
 use libloading::{Library, Symbol};
@@ -681,11 +699,20 @@ static METADATA: LazyLock<SrvPluginMetadata> = LazyLock::new(|| SrvPluginMetadat
 
 static LIB: OnceLock<Library> = OnceLock::new();
 
+/// srv-core `tc_srv_translate` 的符号类型。
+type TranslateFn = extern "C" fn(&safer_ffi::String) -> safer_ffi::String;
+
+/// 查询运行时翻译覆盖；未上报该 key 时返回 `None`。
+fn core_translate(key: &str) -> Option<String> {
+    let lib = LIB.get()?;
+    let symbol: Symbol<TranslateFn> = unsafe { lib.get(b"tc_srv_translate\0") }.ok()?;
+    let text = symbol(&key.into()).to_string();
+    if text.is_empty() { None } else { Some(text) }
+}
+
 fn init_library(path: &str) -> &'static Library {
     LIB.get_or_init(|| unsafe { Library::new(path).expect("Failed to load library") })
 }
-
-/// (channel 名, 元数据, handler)。
 
 fn channel_metadata(name: &str, desc: &str) -> ChannelMetadata {
     ChannelMetadata {
