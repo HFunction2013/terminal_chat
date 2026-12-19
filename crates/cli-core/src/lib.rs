@@ -15,6 +15,7 @@ mod registered_ui;
 mod restart;
 mod run_commands;
 mod session_settings;
+pub mod startup;
 mod terminal_hooks;
 
 /// Reserved internal prompt namespace (leading underscore convention).

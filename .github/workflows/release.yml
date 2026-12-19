@@ -43,6 +43,9 @@ jobs:
       - name: Build release artifacts
         run: cargo build --release --locked -p cli -p srv -p cli-core -p srv-core -p cli-standard -p srv-standard
 
+      - name: Build REPL-only client (enable-tui disabled)
+        run: cargo build --release --locked -p cli --no-default-features
+
       - name: Stage and archive (Linux / macOS)
         if: runner.os != 'Windows'
         run: |
