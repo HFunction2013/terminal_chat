@@ -1485,7 +1485,7 @@ pub fn all() -> Vec<Scenario> {
         Scenario {
             issue: 177,
             title: "remote edit locks, view does not lock",
-            kind: source("crates/plugins/srv-standard/src/handlers/fs.rs", "handle_lock_file"),
+            kind: source("crates/plugins/srv-standard/src/handlers/fs/mod.rs", "handle_lock_file"),
         },
         Scenario {
             issue: 178,
