@@ -16,3 +16,6 @@ mod restart;
 mod run_commands;
 mod session_settings;
 mod terminal_hooks;
+
+/// Reserved internal prompt namespace (leading underscore convention).
+pub const INTERNAL_NAMESPACE: &str = "_internal";
