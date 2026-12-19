@@ -42,6 +42,24 @@ fn normalize_locale(s: &str) -> String {
     s.trim().to_ascii_lowercase().replace('_', "-")
 }
 
+/// 把 `zh` 开头的标签归类到简体/繁体：脚本子标签（`hans` / `hant`）优先，
+/// 其次是区域子标签（`tw` / `hk` / `mo` 视为繁体），都无法判断时按简体。
+/// 只看整个主子标签会漏掉 `zh-Hant-TW` 这类“脚本 + 区域”的完整标签。
+fn classify_zh(base: &str) -> Lang {
+    let mut hant = false;
+    let mut hans = false;
+    let mut traditional_region = false;
+    for subtag in base.split('-').skip(1) {
+        match subtag {
+            "hant" => hant = true,
+            "hans" => hans = true,
+            "tw" | "hk" | "mo" => traditional_region = true,
+            _ => {}
+        }
+    }
+    if hant || (!hans && traditional_region) { Lang::ZhTw } else { Lang::ZhCn }
+}
+
 /// 解析单个语言值：归一化后空串 → `None`；按别名映射到对应语言，其余非空 → `En`。
 fn parse_value(v: &str) -> Option<Lang> {
     let v = normalize_locale(v);
@@ -52,8 +70,7 @@ fn parse_value(v: &str) -> Option<Lang> {
     let base = v.split('.').next().unwrap_or(&v).split('@').next().unwrap_or(&v);
     let lang = match base {
         b if b == "ja" || b == "ja-jp" => Lang::Ja,
-        b if b == "zh-tw" || b == "zh-hant" || b == "zh-hk" || b == "zh-mo" => Lang::ZhTw,
-        b if b.starts_with("zh") => Lang::ZhCn,
+        b if b.starts_with("zh") => classify_zh(b),
         _ => Lang::En,
     };
     Some(lang)
@@ -262,6 +279,18 @@ mod tests {
         }
         assert_eq!(parse_value(""), None);
         assert_eq!(parse_value("   "), None);
+    }
+
+    #[test]
+    fn parse_value_recognizes_script_and_region_subtags() {
+        // Windows 的 `GetUserPreferredUILanguages` 返回完整 BCP-47 标签，
+        // 繁中系统上是 `zh-Hant-TW` 这类“脚本 + 区域”形式。
+        for tw in ["zh-hant-tw", "zh_Hant_HK", "zh-Hant-MO"] {
+            assert_eq!(parse_value(tw), Some(Lang::ZhTw), "{tw}");
+        }
+        for zh in ["zh-hans-cn", "zh-Hans-SG"] {
+            assert_eq!(parse_value(zh), Some(Lang::ZhCn), "{zh}");
+        }
     }
 
     #[test]
