@@ -33,12 +33,54 @@ impl FeedbackCommand {
             target.as_deref().unwrap_or("server-only"),
             content
         );
+        // Best-effort HTTP delivery when FEEDBACK points at an http(s) endpoint.
+        if let Some(url) = target.as_deref().filter(|u| !u.is_empty()) {
+            match post_report(url, &report) {
+                Ok(()) => print_content(&crate::tr("std.prompt.misc.feedback_sent").into()),
+                Err(e) => {
+                    print_content(&safer_ffi::String::from(format!("feedback upload failed: {e}")))
+                }
+            }
+        }
         let path = crate::local::state_dir().join(crate::local::FEEDBACK_FILE);
         use std::io::Write;
         let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&path)?;
         writeln!(f, "{report}")?;
         print_content(&crate::tr("std.prompt.misc.feedback_thanks").into());
         Ok(())
+    }
+}
+
+/// Minimal plain-HTTP POST (http://host[:port]/path) so feedback works without TLS deps.
+fn post_report(url: &str, body: &str) -> std::io::Result<()> {
+    use std::io::{Read, Write};
+    use std::net::TcpStream;
+    let rest = url.strip_prefix("http://").ok_or_else(|| {
+        std::io::Error::new(std::io::ErrorKind::InvalidInput, "only http:// supported")
+    })?;
+    let (host_port, path) = match rest.find('/') {
+        Some(i) => (&rest[..i], &rest[i..]),
+        None => (rest, "/"),
+    };
+    let addr =
+        if host_port.contains(':') { host_port.to_string() } else { format!("{host_port}:80") };
+    let mut stream = TcpStream::connect(addr)?;
+    let req = format!(
+        "POST {path} HTTP/1.1\r\nHost: {host_port}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    stream.write_all(req.as_bytes())?;
+    let mut status = String::new();
+    let mut buf = [0u8; 64];
+    let n = stream.read(&mut buf)?;
+    status.push_str(&String::from_utf8_lossy(&buf[..n]));
+    if status.contains(" 2") {
+        Ok(())
+    } else {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::Other,
+            status.lines().next().unwrap_or("bad response").to_string(),
+        ))
     }
 }
 

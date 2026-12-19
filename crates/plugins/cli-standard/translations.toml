@@ -1761,6 +1761,12 @@ zh = "[*] 感谢！反馈已记录。"
 zh-tw = "[*] 感謝！回饋已記錄。"
 ja = "[*] ありがとうございます！フィードバックを記録しました。"
 
+[std.prompt.misc.feedback_sent]
+en = "[*] Feedback uploaded."
+zh = "[*] 反馈已上传。"
+zh-tw = "[*] 回饋已上傳。"
+ja = "[*] フィードバックを送信しました。"
+
 [std.prompt.misc.logs_opened]
 en = "[*] Logging opened."
 zh = "[*] 日志已开启。"
