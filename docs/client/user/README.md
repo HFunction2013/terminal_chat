@@ -1,10 +1,10 @@
 # User Guide
 
-This guide is for everyday users. After reading it you should be able to connect to a server, join a frequency to chat, send and receive files, and manage installed plugins. See [commands.md](commands.md) for the full command parameters, [tcpm.md](tcpm.md) for the plugin registry, [shortcuts.md](shortcuts.md) for interface keys, and [logging.md](logging.md) for recording a session to a file.
+This guide is for everyday users. After reading it you should be able to connect to a server, join a frequency to chat, send and receive files, and manage installed plugins. See [commands.md](commands.md) for the full command parameters, [gui.md](gui.md) for the optional desktop window (`--gui`), [tcpm.md](tcpm.md) for the plugin registry, [shortcuts.md](shortcuts.md) for interface keys, and [logging.md](logging.md) for recording a session to a file.
 
 ## Basic concepts
 
-- **Client**: the program running on your machine. It has two interfaces — a command-line **REPL** in the terminal and a full-screen **TUI**. They share the same commands; only the interaction style differs.
+- **Client**: the program running on your machine. It has three front-ends — a command-line **REPL** in the terminal, a full-screen **TUI**, and an optional desktop **GUI** window (`--gui`, see [gui.md](gui.md)). They share the same commands and options; only the interaction style differs.
 - **Server**: the backend program that relays messages and maintains frequencies and online users; it listens on port `50051` by default.
 - **Frequency / freq**: a chat and call channel, similar to a chat room. After joining one you can see the members in that frequency and speak. A frequency can have a password, a member cap, and moderators.
 - **User identity**: your full identity in the system is `username@IP` (for example `hfxd@127.0.0.1`). Commands that take a user argument (kick, mute, private message, etc.) usually expect this full identity.
@@ -163,3 +163,8 @@ Set `setg PORTABLE yes` to keep the client data directory (logs, rc, translation
 ## Startup rc file
 
 The default rc file starts with `# Initial plugin = cli-standard` followed by `namespace load std`; without a `namespace load` entry no plugin is mounted. `#If mode=tui` or `#If mode=repl` gates the next command or brace block, and `{ ... }` groups commands (multi-line blocks open and close on their own lines). Release archives include this default `.tcclirc`.
+
+## Project links
+
+- Source and releases: <https://github.com/HFunction2013/terminal_chat>
+- Website (product intro, docs mirror, downloads): <https://github.com/HFunction2013/terminal-chat-web> — a small PHP site; deploy the repository root behind any PHP-capable web server and set the feedback endpoint with `setg FEEDBACK <url>/feedback.php`.

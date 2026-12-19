@@ -14,6 +14,11 @@
 //!
 //! Titles are the original issue titles, shortened where the full title only
 //! repeated the bug narrative.
+//!
+//! Every scenario also declares which front-end it exercises ([`Frontend`]).
+//! REPL and TUI scenarios are tracked separately on purpose (#150): a TUI bug
+//! is not proven by driving the REPL, and the GUI needs no third category
+//! because it renders the same registry snapshot the TUI harness asserts.
 
 use crate::issue::harness::{Client, Server};
 use anyhow::Result;
@@ -38,6 +43,27 @@ pub enum Kind {
     Source { file: &'static str, needle: &'static str, present: bool },
 }
 
+/// Which front-end a scenario exercises.
+///
+/// `Both` means the check sits below the front-ends (core behaviour, a source
+/// contract) and therefore holds for every build.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Frontend {
+    Repl,
+    Tui,
+    Both,
+}
+
+impl Frontend {
+    pub fn label(self) -> &'static str {
+        match self {
+            Frontend::Repl => "repl",
+            Frontend::Tui => "tui",
+            Frontend::Both => "both",
+        }
+    }
+}
+
 pub struct Scenario {
     pub issue: u32,
     pub title: &'static str,
@@ -45,7 +71,7 @@ pub struct Scenario {
 }
 
 impl Scenario {
-    /// Short label used in the run log, e.g. `#130 unit net-frame`.
+    /// Short label used in the run log, e.g. `#130 unit tui net-frame`.
     pub fn label(&self) -> String {
         let kind = match self.kind {
             Kind::Live(_) => "live",
@@ -53,7 +79,28 @@ impl Scenario {
             Kind::Unit { .. } => "unit",
             Kind::Source { .. } => "source",
         };
-        format!("#{:<3} {:<6} {}", self.issue, kind, self.title)
+        format!("#{:<3} {:<6} {:<4} {}", self.issue, kind, self.frontend().label(), self.title)
+    }
+
+    /// The front-end this scenario exercises.
+    ///
+    /// Derived from the kind rather than stored per row, so the 150+ existing
+    /// entries needed no annotation and cannot drift out of sync with what the
+    /// runner actually does: `Live`/`Cli` drive the REPL, `Source` contracts
+    /// are front-end agnostic, and a `Unit` filter that names a `tui::` test
+    /// exercises the headless TUI harness.
+    pub fn frontend(&self) -> Frontend {
+        match &self.kind {
+            Kind::Live(_) | Kind::Cli(_) => Frontend::Repl,
+            Kind::Source { .. } => Frontend::Both,
+            Kind::Unit { pkg, filter, .. } => {
+                if *pkg == "edit-tui" || filter.contains("tui::") {
+                    Frontend::Tui
+                } else {
+                    Frontend::Both
+                }
+            }
+        }
     }
 }
 
@@ -1337,6 +1384,156 @@ pub fn all() -> Vec<Scenario> {
                 "init::tests::port_and_data_dir_merge_and_unknown_mode_is_rejected",
             ),
         },
+        Scenario {
+            issue: 149,
+            title: "project conventions live in AGENTS.md",
+            kind: source("AGENTS.md", "conventions"),
+        },
+        Scenario {
+            issue: 150,
+            title: "per-issue tests split REPL and TUI scenarios",
+            kind: source("crates/tester/src/issue/scenarios.rs", "pub enum Frontend"),
+        },
+        Scenario {
+            issue: 151,
+            title: "sweep record for the closed checklist items",
+            kind: source("docs/checklist-status.md", "#149-#151"),
+        },
+        Scenario {
+            issue: 152,
+            title: "four-language dictionary completeness",
+            kind: unit("cli-standard", Lib, "i18n_tests::four_language_lookup_sample"),
+        },
+        Scenario {
+            issue: 158,
+            title: "interpolated messages use formatted strings",
+            kind: unit(
+                "cli-core",
+                Lib,
+                "i18n::tests::register_and_translate_picks_language_with_fallbacks",
+            ),
+        },
+        Scenario {
+            issue: 164,
+            title: "plugin search order: exe/plugins, exe, data dir",
+            kind: source("crates/cli-core/src/plugins.rs", "add_path(dir.join(\"plugins\"))"),
+        },
+        Scenario {
+            issue: 165,
+            title: "rc files: #If mode gates and brace blocks",
+            kind: unit("cli", Bins, "rc::tests::mode_gate_applies_to_next_command_or_block"),
+        },
+        Scenario {
+            issue: 166,
+            title: "PORTABLE keeps the data dir under the cwd",
+            kind: source("crates/plugins/cli-standard/src/local.rs", "PORTABLE"),
+        },
+        Scenario {
+            issue: 167,
+            title: "source and mksource rc-file commands",
+            kind: source("crates/plugins/cli-standard/src/commands/mksource.rs", "mksource"),
+        },
+        Scenario {
+            issue: 168,
+            title: "LOGLEVEL option and log file under the data dir",
+            kind: source("crates/plugins/cli-standard/src/lib.rs", "LOGLEVEL"),
+        },
+        Scenario {
+            issue: 169,
+            title: "one enable-tui flag and commands.yaml command type",
+            kind: source("crates/cli/src/tui_off.rs", "enable-tui"),
+        },
+        Scenario {
+            issue: 170,
+            title: "shared helpers live once in tc-common",
+            kind: source("crates/tc-common/src/lib.rs", "pub fn expand_path"),
+        },
+        Scenario {
+            issue: 171,
+            title: "deprecated pb_len removed from PluginMetadata",
+            kind: source_absent("crates/cli-core-types/src/plugins.rs", "pb_len"),
+        },
+        Scenario {
+            issue: 172,
+            title: "startup state is visible to plugins while rc runs",
+            kind: source("crates/cli/src/main.rs", "set_startup_state"),
+        },
+        Scenario {
+            issue: 173,
+            title: "sidebar entries register click and double-click actions",
+            kind: unit(
+                "cli",
+                Bins,
+                "tui::tests::sidebar_section_header_collapses_and_expands_on_click",
+            ),
+        },
+        Scenario {
+            issue: 174,
+            title: "sidebar/statusbar toggles and alias rename",
+            kind: source("crates/plugins/cli-standard/src/menu.rs", "#174"),
+        },
+        Scenario {
+            issue: 175,
+            title: "unified file picker style and simple connect form",
+            kind: source("crates/plugins/cli-standard/src/forms.rs", "LOCAL_PATH"),
+        },
+        Scenario {
+            issue: 176,
+            title: "smaller binaries via fat LTO and stripping",
+            kind: source("Cargo.toml", "lto = \"fat\""),
+        },
+        Scenario {
+            issue: 177,
+            title: "remote edit locks, view does not lock",
+            kind: source("crates/plugins/srv-standard/src/handlers/fs.rs", "handle_lock_file"),
+        },
+        Scenario {
+            issue: 178,
+            title: "packets.yaml grouping with a generated packets.lock",
+            kind: source(
+                "crates/plugins/srv-standard/src/lib.rs",
+                "packets_lock_matches_generated_table",
+            ),
+        },
+        Scenario {
+            issue: 180,
+            title: "translation plugins load data-dir dictionaries",
+            kind: unit(
+                "translation-cli",
+                Lib,
+                "dict::tests::parse_dict_reads_entries_and_rejects_empty_keys",
+            ),
+        },
+        Scenario {
+            issue: 181,
+            title: "tcpm registry, install and remove over channels",
+            kind: unit("tcpm-srv", Lib, "registry::tests::list_install_and_remove_roundtrip"),
+        },
+        Scenario {
+            issue: 182,
+            title: "tcpm update channels and reserved core names",
+            kind: source("crates/plugins/cli-standard/src/commands/tcpm/update.rs", "nightly"),
+        },
+        Scenario {
+            issue: 183,
+            title: "the website lives in its own repository",
+            kind: source("docs/client/user/README.md", "terminal-chat-web"),
+        },
+        Scenario {
+            issue: 184,
+            title: "feedback endpoint option and crash recall",
+            kind: source("crates/plugins/cli-standard/src/commands/feedback.rs", "FEEDBACK"),
+        },
+        Scenario {
+            issue: 185,
+            title: "enable-gui window and the three-build matrix",
+            kind: source("crates/cli/src/gui.rs", "eframe"),
+        },
+        Scenario {
+            issue: 186,
+            title: "README and three-layer docs kept in sync",
+            kind: source("docs/client/user/README.md", "gui.md"),
+        },
     ]
 }
 
@@ -1389,4 +1586,66 @@ fn kind_banner() -> Kind {
         }
         Ok(())
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn issues_are_unique_and_titles_are_present() {
+        let table = all();
+        assert!(!table.is_empty(), "the regression table must not be empty");
+        let mut seen = std::collections::HashSet::new();
+        for scenario in &table {
+            assert!(
+                seen.insert(scenario.issue),
+                "issue #{} appears twice in the table",
+                scenario.issue
+            );
+            assert!(!scenario.title.trim().is_empty(), "issue #{} has no title", scenario.issue);
+        }
+    }
+
+    #[test]
+    fn tui_scenarios_only_run_tui_unit_tests() {
+        for scenario in all() {
+            if scenario.frontend() == Frontend::Tui {
+                match scenario.kind {
+                    Kind::Unit { pkg, filter, .. } => assert!(
+                        pkg == "edit-tui" || filter.starts_with("tui::"),
+                        "#{}: `{pkg}` `{filter}` is not a TUI test",
+                        scenario.issue
+                    ),
+                    _ => panic!("#{}: only unit tests can be TUI scenarios", scenario.issue),
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn every_scenario_has_a_per_issue_case_file() {
+        // The one-file-per-issue convention starts at #149 (see #150); older
+        // issues are pinned by the table alone.
+        const FIRST_TRACKED_FILE: u32 = 149;
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/issue/cases");
+        for scenario in all() {
+            if scenario.issue < FIRST_TRACKED_FILE {
+                continue;
+            }
+            let file = dir.join(format!("{}-tracked.rs", scenario.issue));
+            assert!(
+                file.exists(),
+                "issue #{} has no per-issue case file at {}",
+                scenario.issue,
+                file.display()
+            );
+        }
+    }
+
+    #[test]
+    fn frontend_labels_are_distinct() {
+        assert_ne!(Frontend::Repl.label(), Frontend::Tui.label());
+        assert_ne!(Frontend::Both.label(), Frontend::Tui.label());
+    }
 }

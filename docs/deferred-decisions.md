@@ -33,3 +33,19 @@ default rc + conditionals, `#166` cli PORTABLE, `#167` source/mksource, `#168` L
 cli log file, `#171` remove `pb_len`, `#172` startup animation/API, `#173` sidebar
 click/double-click model, `#174` panel toggles, `#178` packets.yaml + cmd-gen, `#179` tcmd
 scaffold, `#186` docs sync.
+
+## Decisions taken in the #169–#185 round
+
+| Issue | Question | Decision |
+| --- | --- | --- |
+| #169 | Reserved internal namespace name | `_internal` (leading underscore marks "not user-facing"; the prompt namespace keeps that name). |
+| #170 | Extract shared code vs. duplicate per crate | `crates/tc-common` holds the small helpers (`expand_path`, state-dir access); the cdylib ABI in `cli-core-types` / `srv-core-types` is unchanged. |
+| #177 | Lock storage for remote editing | In-memory on the server, released on disconnect; a restart clears locks and clients re-lock on the next `edit`. |
+| #178 | Hand-written vs. generated server packet table | Generated from `packets.yaml` by `cmd-gen`; `packets.lock` records the snapshot and a unit test fails when the two drift. |
+| #180 | Can user dictionaries override built-in text? | Yes. User entries win over the compiled dictionary; `translation reload` re-reads them without a restart. |
+| #181 | Where plugins come from | Local `plugins/` directory first, GitHub Releases of `plugins-<os>-<arch>` as an optional fallback; layout `plugins/<name>/<version>/<dylib>` plus `manifest.toml`. |
+| #182 | Update channel semantics | `stable` (default), `beta`, `nightly`; `core`/`cli-core`/`srv-core` target the host program and are reserved plugin names. |
+| #183 | Website hosting | Separate repository `HFunction2013/terminal-chat-web`, plain PHP, feedback endpoint set via `setg FEEDBACK`. |
+| #184 | Website feedback endpoint now or later | Implemented in this round, alongside the client/server mirroring. |
+| #185 | GUI toolkit | `egui`/`eframe` behind the optional `enable-gui` feature; the GUI reuses core state and the registry snapshot, and has no separate harness. |
+| #150 | Per-issue test layout | One physical file per issue under `crates/tester/src/issue/cases/`, function-level tests stay in the owning crate, REPL and TUI scenarios labelled separately. |

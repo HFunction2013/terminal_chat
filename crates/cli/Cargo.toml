@@ -15,9 +15,10 @@ path = "src/main.rs"
 [features]
 default = ["enable-tui"]
 enable-tui = ["dep:edit-tui"]
-enable-gui = []
+enable-gui = ["dep:eframe"]
 
 [dependencies]
+eframe = { version = "0.31", optional = true, default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
 tc-common = { path = "../tc-common" }
 clap = { workspace = true }
 shell-words = "1.1.1"

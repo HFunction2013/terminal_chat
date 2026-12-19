@@ -69,6 +69,18 @@ cargo run -p tester -- issue run 12 130            # selected issues only
 cargo run -p tester -- issue run --no-build -k     # reuse the last build, keep going on failure
 ```
 
+Each closed issue also gets a standalone file under `crates/tester/src/issue/cases/<issue>-tracked.rs` (from #149 on). The file itself is a `#[test]` that asserts the issue still has its scenario row and that the row's front-end classification is coherent, so deleting a regression turns into a failing unit test rather than a quietly shorter table.
+
+Scenarios carry a front-end label, and the run report counts them separately (`#150`):
+
+| Front-end | Meaning |
+| --- | --- |
+| `repl` | Drives a real `cli` process (`Live` / `Cli` kinds). Says nothing about TUI behaviour. |
+| `tui` | Runs a headless TUI unit test (`tui::tests::*` in `cli`, or an `edit-tui` test). |
+| `both` | Sits below the front-ends: core behaviour, an `edit-tui`-independent unit test, or a source contract. Holds for every build. |
+
+The GUI needs no category of its own: it renders the same registry snapshot the TUI harness asserts, so GUI coverage is TUI coverage plus the `--gui` feature-gate checks.
+
 A scenario is one of four kinds:
 
 | Kind | What it does | Used for |

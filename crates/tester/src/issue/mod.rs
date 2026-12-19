@@ -12,18 +12,23 @@ mod scenarios;
 
 use anyhow::{Context, Result, anyhow};
 use harness::{Client, Server, workspace_root};
-use scenarios::{Kind, Scenario, UnitTarget};
+use scenarios::{Frontend, Kind, Scenario, UnitTarget};
 use std::collections::HashMap;
 use std::process::Command;
 use std::time::Instant;
 
-/// Print the scenario table.
+/// Print the scenario table, grouped by front-end (#150).
 pub fn list() -> Result<()> {
     let table = scenarios::all();
-    for scenario in &table {
-        println!("{}", scenario.label());
+    for frontend in [Frontend::Repl, Frontend::Tui, Frontend::Both] {
+        let group: Vec<&Scenario> = table.iter().filter(|s| s.frontend() == frontend).collect();
+        println!("{} scenario(s) ({})", group.len(), frontend.label());
+        for scenario in group {
+            println!("  {}", scenario.label());
+        }
+        println!();
     }
-    println!("\n{} scenario(s)", table.len());
+    println!("{} scenario(s) total", table.len());
     Ok(())
 }
 
@@ -52,6 +57,10 @@ pub fn run(only: &[u32], skip_build: bool, keep_going: bool) -> Result<()> {
     let mut server: Option<Server> = None;
     let mut failures: Vec<u32> = Vec::new();
     let mut passed = 0usize;
+    // Per front-end tallies: a REPL pass says nothing about the TUI, so the
+    // report keeps them apart instead of printing one global number (#150).
+    let mut per_frontend: Vec<(Frontend, usize, usize)> =
+        vec![(Frontend::Repl, 0, 0), (Frontend::Tui, 0, 0), (Frontend::Both, 0, 0)];
     let started = Instant::now();
 
     for scenario in &selected {
@@ -91,11 +100,17 @@ pub fn run(only: &[u32], skip_build: bool, keep_going: bool) -> Result<()> {
         match outcome {
             Ok(()) => {
                 passed += 1;
+                if let Some(row) = per_frontend.iter_mut().find(|r| r.0 == scenario.frontend()) {
+                    row.1 += 1;
+                }
                 println!("ok");
             }
             Err(err) => {
                 println!("FAIL");
                 println!("    {err:#}");
+                if let Some(row) = per_frontend.iter_mut().find(|r| r.0 == scenario.frontend()) {
+                    row.2 += 1;
+                }
                 failures.push(scenario.issue);
                 if !keep_going {
                     break;
@@ -105,6 +120,11 @@ pub fn run(only: &[u32], skip_build: bool, keep_going: bool) -> Result<()> {
     }
 
     harness::cleanup_run_root();
+    for (frontend, ok, failed) in &per_frontend {
+        if *ok + *failed > 0 {
+            println!("{}: {} passed, {} failed", frontend.label(), ok, failed);
+        }
+    }
     println!(
         "\n{} passed, {} failed, {} selected, {:.1}s",
         passed,

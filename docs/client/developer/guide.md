@@ -64,6 +64,25 @@ commands:
 
 The optional `type` on an argument declares its completion category (`MEMBER`, `REMOTE_PATH`, `LOCAL_PATH`, `OPTION_KEY`, `OPTION_VALUE`, `SUBCOMMAND`, `PLUGIN`, `NAMESPACE`, `PLAIN`, `NO_COMPLETION`; see the full table in [plugin-contract.md](plugin-contract.md#argument-completion-built-in-types-vs-custom-concepts)). A type core does not recognize is a custom concept: the host routes that position to the plugin's optional `tc_complete_arg` callback instead.
 
+### Front-end gating: the command-level `type`
+
+Besides the argument-level `type`, a **command** may carry its own `type` declaring which front-end it belongs to:
+
+```yaml
+commands:
+  - name: tui
+    about: Terminal UI commands
+    type: tui          # both (default) | tui | repl
+```
+
+`cmd-gen` turns this into a compile-time gate on the generated handler: `both` emits the stub unconditionally, `tui` wraps it in `#[cfg(feature = "enable-tui")]`, and `repl` wraps it in `#[cfg(not(feature = "enable-tui"))]`. The whole client uses one workspace flag — `enable-tui` in `crates/cli/Cargo.toml` — so a REPL-only build (`--no-default-features`) simply does not contain the TUI commands, and `--tui` reports that TUI support is unavailable instead of half-working. The same flag gates the TUI module tree; do not introduce per-crate flags.
+
+`schemas/commands.schema.json` is the authoritative description of every field (`name`, `about`, `type`, `aliases`, `hidden`, `debug_only`, `args`, `subcommands`); `scripts/validate_schemas.py` checks the shipped YAML files against it in CI.
+
+### Basic initialization translations
+
+The `cli` host keeps its own compiled-in dictionary for the words it prints before any plugin is loaded — prompt words, the `--tui`/`--gui` notices, REPL-only warnings and interrupt hints. `tr(key)` asks core's `get_current_lang` for the active language on every call and looks the key up in that dictionary, so host text follows `setg LANGUAGE` exactly like plugin text and needs no restart. Plugin dictionaries are separate: they are reported to core during `on_init_plugin` through `register_i18n_entry`, and core resolves them on every read. Host keys are not part of core's dictionary, so a plugin cannot shadow host text; extend `crates/cli/src/main.rs`'s `mod i18n` instead.
+
 ## 3. Build script and command skeleton
 
 `build.rs` converts the YAML into the clap `Command` at build time:
