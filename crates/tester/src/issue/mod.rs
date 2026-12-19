@@ -6,6 +6,7 @@
 //! the network at all, so a partial run (for example `tester issue run 130`)
 //! stays fast.
 
+mod cases;
 mod harness;
 mod scenarios;
 
