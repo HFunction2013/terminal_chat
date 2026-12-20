@@ -32,6 +32,10 @@ means the core path exists but a follow-up remains tracked in its issue.
 | 42, 44 | #172 | implemented | Startup state hooks wired through animation and rc phases |
 | 45-46 | #175 | implemented | Connect grouped form; shared form/path field pipeline |
 | 47 | #150 | implemented | GUI reuses the TUI harness and core pipeline; no separate GUI harness |
+| 48 | #192 | implemented | `.tcclihistory` shared by REPL/TUI/GUI (`TC_HISTORY_FILE` > `TC_DATA_DIR` > `PORTABLE` > data dir), 500 entries, adjacent dedupe; `history` / `history clear` built-ins that never record themselves |
+| 49 | #194 | implemented | GUI `Shift+↑`/`Shift+↓` reachable: Shift consumed before the bare arrow, `Gui::prompt_keys` keeps focus on the prompt against egui's arrow-key focus navigation; headless regression test |
+| 50 | #195 | implemented | TUI no longer opens the completion floater on an empty prompt |
+| 51 | #193 | implemented | `docs/images/` holds live REPL/TUI/TUI-history/GUI screenshots, referenced from the README and the three-layer docs |
 
 All items in this sweep are implemented; the issues that tracked them (#150, #169, #170,
 #177, #178, #180, #181, #184, #185) are closed with a summary comment. Remaining gaps, if

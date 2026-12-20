@@ -184,6 +184,22 @@ Dictionaries are read from two places, in this order:
 
 Each file holds an array of `[[entry]]` tables with `key` plus any of `en`, `zh`, `zh-tw`, `ja`. A user row replaces the built-in text for the same key, so a missing translation can be filled and a wrong one corrected. Rows are reported to core with the plugin as owner, so unloading the plugin drops them again and the built-in text comes back. Changes need `translation reload` (or a restart).
 
+## Command history
+
+The REPL, the TUI and the GUI all record the commands you submit into the same `.tcclihistory` file, so history survives a restart and is carried between front ends.
+
+| Command | Purpose |
+| --- | --- |
+| `history` (or `history list`) | Print the recorded commands as a numbered list; in the TUI it opens a scrollable popup |
+| `history clear` | Drop the in-memory ring and delete the history file |
+
+Details:
+
+- The file holds one command per line. Blank lines and adjacent duplicates are collapsed; at most 500 entries are kept (the oldest are dropped first).
+- `history` and `history clear` are never recorded themselves, otherwise `history` would list itself and `history clear` would write a fresh entry into the file it just deleted.
+- The location, in order of precedence: `$TC_HISTORY_FILE` (full path) → `$TC_DATA_DIR/.tcclihistory` → `<cwd>/terminal_chat/.tcclihistory` when `setg PORTABLE yes` → `~/.terminal_chat/.tcclihistory` (the platform data directory).
+- Recall: `↑`/`↓` in the REPL, `Shift+↑`/`Shift+↓` in the TUI and in the GUI (`↑`/`↓` stay bound to completion there).
+
 ## Debug & hidden commands
 
 - `log [on|off|error|info|verbose|silly]`: turn client logging on or off and choose how much it records; `silly`/`verbose` add connection and push traffic, `error` keeps only failures. `logs` still works as an alias.

@@ -54,6 +54,11 @@ Panel stacking order reproduces the TUI rows: `TopBottomPanel::top("tc-menubar")
 
 Key bindings mirror `resolve_input_action` in the TUI: ↑/↓ drive completions, Shift+↑/↓ walk history, Tab accepts, Esc closes, Enter submits (`App::submit` → `execute_or_dialog`). Keys are consumed through `ctx.input_mut(|i| i.consume_key(..))` *before* the text field is built so they never leak into the buffer.
 
+Two details keep those bindings reachable:
+
+- **Shift is consumed before the bare arrow.** `egui::Modifiers::matches_logically` only rejects a pattern when the pattern requires a modifier the event lacks, so a `Modifiers::NONE + ArrowUp` pattern happily matches `SHIFT + ArrowUp`. `Gui::input_keys` therefore tests `SHIFT + Up/Down` first and only then `NONE + Up/Down`.
+- **The prompt keeps the keyboard (`Gui::prompt_keys`).** `egui::Memory::begin_pass` treats *any* arrow key as focus-direction navigation, and a freshly requested focus widget still carries the default `EventFilter` (`vertical_arrows: false`) for one frame, so the first Shift+↑ after the window opens would move focus instead of walking history. `prompt_keys` is a sticky flag: dialogs, open menus and the sidebar keyboard mode clear it; having focus sets it; while it is set but focus has drifted, `Gui::input_keys` re-requests focus and handles the key anyway. The prompt itself only calls `request_focus` when `!resp.has_focus()`.
+
 Frame order matters and is fixed: `App::pump` → `Gui::side_keys` → menu bar → status bar → prompt row → body (sidebar + log) → completion floater → dialog. Two rules follow from it:
 
 - **Sidebar cursor.** Clicking a sidebar row sets `side_focus`; `Gui::side_rows` is rebuilt every frame in paint order, so `side_cursor` is an index into that vector and is clamped after the rebuild. While `side_focus` is set the focused row paints the TUI `> ` gutter and a green background. `side_keys` also watches for `Event::Text` and hands the keyboard back to the prompt (`memory.request_focus`) so typing is never swallowed by the sidebar.
@@ -68,6 +73,7 @@ The window itself is not unit-tested (it is egui's job to paint), but the two th
 - `gui_view` tests pin the 26-cell sidebar width and that every log line kind keeps a distinct colour.
 - `sidebar_cursor_marks_the_focused_row` asserts the `> ` gutter appears only while the sidebar owns the keyboard and that typing releases it.
 - `info_dialog_paints_as_a_window` asserts a registry dialog is a real window with its title and body.
+- `shift_up_and_down_walk_history_in_the_prompt` feeds `Event::Key { Shift+ArrowUp/Down }` into consecutive frames of one `egui::Context` and asserts the recall order (`msg hi` → `connect` → `msg hi` → empty). It is the regression test for both traps above: it fails if the arrow order flips or if focus stealing comes back.
 
 The helpers run **two frames per `egui::Context`**: areas and windows measure themselves on the frame they first appear, so a single frame would report an empty dialog.
 

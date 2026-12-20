@@ -1,6 +1,6 @@
 # Terminal Chat
 
-A terminal chat tool written in Rust. The client provides two interfaces — a REPL and a full-screen TUI — while the server relays messages, frequencies (channels), calls, and remote file operations over TCP. The whole system uses a layered **host + core library + plugin** architecture; commands, menus, forms, sidebar entries, and the status bar are all registered and driven by plugins.
+A terminal chat tool written in Rust. The client provides three front ends over one shared core — a REPL, a full-screen TUI, and a native-widget GUI that mirrors the TUI layout — while the server relays messages, frequencies (channels), calls, and remote file operations over TCP. The whole system uses a layered **host + core library + plugin** architecture; commands, menus, forms, sidebar entries, and the status bar are all registered and driven by plugins.
 
 - Language: Rust (edition 2024, rustc 1.93+)
 - Localization: four built-in UI languages — English (`en-us`), Simplified Chinese (`zh-cn`), Traditional Chinese (`zh-tw`), Japanese (`ja-jp`) — with locale alias matching, environment/option resolution, and a per-language fallback chain to English; the client switches at runtime with `setg LANGUAGE …`
@@ -8,6 +8,20 @@ A terminal chat tool written in Rust. The client provides two interfaces — a R
 - Transport encryption: the handshake is plaintext and carries ephemeral X25519 public keys; both sides derive directional AES-256-GCM session keys with HKDF-SHA256, and every later frame is encrypted inside the shared frame codec (`crates/net-frame`), so plugins never touch plaintext on the wire
 - Plugin mechanism: `cdylib` dynamic libraries exposing a C ABI via `safer-ffi`/`hook_macro`, loaded by the host through `libloading`
 - License: MIT
+
+## Screenshots
+
+All four screenshots below come from one live session: `alice` and `bob` in the TUI, `carol` in the REPL and `dave` in the GUI share the same frequency `0.75` and the same command history format.
+
+| REPL | TUI |
+| --- | --- |
+| ![REPL](docs/images/repl.png) | ![TUI](docs/images/tui.png) |
+
+| TUI command history popup | GUI |
+| --- | --- |
+| ![TUI history popup](docs/images/tui-history.png) | ![GUI](docs/images/gui.png) |
+
+The GUI draws the same menu bar, sidebar, chat log, input line and status bar as the TUI — every region that the TUI paints with its own widgets is a native window control here, and the key bindings (`Shift+↑`/`Shift+↓` history, `↑`/`↓` completion, `Tab`, `Enter`, `Esc`) behave identically.
 
 ## Quick start
 
@@ -23,7 +37,7 @@ cargo run -p srv -- --port 50051
 
 ### 2. Start the client
 
-The REPL command line is the default interface; pass `--tui` for the full-screen TUI:
+The REPL command line is the default interface; pass `--tui` for the full-screen TUI, or `--gui` for the native window (needs the `enable-gui` feature):
 
 ```sh
 # REPL
@@ -31,6 +45,9 @@ cargo run -p cli
 
 # Full-screen TUI
 cargo run -p cli -- --tui
+
+# Native GUI (egui/eframe): the TUI layout drawn with system widgets
+cargo run -p cli --features enable-gui -- --gui
 ```
 
 After startup, connect to the server from the client (address format `HOST[:PORT]`):
@@ -41,6 +58,17 @@ tc> setg PORT 50051
 tc> setg USERNAME hfxd
 tc> connect
 ```
+
+### Command history
+
+Every front end records the commands you submit into one `.tcclihistory` file (one command per line, adjacent duplicates collapsed, 500 entries kept), so a session started in the REPL can be picked up in the TUI or the GUI:
+
+```
+tc> history          # numbered list of the recorded commands
+tc> history clear    # drop the in-memory ring and delete the file
+```
+
+`history` and `history clear` are never recorded themselves. The file lives, in order of precedence, at `$TC_HISTORY_FILE` (full path), `$TC_DATA_DIR/.tcclihistory`, `<cwd>/terminal_chat/.tcclihistory` when `setg PORTABLE yes`, or `~/.terminal_chat/.tcclihistory` (the platform data directory) otherwise.
 
 ### Dev shortcuts
 
@@ -96,7 +124,7 @@ Pre-built `cli` / `srv` archives for Linux, macOS (Apple Silicon and Intel), and
 
 | Directory | Responsibility |
 | --- | --- |
-| `crates/cli` | Client host binary: REPL / TUI dual interface; loads the core library and client plugins |
+| `crates/cli` | Client host binary: REPL / TUI / GUI front ends over one core; loads the core library and client plugins |
 | `crates/srv` | Server host binary: TCP listener, session management, packet dispatch |
 | `crates/cli-core` | Client core library: plugin/option/state/UI registries, command run, push queue (cdylib) |
 | `crates/srv-core` | Server core library: channels, sessions, packet routing, plugin registration (cdylib) |
@@ -133,6 +161,9 @@ Issues and pull requests are welcome. Before making changes, read the [contribut
 ## Recent additions
 
 - Global options: `LOGLEVEL` (client log level), `PORTABLE` (`yes` keeps data under `./terminal_chat/`), and `FEEDBACK` (website feedback endpoint).
+- Command history: `.tcclihistory` shared by the REPL, the TUI and the GUI, plus the `history` / `history clear` built-ins.
+- GUI: `--gui` (feature `enable-gui`) redraws the TUI layout with native widgets and the same key bindings.
+- Documents: [docs/client/user/gui.md](docs/client/user/gui.md) and [docs/client/developer/gui.md](docs/client/developer/gui.md).
 - Commands: `source <FILE>` and `mksource <FILE>` for rc-syntax files; `log` is deprecated in favour of `setg LOGLEVEL`.
 - Startup rc: default `.tcclirc` begins with `# Initial plugin = cli-standard`, supports `#If mode=tui|repl` gates and `{ }` blocks; release archives ship it.
 - Plugin lookup order: `<exe>/plugins` → `<exe>` → `<$TC_DATA_DIR>/plugins`; release archives place standard plugins under `plugins/`.
