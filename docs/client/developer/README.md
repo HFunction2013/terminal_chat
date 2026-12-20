@@ -25,7 +25,7 @@ A plugin is a dynamic library compiled as a `cdylib`, loaded by the host through
 2. Then read [hooks.md](hooks.md): look up the available core hook signatures and purposes by group.
 3. Follow [guide.md](guide.md) to scaffold a minimal cli plugin from scratch and load it locally.
 4. For server-side business, compare `srv-standard` with the "server hooks" section in hooks.md.
-5. Read [gui.md](gui.md) if you touch the optional `--gui` window: the feature flag, the dispatch path through core, and why it has no separate harness.
+5. Read [gui.md](gui.md) if you touch the optional `--gui` window: the feature flag, the shared TUI state machine it drives, the region-to-widget mapping, and the headless frame tests.
 
 ## Prerequisites
 

@@ -290,3 +290,27 @@ en = "A crash report is waiting. Run `feedback --confirm` to send it or `feedbac
 zh = "有崩溃报告待处理。运行 `feedback --confirm` 发送，或 `feedback --cancel` 丢弃。"
 zh-tw = "有崩潰報告待處理。執行 `feedback --confirm` 傳送，或 `feedback --cancel` 捨棄。"
 ja = "クラッシュレポートが保留中です。`feedback --confirm` で送信、`feedback --cancel` で破棄できます。"
+
+[dialog.cancel]
+en = "Cancel"
+zh = "取消"
+zh-tw = "取消"
+ja = "キャンセル"
+
+[dialog.next]
+en = "Next"
+zh = "下一步"
+zh-tw = "下一步"
+ja = "次へ"
+
+[dialog.submit]
+en = "Submit"
+zh = "提交"
+zh-tw = "送出"
+ja = "送信"
+
+[gui.follow_latest]
+en = "Follow latest"
+zh = "回到最新"
+zh-tw = "回到最新"
+ja = "最新へ"

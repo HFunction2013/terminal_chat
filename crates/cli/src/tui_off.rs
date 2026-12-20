@@ -4,39 +4,30 @@
 //! `--tui` reports that this build has no TUI support.
 
 pub use crate::host_api::*;
+// The REPL path still reaches these through `tui::…`; keep the re-exports even
+// when no front-end feature uses them.
+#[allow(unused_imports)]
 pub use cli_core_types::init_fn_types::*;
+#[allow(unused_imports)]
 pub use cli_core_types::plugin_fn_types::*;
+#[allow(unused_imports)]
 pub use cli_core_types::{GetAllPluginsFn, IsConnectedFn, IsNamespaceActiveFn, SetCurrentFreqFn};
+
+/// Placeholder symbol table: REPL-only builds have no TUI/GUI front-end, so the
+/// shared `Wiring` type is just a marker that carries the same call signature.
+pub struct Wiring;
+
+impl Wiring {
+    /// Useless in a REPL-only build: the front-end reports the missing feature
+    /// from [`run`] instead, so this only needs to exist.
+    pub fn load(_lib: &'static libloading::Library) -> Result<Self, String> {
+        Ok(Wiring)
+    }
+}
 
 /// Placeholder so shared signatures stay type-checked without the TUI crate.
 #[allow(clippy::too_many_arguments, unused_variables)]
-pub fn run(
-    run_command: &RunCommandFn,
-    take_pushes: &PushDrainFn,
-    get_option: &GetOptionFn,
-    get_session: Option<&GetOptionFn>,
-    set_tui_mode: &SetTuiModeFn,
-    output_drain: &OutputDrainFn,
-    remote_list_dir: Option<&ListRemoteDirFn>,
-    is_connected: Option<&IsConnectedFn>,
-    registered_options: Option<&GetRegisteredOptionsFn>,
-    option_values: Option<&GetOptionValuesFn>,
-    list_commands: Option<&ListCommandsFn>,
-    list_subcommands: Option<&ListSubcommandsFn>,
-    arg_spec: Option<&ArgSpecFn>,
-    complete_arg: Option<&CompleteArgHostFn>,
-    set_interrupted: Option<&SetInterruptedFn>,
-    set_current_freq: Option<&SetCurrentFreqFn>,
-    terminal_busy: Option<&TerminalBusyFn>,
-    get_menu_items: Option<&GetMenuItemsFn>,
-    get_form_spec: Option<&GetFormSpecFn>,
-    get_bottom_fragments: Option<&GetBottomFragmentsFn>,
-    get_side_sections: Option<&GetSideSectionsFn>,
-    get_side_items: Option<&GetSideItemsFn>,
-    get_all_plugins: Option<&GetAllPluginsFn>,
-    is_namespace_active: Option<&IsNamespaceActiveFn>,
-    auto_connect: bool,
-) -> anyhow::Result<()> {
-    let _ = auto_connect;
+pub fn run(wiring: &Wiring, auto_connect: bool) -> anyhow::Result<()> {
+    let _ = (wiring, auto_connect);
     anyhow::bail!("this build has no TUI support (compiled with `--no-default-features`)")
 }

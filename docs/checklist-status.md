@@ -28,7 +28,7 @@ means the core path exists but a follow-up remains tracked in its issue.
 | 35 | #176 | implemented | Release profile size optimization |
 | 36 | #173 | implemented | Registered click text + double-click command, single/double click dispatch |
 | 39-40 | #180 | implemented | `translation-cli`/`translation-srv` load data-dir dictionaries and override built-ins |
-| 41 | #185 | implemented | egui window behind `enable-gui`; release builds REPL-only, REPL+TUI and REPL+TUI+GUI |
+| 41 | #185 | implemented | egui window behind `enable-gui`, laid out region-for-region like the TUI with native widgets; release builds REPL-only, REPL+TUI and REPL+TUI+GUI |
 | 42, 44 | #172 | implemented | Startup state hooks wired through animation and rc phases |
 | 45-46 | #175 | implemented | Connect grouped form; shared form/path field pipeline |
 | 47 | #150 | implemented | GUI reuses the TUI harness and core pipeline; no separate GUI harness |

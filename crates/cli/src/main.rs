@@ -3,8 +3,8 @@ use base64::{Engine as _, engine::general_purpose};
 use clap::Command;
 use clap_complete::engine::complete;
 use cli_core_types::{
-    GetAllPluginsFn, GetCurrentLangFn, IsConnectedFn, IsInCmdFn, IsNamespaceActiveFn, LoadPluginFn,
-    MountNamespaceFn, PluginMetadata, RunCommandFn, SetCurrentFreqFn, SetInterruptedFn,
+    GetAllPluginsFn, GetCurrentLangFn, IsInCmdFn, IsNamespaceActiveFn, LoadPluginFn,
+    MountNamespaceFn, PluginMetadata, RunCommandFn, SetInterruptedFn,
     plugin_fn_types::ListRemoteDirFn,
 };
 #[cfg(not(debug_assertions))]
@@ -216,7 +216,10 @@ fn install_ctrlc_handler() {
 mod i18n {
     include!(concat!(env!("OUT_DIR"), "/i18n_cli.rs"));
 }
+#[cfg(feature = "enable-gui")]
 mod gui;
+#[cfg(feature = "enable-tui")]
+mod gui_view;
 mod host_api;
 mod rc;
 mod tasks;
@@ -931,11 +934,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .map_err(|e| format!("Failed to find symbol 'mount_namespace': {e}"))?;
     apply_rc_files(&run_command, &mount_namespace);
     if std::env::args().any(|a| a == "--gui") {
-        if let Err(e) = gui::launch() {
-            eprintln!("{e}");
+        #[cfg(feature = "enable-gui")]
+        {
+            let wiring = tui::Wiring::load(get_cli_core())?;
+            let auto_connect = std::env::args().any(|a| a == "--auto-connect");
+            if let Err(e) = gui::launch(&wiring, auto_connect) {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+            return Ok(());
+        }
+        #[cfg(not(feature = "enable-gui"))]
+        {
+            eprintln!("GUI support is not compiled in; rebuild with `--features enable-gui`");
             std::process::exit(1);
         }
-        return Ok(());
     }
 
     #[cfg(unix)]
@@ -991,115 +1004,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // `tc-cli --tui`：edit-tui 框架的全屏聊天界面。
     if std::env::args().any(|a| a == "--tui") {
-        let core_lib = get_cli_core();
-        let take_pushes: Symbol<PushDrainFn> = unsafe { core_lib.get(b"tc_cli_push_drain") }
-            .map_err(|e| format!("Failed to find symbol 'tc_cli_push_drain': {e}"))?;
-        let get_option: Symbol<tui::GetOptionFn> = unsafe { core_lib.get(b"get_global_option") }
-            .map_err(|e| format!("Failed to find symbol 'get_global_option': {e}"))?;
-        // 会话选项为可选符号：缺失时偏好读取仅回退全局。
-        let get_session: Option<Symbol<tui::GetOptionFn>> =
-            unsafe { core_lib.get(b"get_session_option") }.ok();
-        let get_session_ref: Option<&tui::GetOptionFn> = get_session.as_deref();
-        let set_tui_mode: Symbol<tui::SetTuiModeFn> =
-            unsafe { core_lib.get(b"tc_cli_set_tui_mode") }
-                .map_err(|e| format!("Failed to find symbol 'tc_cli_set_tui_mode': {e}"))?;
-        let output_drain: Symbol<tui::OutputDrainFn> =
-            unsafe { core_lib.get(b"tc_cli_output_drain") }
-                .map_err(|e| format!("Failed to find symbol 'tc_cli_output_drain': {e}"))?;
-        // 远端目录列举为可选符号：旧 core 缺失时 TUI 远端路径不补全，不阻断启动。
-        let remote_list_dir: Option<Symbol<ListRemoteDirFn>> =
-            unsafe { core_lib.get(b"remote_list_dir") }.ok();
-        let remote_list_dir_ref: Option<&ListRemoteDirFn> = remote_list_dir.as_deref();
-        // 连接态查询为可选符号：缺失时 TUI 视为未连接。
-        let is_connected: Option<Symbol<IsConnectedFn>> =
-            unsafe { core_lib.get(b"is_connected") }.ok();
-        let is_connected_ref: Option<&IsConnectedFn> = is_connected.as_deref();
-        // 已注册选项列举为可选符号：缺失时选项 key 不补全。
-        let registered_options: Option<Symbol<tui::GetRegisteredOptionsFn>> =
-            unsafe { core_lib.get(b"get_registered_options") }.ok();
-        let registered_options_ref: Option<&tui::GetRegisteredOptionsFn> =
-            registered_options.as_deref();
-        // 选项静态取值候选为可选符号：缺失时值位置不补全。
-        let option_values: Option<Symbol<tui::GetOptionValuesFn>> =
-            unsafe { core_lib.get(b"get_option_values") }.ok();
-        let option_values_ref: Option<&tui::GetOptionValuesFn> = option_values.as_deref();
-        // 命令表 / 子命令 / 参数规格 / 自定义概念补全转发为可选符号：缺失时对应补全退化。
-        let list_commands: Option<Symbol<tui::ListCommandsFn>> =
-            unsafe { core_lib.get(b"list_commands") }.ok();
-        let list_commands_ref: Option<&tui::ListCommandsFn> = list_commands.as_deref();
-        let list_subcommands: Option<Symbol<tui::ListSubcommandsFn>> =
-            unsafe { core_lib.get(b"list_subcommands") }.ok();
-        let list_subcommands_ref: Option<&tui::ListSubcommandsFn> = list_subcommands.as_deref();
-        let arg_spec: Option<Symbol<tui::ArgSpecFn>> = unsafe { core_lib.get(b"arg_spec") }.ok();
-        let arg_spec_ref: Option<&tui::ArgSpecFn> = arg_spec.as_deref();
-        let complete_arg: Option<Symbol<tui::CompleteArgHostFn>> =
-            unsafe { core_lib.get(b"complete_arg") }.ok();
-        let complete_arg_ref: Option<&tui::CompleteArgHostFn> = complete_arg.as_deref();
-        // 命令中断标志为可选符号：缺失时 TUI Ctrl+C 不中断命令。
-        let set_interrupted: Option<Symbol<SetInterruptedFn>> =
-            unsafe { core_lib.get(b"set_interrupted") }.ok();
-        let set_interrupted_ref: Option<&SetInterruptedFn> = set_interrupted.as_deref();
-        let set_current_freq: Option<Symbol<SetCurrentFreqFn>> =
-            unsafe { core_lib.get(b"set_current_freq") }.ok();
-        let set_current_freq_ref: Option<&SetCurrentFreqFn> = set_current_freq.as_deref();
-        // 终端占用查询为可选符号：缺失时视为空闲，TUI 照常渲染。
-        let terminal_busy: Option<Symbol<tui::TerminalBusyFn>> =
-            unsafe { core_lib.get(b"tc_cli_terminal_is_busy") }.ok();
-        let terminal_busy_ref: Option<&tui::TerminalBusyFn> = terminal_busy.as_deref();
-        // 注册表菜单 / 表单 / 侧栏 / 底部查询为可选符号：缺失或为空时对应条目为空，
-        // 宿主仅保留本地内置命令菜单（File→Exit、Help 组），不再回退整套硬编码 UI。
-        let get_menu_items: Option<Symbol<ui_registry::GetMenuItemsFn>> =
-            unsafe { core_lib.get(b"get_menu_items") }.ok();
-        let get_menu_items_ref: Option<&ui_registry::GetMenuItemsFn> = get_menu_items.as_deref();
-        let get_form_spec: Option<Symbol<ui_registry::GetFormSpecFn>> =
-            unsafe { core_lib.get(b"get_form_spec") }.ok();
-        let get_form_spec_ref: Option<&ui_registry::GetFormSpecFn> = get_form_spec.as_deref();
-        let get_bottom_fragments: Option<Symbol<ui_registry::GetBottomFragmentsFn>> =
-            unsafe { core_lib.get(b"get_bottom_fragments") }.ok();
-        let get_bottom_fragments_ref: Option<&ui_registry::GetBottomFragmentsFn> =
-            get_bottom_fragments.as_deref();
-        let get_side_sections: Option<Symbol<ui_registry::GetSideSectionsFn>> =
-            unsafe { core_lib.get(b"get_side_sections") }.ok();
-        let get_side_sections_ref: Option<&ui_registry::GetSideSectionsFn> =
-            get_side_sections.as_deref();
-        let get_side_items: Option<Symbol<ui_registry::GetSideItemsFn>> =
-            unsafe { core_lib.get(b"get_side_items") }.ok();
-        let get_side_items_ref: Option<&ui_registry::GetSideItemsFn> = get_side_items.as_deref();
-        // 侧栏插件快照直接读 core 已加载集合与挂载态，不依赖可能被摘除路由的 `plugin list`。
-        let get_all_plugins_ref: &GetAllPluginsFn = &get_all_plugins;
-        let is_namespace_active_ref: Option<&IsNamespaceActiveFn> = is_active.as_deref();
+        let wiring = tui::Wiring::load(get_cli_core())?;
         register_terminal_hooks(
             tui_terminal_suspend as *const (),
             tui_terminal_resume as *const (),
         );
-        return tui::run(
-            &run_command,
-            &take_pushes,
-            &get_option,
-            get_session_ref,
-            &set_tui_mode,
-            &output_drain,
-            remote_list_dir_ref,
-            is_connected_ref,
-            registered_options_ref,
-            option_values_ref,
-            list_commands_ref,
-            list_subcommands_ref,
-            arg_spec_ref,
-            complete_arg_ref,
-            set_interrupted_ref,
-            set_current_freq_ref,
-            terminal_busy_ref,
-            get_menu_items_ref,
-            get_form_spec_ref,
-            get_bottom_fragments_ref,
-            get_side_sections_ref,
-            get_side_items_ref,
-            Some(get_all_plugins_ref),
-            is_namespace_active_ref,
-            auto_connect,
-        )
-        .map_err(|e| e.into());
+        return tui::run(&wiring, auto_connect).map_err(|e| e.into());
     }
 
     #[cfg(not(debug_assertions))]

@@ -1,7 +1,10 @@
 //! Host-side FFI symbol types shared by the TUI and REPL front-ends (#169).
 //!
 //! These aliases carry no UI dependencies, so they stay available when the
-//! `enable-tui` feature is off and only the REPL front-end is compiled.
+//! `enable-tui` feature is off and only the REPL front-end is compiled, so the
+//! UI-only aliases are allowed to go unused in a REPL-only build.
+
+#![allow(dead_code)]
 
 use cli_core_types::Result;
 use safer_ffi::option::TaggedOption;

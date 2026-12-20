@@ -48,7 +48,7 @@ use edit_tui::vt;
 pub use crate::host_api::*;
 
 /// 后台命令完成后回传 UI 线程的结果。
-struct JobResult {
+pub(crate) struct JobResult {
     code: i32,
     message: String,
     argv: Vec<String>,
@@ -61,7 +61,7 @@ struct JobResult {
 /// 命令在后台线程串行执行（同一时刻只跑一个，避免并发 FFI / 连接竞争），
 /// UI 线程只投递 argv、每帧取回实时输出与完成结果，不再被阻塞命令卡住。
 #[derive(Clone)]
-struct CommandWorker {
+pub(crate) struct CommandWorker {
     tx: Sender<(Vec<String>, bool)>,
     running: Arc<AtomicBool>,
     result: Arc<Mutex<Option<JobResult>>>,
@@ -131,7 +131,7 @@ const SCRATCH_ARENA_CAPACITY: usize = 512 * MEBI;
 
 /// 聊天记录行的着色类别。
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum LineKind {
+pub(crate) enum LineKind {
     /// 命令回显（用户输入）。
     Cmd,
     /// 服务端推送。
@@ -153,30 +153,30 @@ impl LineKind {
     }
 }
 
-struct ChatLine {
-    text: String,
-    kind: LineKind,
+pub(crate) struct ChatLine {
+    pub(crate) text: String,
+    pub(crate) kind: LineKind,
 }
 
 /// 侧栏会话快照：一条当前或后台 freq 会话。
 #[derive(Clone, PartialEq, Eq)]
-struct SessionEntry {
-    name: String,
-    current: bool,
+pub(crate) struct SessionEntry {
+    pub(crate) name: String,
+    pub(crate) current: bool,
 }
 
 /// 侧栏插件快照：已加载插件的插件名与其命令命名空间。
 #[derive(Clone, PartialEq, Eq)]
-struct PluginEntry {
-    name: String,
-    namespace: String,
+pub(crate) struct PluginEntry {
+    pub(crate) name: String,
+    pub(crate) namespace: String,
     /// namespace 是否已挂载（命令可路由 / 可补全）；决定次行命名空间后是否标 `*`。
-    active: bool,
+    pub(crate) active: bool,
 }
 
 /// 菜单项动作。
 #[derive(Clone)]
-enum Action {
+pub(crate) enum Action {
     /// 直接执行 argv。
     Run(Vec<String>),
     /// 弹出参数表单收集参数；`PREFER_COMMAND_LINE` 为真时退回输入框预填。
@@ -185,20 +185,20 @@ enum Action {
 
 /// 表单中的一个输入字段。
 #[derive(Clone)]
-struct FormField {
+pub(crate) struct FormField {
     /// 输入提示，如 `Frequency ID:`。
-    label: String,
+    pub(crate) label: String,
     /// 必填：为空时不允许进入下一阶段。
-    required: bool,
+    pub(crate) required: bool,
     /// 密码字段：界面以 `*` 掩码回显，缓冲内仍为明文。
-    secret: bool,
+    pub(crate) secret: bool,
     /// 字段类别：决定补全候选来源（命令名 / 成员 / 远端路径 / 本地路径）。
-    kind: FieldKind,
+    pub(crate) kind: FieldKind,
 }
 
 /// 输入字段的补全类别。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum FieldKind {
+pub(crate) enum FieldKind {
     /// 自由文本 / 命令名（默认，不做语义补全）。
     Plain,
     /// 成员名（用户 / 频点内用户名）。
@@ -227,31 +227,31 @@ enum FieldKind {
 
 /// 一个待提交命令的表单规格。
 #[derive(Clone)]
-struct FormSpec {
+pub(crate) struct FormSpec {
     /// 弹窗标题。
-    title: String,
+    pub(crate) title: String,
     /// 提交后执行的命令名。
-    cmd: String,
+    pub(crate) cmd: String,
     /// 命令行偏好下退回输入框的前缀。
-    prefill: String,
-    fields: Vec<FormField>,
+    pub(crate) prefill: String,
+    pub(crate) fields: Vec<FormField>,
 }
 
 #[derive(Clone)]
-struct MenuItem {
-    label: String,
-    action: Action,
+pub(crate) struct MenuItem {
+    pub(crate) label: String,
+    pub(crate) action: Action,
 }
 
 #[derive(Clone)]
-struct MenuGroup {
-    name: String,
-    accel: char,
-    items: Vec<MenuItem>,
+pub(crate) struct MenuGroup {
+    pub(crate) name: String,
+    pub(crate) accel: char,
+    pub(crate) items: Vec<MenuItem>,
 }
 
 /// 补全浮层最多同时可见的候选条数；超出部分靠窗口滚动跟随高亮。
-const COMPLETION_VIEW: usize = 5;
+pub(crate) const COMPLETION_VIEW: usize = 5;
 
 /// 宿主内置菜单项：退出与信息弹窗命令由本地 `try_builtin` 分发，不进注册表；
 /// 其余业务菜单全部由 cli-standard 插件经注册表登记（见 #90 / #150）。
@@ -384,7 +384,7 @@ fn reg_groups_to_groups(
 }
 
 /// 解析当前生效菜单：插件经注册表登记的业务菜单，追加宿主内置的退出 / 信息弹窗组。
-fn resolve_groups(
+pub(crate) fn resolve_groups(
     menu_fn: Option<&ui_registry::GetMenuItemsFn>,
     form_fn: Option<&ui_registry::GetFormSpecFn>,
 ) -> Vec<MenuGroup> {
@@ -395,7 +395,7 @@ fn resolve_groups(
 
 /// `connect` 缺配置时的弹窗询问阶段。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum DialogStage {
+pub(crate) enum DialogStage {
     /// 先问服务器地址（SERVER[:PORT]）。
     AskServer,
     /// 再问昵称（USERNAME）。
@@ -403,7 +403,7 @@ enum DialogStage {
 }
 
 /// 激活中的弹窗。
-enum Dialog {
+pub(crate) enum Dialog {
     /// 连接配置：先服务器后昵称，两阶段。
     Connect { stage: DialogStage, server: String, username: String },
     /// 命令参数表单：按字段逐阶段收集。
@@ -415,115 +415,115 @@ enum Dialog {
 }
 
 /// 通用命令表单弹窗状态。
-struct FormDialog {
-    spec: FormSpec,
-    values: Vec<String>,
-    focus: usize,
+pub(crate) struct FormDialog {
+    pub(crate) spec: FormSpec,
+    pub(crate) values: Vec<String>,
+    pub(crate) focus: usize,
 }
 
-struct App {
+pub(crate) struct App {
     /// 聊天记录。
-    log: Vec<ChatLine>,
+    pub(crate) log: Vec<ChatLine>,
     /// 输入缓冲（作为 editline 的 `WriteableDocument`）。
-    input: String,
+    pub(crate) input: String,
     /// 命令历史。
-    history: Vec<String>,
+    pub(crate) history: Vec<String>,
     /// 历史翻页位置：`None` 表示正在编辑新命令。
-    history_idx: Option<usize>,
+    pub(crate) history_idx: Option<usize>,
     /// 是否跟随最新消息（`false` 表示用户向上回看，新消息不强制滚到底）。
-    follow: bool,
+    pub(crate) follow: bool,
     /// 聊天记录向上回看的行数（`0` 表示贴底）。
-    scroll_y: usize,
+    pub(crate) scroll_y: usize,
     /// 当前输入前缀匹配出的补全候选。
-    completions: Vec<String>,
+    pub(crate) completions: Vec<String>,
     /// 候选循环下标。
-    comp_idx: usize,
+    pub(crate) comp_idx: usize,
     /// 补全浮层窗口首项的全局下标（视口最多 `COMPLETION_VIEW` 条）。
-    comp_scroll: usize,
+    pub(crate) comp_scroll: usize,
     /// 候选浮层是否处于激活锁定态：激活后 Up/Down 在候选间移动，否则翻历史。
-    completion_active: bool,
+    pub(crate) completion_active: bool,
     /// 鼠标点选候选后，下一帧把焦点交回输入框（点击会先把焦点给到候选项）。
-    refocus_input: bool,
+    pub(crate) refocus_input: bool,
     /// 激活中的配置弹窗；`None` 表示无弹窗。
-    dialog: Option<Dialog>,
+    pub(crate) dialog: Option<Dialog>,
     /// 侧栏快照：当前会话 freq。
-    current_freq: Option<String>,
+    pub(crate) current_freq: Option<String>,
     /// 侧栏快照：收集到的成员名。
-    members: Vec<String>,
+    pub(crate) members: Vec<String>,
     /// 侧栏快照：当前 + 后台会话列表（来自 `sessions list` 输出）。
-    sessions: Vec<SessionEntry>,
+    pub(crate) sessions: Vec<SessionEntry>,
     /// 待拉取一次会话列表；空闲时投递 `sessions list`。
-    pending_sessions: bool,
+    pub(crate) pending_sessions: bool,
     /// 侧栏快照：已加载插件及其命令命名空间（来自 `plugin list` / `show plugins`）。
-    plugins: Vec<PluginEntry>,
+    pub(crate) plugins: Vec<PluginEntry>,
     /// 待拉取一次插件列表；空闲时投递 `plugin list`。
-    pending_plugins: bool,
+    pub(crate) pending_plugins: bool,
     /// 插件 / 命名空间装载或卸载后，待从 core 注册表重拉菜单组与侧栏栏目 / 条目模板。
-    pending_ui: bool,
+    pub(crate) pending_ui: bool,
     /// 远端目录列举回调（cli-core `remote_list_dir`）；缺失时远端路径不补全。
-    remote_list_dir: Option<ListRemoteDirFn>,
+    pub(crate) remote_list_dir: Option<ListRemoteDirFn>,
     /// 连接态查询回调（cli-core `is_connected`）；缺失时视为未连接。
-    is_connected: Option<IsConnectedFn>,
+    pub(crate) is_connected: Option<IsConnectedFn>,
     /// 设置命令中断标志的回调（cli-core `set_interrupted`）；缺失时 Ctrl+C 不中断。
-    set_interrupted: Option<SetInterruptedFn>,
+    pub(crate) set_interrupted: Option<SetInterruptedFn>,
     /// 把当前频点写入 cli-core 状态槽的回调（cli-core `set_current_freq`）；
     /// 供插件底部状态栏回调读取；缺失时不写槽。
-    set_current_freq: Option<SetCurrentFreqFn>,
+    pub(crate) set_current_freq: Option<SetCurrentFreqFn>,
     /// 注册表表单规格查询回调（cli-core `get_form_spec`）；命令行回车路径按
     /// 命令名反查已注册表单；缺失时不弹表单。
-    get_form_spec: Option<ui_registry::GetFormSpecFn>,
+    pub(crate) get_form_spec: Option<ui_registry::GetFormSpecFn>,
     /// 已注册选项列举回调（cli-core `get_registered_options`）；缺失时选项 key 不补全。
-    list_registered_options: Option<GetRegisteredOptionsFn>,
+    pub(crate) list_registered_options: Option<GetRegisteredOptionsFn>,
     /// 选项静态取值候选回调（cli-core `get_option_values`）；缺失时值位置不补全。
-    get_option_values: Option<GetOptionValuesFn>,
+    pub(crate) get_option_values: Option<GetOptionValuesFn>,
     /// 已注册选项 key 缓存（供选项参数位置补全）。
-    registered_options: Vec<String>,
+    pub(crate) registered_options: Vec<String>,
     /// 顶层命令名列举回调（cli-core `list_commands`）；缺失时首词命令不补全。
-    list_commands: Option<ListCommandsFn>,
+    pub(crate) list_commands: Option<ListCommandsFn>,
     /// 当前顶层命令名缓存（供首词位置补全）。
-    command_names: Vec<String>,
+    pub(crate) command_names: Vec<String>,
     /// 子命令列举回调（cli-core `list_subcommands`）；缺失时子命令位置不补全。
-    list_subcommands: Option<ListSubcommandsFn>,
+    pub(crate) list_subcommands: Option<ListSubcommandsFn>,
     /// 参数规格查询回调（cli-core `arg_spec`）；缺失时参数类别退化为不补全。
-    arg_spec: Option<ArgSpecFn>,
+    pub(crate) arg_spec: Option<ArgSpecFn>,
     /// 自定义概念参数补全转发回调（cli-core `complete_arg`）；缺失时自定义类型不补全。
-    complete_arg: Option<CompleteArgHostFn>,
+    pub(crate) complete_arg: Option<CompleteArgHostFn>,
     /// 已加载插件列举回调（cli-core `get_all_plugins`）；缺失时退回 `plugin list` 文本回填。
-    get_all_plugins: Option<GetAllPluginsFn>,
+    pub(crate) get_all_plugins: Option<GetAllPluginsFn>,
     /// 命名空间挂载态查询回调（cli-core `is_namespace_active`）；缺失时快照视为未挂载。
-    is_namespace_active: Option<IsNamespaceActiveFn>,
+    pub(crate) is_namespace_active: Option<IsNamespaceActiveFn>,
     /// 注册表底部状态栏片段（静态 label + 逐帧回调返回值）；宿主只拼接渲染。
-    bottom_fragments: Vec<String>,
+    pub(crate) bottom_fragments: Vec<String>,
     /// 注册表侧栏栏目壳（插件登记）；空时不渲染任何栏目。
-    side_sections: Vec<ui_registry::RegSideSection>,
+    pub(crate) side_sections: Vec<ui_registry::RegSideSection>,
     /// 注册表侧栏条目模板（前缀符号 + 内容占位）；实际条目名由宿主快照回填。
-    side_items: Vec<ui_registry::RegSideItem>,
+    pub(crate) side_items: Vec<ui_registry::RegSideItem>,
     /// 注册表栏目壳折叠态，按段 id 存取；缺省取段壳 `default_open`。
-    side_open: HashMap<String, bool>,
+    pub(crate) side_open: HashMap<String, bool>,
     /// Global option reader, used for runtime UI visibility toggles (#174).
-    get_option: Option<GetOptionFn>,
+    pub(crate) get_option: Option<GetOptionFn>,
     /// Deferred command submitted by a double-clicked sidebar entry.
-    pending_side_cmd: Option<Vec<String>>,
+    pub(crate) pending_side_cmd: Option<Vec<String>>,
     /// 连接态快照（来自全局 / 会话选项）。
-    username: String,
-    server: String,
+    pub(crate) username: String,
+    pub(crate) server: String,
     /// 优先命令行：`PREFER_COMMAND_LINE` 为真值时，表单动作退回输入框预填。
-    prefer_cli: bool,
+    pub(crate) prefer_cli: bool,
     /// 后台命令 worker；`None` 时退回同步执行（测试桩 / 回退路径）。
-    worker: Option<CommandWorker>,
+    pub(crate) worker: Option<CommandWorker>,
     /// 累积当前后台命令的实时输出文本，命令完成后供成员列表回填。
-    worker_output: String,
+    pub(crate) worker_output: String,
     /// 当前/最近作业是否为回填型静默刷新（成员/会话/插件列表）：结果只更新侧栏快照，
     /// 不在输出区回显命令行、实时输出或结果消息。
-    silent_refresh: bool,
+    pub(crate) silent_refresh: bool,
     /// join/create（或重连）成功后待拉取一次当前成员 roster；空闲时投递 `active_users`。
-    pending_roster: bool,
+    pub(crate) pending_roster: bool,
     /// 退出标志。
-    exit: bool,
+    pub(crate) exit: bool,
     /// 菜单栏 / 状态栏主题背景（对齐 upstream edit 配色）。
-    menubar_bg: StraightRgba,
+    pub(crate) menubar_bg: StraightRgba,
     /// 菜单栏 / 状态栏主题前景。
-    menubar_fg: StraightRgba,
+    pub(crate) menubar_fg: StraightRgba,
 }
 
 /// 当前补全上下文：类别、当前前缀、已提交命令路径与参数序号（1 起）。
@@ -537,7 +537,7 @@ struct CompletionCtx {
 }
 
 impl App {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let mut log = Vec::new();
         log.push(ChatLine { text: crate::tr("tui.hint").to_string(), kind: LineKind::System });
         Self {
@@ -594,7 +594,7 @@ impl App {
         }
     }
 
-    fn push_line(&mut self, text: String, kind: LineKind) {
+    pub(crate) fn push_line(&mut self, text: String, kind: LineKind) {
         for line in text.lines() {
             self.log.push(ChatLine { text: line.to_string(), kind });
         }
@@ -602,7 +602,7 @@ impl App {
 
     /// 回流一条后台命令实时输出：非静默作业回显到输出区；静默回填只累积到
     /// `worker_output` 供侧栏快照 reconcile，不进入输出区。
-    fn drain_background(&mut self, text: &str, silent: bool) {
+    pub(crate) fn drain_background(&mut self, text: &str, silent: bool) {
         if !silent {
             self.push_line(text.to_string(), LineKind::Result);
         }
@@ -614,7 +614,7 @@ impl App {
     ///
     /// 无命令运行时返回 `false`（不退出；退出仍走 Ctrl+Q）。中断标志由命令轮询
     /// 读取，worker 完成后结果照常回流，界面回到可输入态。
-    fn interrupt_command(&mut self) -> bool {
+    pub(crate) fn interrupt_command(&mut self) -> bool {
         let running = self.worker.as_ref().map(|w| w.is_running()).unwrap_or(false);
         if !running {
             return false;
@@ -632,7 +632,7 @@ impl App {
     }
 
     /// 从一条推送文本中收集成员名，并更新当前会话快照。
-    fn note_push(&mut self, display: &str) {
+    pub(crate) fn note_push(&mut self, display: &str) {
         // display 形如 `!! [join:0.5] alice joined the freq`
         let kind = display.split('[').nth(1).and_then(|s| s.split(']').next()).unwrap_or("");
         let rest = display.split_once(']').map(|(_, r)| r.trim()).unwrap_or(display);
@@ -809,7 +809,7 @@ impl App {
     }
 
     /// 历史上翻：取更早一条命令。
-    fn history_prev(&mut self) {
+    pub(crate) fn history_prev(&mut self) {
         if self.history.is_empty() {
             return;
         }
@@ -822,7 +822,7 @@ impl App {
     }
 
     /// 历史下翻：取更晚一条，回到末尾时清空输入框。
-    fn history_next(&mut self) {
+    pub(crate) fn history_next(&mut self) {
         match self.history_idx {
             Some(i) if i + 1 < self.history.len() => {
                 let idx = i + 1;
@@ -837,13 +837,13 @@ impl App {
     }
 
     /// 向上回看一页：脱离跟随，滚动偏移增加一页。
-    fn scroll_up(&mut self, page: usize) {
+    pub(crate) fn scroll_up(&mut self, page: usize) {
         self.follow = false;
         self.scroll_y = self.scroll_y.saturating_add(page.max(1));
     }
 
     /// 向下翻一页；回到底部时恢复跟随最新消息。
-    fn scroll_down(&mut self, page: usize) {
+    pub(crate) fn scroll_down(&mut self, page: usize) {
         let page = page.max(1);
         if self.scroll_y <= page {
             self.scroll_y = 0;
@@ -854,7 +854,7 @@ impl App {
     }
 
     /// 打开连接配置弹窗：先问缺失的服务器地址，再问缺失的昵称。
-    fn open_connect_dialog(&mut self) {
+    pub(crate) fn open_connect_dialog(&mut self) {
         let stage =
             if self.server.is_empty() { DialogStage::AskServer } else { DialogStage::AskUser };
         self.dialog = Some(Dialog::Connect {
@@ -865,7 +865,7 @@ impl App {
     }
 
     /// 打开命令参数表单弹窗：按字段逐阶段收集。
-    fn open_form(&mut self, spec: &FormSpec) {
+    pub(crate) fn open_form(&mut self, spec: &FormSpec) {
         self.dialog = Some(Dialog::Form(FormDialog {
             spec: spec.clone(),
             values: vec![String::new(); spec.fields.len()],
@@ -874,12 +874,12 @@ impl App {
     }
 
     /// 打开危险操作二次确认弹窗。
-    fn open_confirm(&mut self, message: String, argv: Vec<String>) {
+    pub(crate) fn open_confirm(&mut self, message: String, argv: Vec<String>) {
         self.dialog = Some(Dialog::Confirm { message, argv });
     }
 
     /// 打开内置信息展示弹窗（帮助 / 关于 / 版权 / 许可）。
-    fn open_info(&mut self, title: String, lines: Vec<String>) {
+    pub(crate) fn open_info(&mut self, title: String, lines: Vec<String>) {
         self.dialog = Some(Dialog::Info { title, lines });
     }
 
@@ -896,7 +896,7 @@ impl App {
     }
 
     /// 返回弹窗当前阶段正在编辑的文本缓冲。
-    fn dialog_buffer(&mut self) -> Option<&mut String> {
+    pub(crate) fn dialog_buffer(&mut self) -> Option<&mut String> {
         let d = self.dialog.as_mut()?;
         match d {
             Dialog::Connect { stage, server, username } => Some(match stage {
@@ -909,7 +909,7 @@ impl App {
     }
 
     /// 回到最新消息并恢复跟随。
-    fn follow_latest(&mut self) {
+    pub(crate) fn follow_latest(&mut self) {
         self.follow = true;
         self.scroll_y = 0;
     }
@@ -1045,7 +1045,7 @@ impl App {
     }
 
     /// 依据当前类别刷新补全候选：命令名 / 子命令 / 成员名 / 路径 / 选项 key / 自定义概念。
-    fn refresh_completions(&mut self) {
+    pub(crate) fn refresh_completions(&mut self) {
         self.refresh_command_names();
         let ctx = self.completion_context();
         let cands: Vec<String> = match ctx.kind {
@@ -1140,7 +1140,7 @@ impl App {
     }
 
     /// 从宿主注册表刷新已注册选项 key 缓存（供选项参数位置补全）。
-    fn refresh_registered_options(&mut self) {
+    pub(crate) fn refresh_registered_options(&mut self) {
         let Some(list) = self.list_registered_options else {
             self.registered_options = Vec::new();
             return;
@@ -1153,7 +1153,7 @@ impl App {
     }
 
     /// 从 core 命令表刷新顶层命令名缓存（供首词位置补全）。
-    fn refresh_command_names(&mut self) {
+    pub(crate) fn refresh_command_names(&mut self) {
         let Some(list) = self.list_commands else {
             self.command_names = Vec::new();
             return;
@@ -1181,7 +1181,7 @@ impl App {
 
     /// 主命令行下非目录候选接受后补一个空格，进入下一参数位置并刷新该位置补全；
     /// 表单字段为单值，不追加分隔空格。
-    fn accept_completion(&mut self) {
+    pub(crate) fn accept_completion(&mut self) {
         let Some(cand) = self.completions.get(self.comp_idx).cloned() else {
             return;
         };
@@ -1214,7 +1214,7 @@ impl App {
     }
 
     /// 在候选列表中循环切换高亮下标。
-    fn cycle_completion(&mut self, delta: isize) {
+    pub(crate) fn cycle_completion(&mut self, delta: isize) {
         let n = self.completions.len();
         if n == 0 {
             return;
@@ -1226,7 +1226,7 @@ impl App {
 
     /// 把补全浮层窗口对齐到高亮项：高亮不在视口内时平移窗口，并钳制到
     /// 最后一个可见窗口。视口最多 [`COMPLETION_VIEW`] 条。
-    fn clamp_completion_scroll(&mut self) {
+    pub(crate) fn clamp_completion_scroll(&mut self) {
         let n = self.completions.len();
         if n == 0 {
             self.comp_scroll = 0;
@@ -1243,7 +1243,7 @@ impl App {
     }
 
     /// 当前是否已建立服务器连接；回调缺失或回报 0 时视为未连接。
-    fn connected(&self) -> bool {
+    pub(crate) fn connected(&self) -> bool {
         let Some(f) = self.is_connected else {
             return false;
         };
@@ -1284,7 +1284,7 @@ fn member_completion_candidate(member: &str, prefix: &str, own_username: &str) -
 
 /// 判断命令是否需要先建立服务器连接（云端 RPC）。按首词判定，覆盖复合命令
 /// （如 `workspace switch`、`load namespace`）；本地命令不在此列。
-fn needs_connection(cmd: &str) -> bool {
+pub(crate) fn needs_connection(cmd: &str) -> bool {
     let first = cmd.split_whitespace().next().unwrap_or(cmd);
     matches!(
         first,
@@ -1342,12 +1342,12 @@ fn is_dangerous(cmd: &str) -> bool {
 
 /// 需要二次确认的命令：破坏性操作，以及会采集并外发本地信息的 `feedback`
 /// （#184：TUI 必须先确认，REPL 直接发送）。
-fn needs_confirm(cmd: &str) -> bool {
+pub(crate) fn needs_confirm(cmd: &str) -> bool {
     is_dangerous(cmd) || cmd == "feedback"
 }
 
 /// 按命令与目标参数生成确认弹窗文案。
-fn confirm_message(cmd: &str, argv: &[String]) -> String {
+pub(crate) fn confirm_message(cmd: &str, argv: &[String]) -> String {
     let target = argv.get(1).cloned().unwrap_or_default();
     match cmd {
         "disband" => crate::tr("confirm.disband").to_string(),
@@ -1387,7 +1387,7 @@ fn display_width(s: &str) -> usize {
 /// 侧栏栏目标题行文本：左标题、右侧状态符号，空格补到侧栏内宽。
 /// 侧栏宽 26，左右各 1 格内边距，内宽 24。宽度按终端列宽计算，避免 CJK
 /// 全角字符被按 1 列计数后把尾部 `#`/`>` 挤出侧栏。
-fn section_header_text(title: &str, glyph: &str) -> String {
+pub(crate) fn section_header_text(title: &str, glyph: &str) -> String {
     const SIDEBAR_INNER: usize = 24;
     let used = display_width(title) + display_width(glyph);
     let pad = SIDEBAR_INNER.saturating_sub(used).max(1);
@@ -1479,40 +1479,157 @@ impl Drop for RestoreModes {
 }
 
 /// 运行 TUI 主循环（edit retained-mode 骨架）。
-pub fn run(
-    run_command: &RunCommandFn,
-    take_pushes: &PushDrainFn,
-    get_option: &GetOptionFn,
-    get_session: Option<&GetOptionFn>,
-    set_tui_mode: &SetTuiModeFn,
-    output_drain: &OutputDrainFn,
-    remote_list_dir: Option<&ListRemoteDirFn>,
-    is_connected: Option<&IsConnectedFn>,
-    registered_options: Option<&GetRegisteredOptionsFn>,
-    option_values: Option<&GetOptionValuesFn>,
-    list_commands: Option<&ListCommandsFn>,
-    list_subcommands: Option<&ListSubcommandsFn>,
-    arg_spec: Option<&ArgSpecFn>,
-    complete_arg: Option<&CompleteArgHostFn>,
-    set_interrupted: Option<&SetInterruptedFn>,
-    set_current_freq: Option<&SetCurrentFreqFn>,
-    terminal_busy: Option<&TerminalBusyFn>,
-    get_menu_items: Option<&ui_registry::GetMenuItemsFn>,
-    get_form_spec: Option<&ui_registry::GetFormSpecFn>,
-    get_bottom_fragments: Option<&ui_registry::GetBottomFragmentsFn>,
-    get_side_sections: Option<&ui_registry::GetSideSectionsFn>,
-    get_side_items: Option<&ui_registry::GetSideItemsFn>,
-    get_all_plugins: Option<&GetAllPluginsFn>,
-    is_namespace_active: Option<&IsNamespaceActiveFn>,
-    auto_connect: bool,
-) -> Result<()> {
+/// cli-core symbols shared by every front-end (TUI and GUI).
+///
+/// Both front-ends drive the same [`App`] state machine, so the symbol table is
+/// resolved once here instead of being duplicated per entry point.
+#[derive(Clone, Copy)]
+pub(crate) struct Wiring {
+    pub(crate) run_command: RunCommandFn,
+    pub(crate) take_pushes: PushDrainFn,
+    pub(crate) get_option: GetOptionFn,
+    pub(crate) get_session: Option<GetOptionFn>,
+    pub(crate) set_tui_mode: SetTuiModeFn,
+    pub(crate) output_drain: OutputDrainFn,
+    pub(crate) remote_list_dir: Option<ListRemoteDirFn>,
+    pub(crate) is_connected: Option<IsConnectedFn>,
+    pub(crate) registered_options: Option<GetRegisteredOptionsFn>,
+    pub(crate) option_values: Option<GetOptionValuesFn>,
+    pub(crate) list_commands: Option<ListCommandsFn>,
+    pub(crate) list_subcommands: Option<ListSubcommandsFn>,
+    pub(crate) arg_spec: Option<ArgSpecFn>,
+    pub(crate) complete_arg: Option<CompleteArgHostFn>,
+    pub(crate) set_interrupted: Option<SetInterruptedFn>,
+    pub(crate) set_current_freq: Option<SetCurrentFreqFn>,
+    pub(crate) terminal_busy: Option<TerminalBusyFn>,
+    pub(crate) get_menu_items: Option<ui_registry::GetMenuItemsFn>,
+    pub(crate) get_form_spec: Option<ui_registry::GetFormSpecFn>,
+    pub(crate) get_bottom_fragments: Option<ui_registry::GetBottomFragmentsFn>,
+    pub(crate) get_side_sections: Option<ui_registry::GetSideSectionsFn>,
+    pub(crate) get_side_items: Option<ui_registry::GetSideItemsFn>,
+    pub(crate) get_all_plugins: Option<GetAllPluginsFn>,
+    pub(crate) is_namespace_active: Option<IsNamespaceActiveFn>,
+}
+
+impl Wiring {
+    /// Resolve the shared symbol table; only the mandatory symbols can fail.
+    pub(crate) fn load(lib: &'static libloading::Library) -> std::result::Result<Self, String> {
+        unsafe {
+            let required = |name: &str| format!("Failed to find symbol '{name}'");
+            Ok(Self {
+                run_command: *lib
+                    .get::<RunCommandFn>(b"run_command\0")
+                    .map_err(|e| format!("{}: {e}", required("run_command")))?,
+                take_pushes: *lib
+                    .get::<PushDrainFn>(b"tc_cli_push_drain\0")
+                    .map_err(|e| format!("{}: {e}", required("tc_cli_push_drain")))?,
+                get_option: *lib
+                    .get::<GetOptionFn>(b"get_global_option\0")
+                    .map_err(|e| format!("{}: {e}", required("get_global_option")))?,
+                get_session: lib.get::<GetOptionFn>(b"get_session_option\0").ok().map(|s| *s),
+                set_tui_mode: *lib
+                    .get::<SetTuiModeFn>(b"tc_cli_set_tui_mode\0")
+                    .map_err(|e| format!("{}: {e}", required("tc_cli_set_tui_mode")))?,
+                output_drain: *lib
+                    .get::<OutputDrainFn>(b"tc_cli_output_drain\0")
+                    .map_err(|e| format!("{}: {e}", required("tc_cli_output_drain")))?,
+                // Optional symbols: a missing one only degrades one completion
+                // source or one status fragment, it never blocks start-up.
+                remote_list_dir: lib.get::<ListRemoteDirFn>(b"remote_list_dir\0").ok().map(|s| *s),
+                is_connected: lib.get::<IsConnectedFn>(b"is_connected\0").ok().map(|s| *s),
+                registered_options: lib
+                    .get::<GetRegisteredOptionsFn>(b"get_registered_options\0")
+                    .ok()
+                    .map(|s| *s),
+                option_values: lib
+                    .get::<GetOptionValuesFn>(b"get_option_values\0")
+                    .ok()
+                    .map(|s| *s),
+                list_commands: lib.get::<ListCommandsFn>(b"list_commands\0").ok().map(|s| *s),
+                list_subcommands: lib
+                    .get::<ListSubcommandsFn>(b"list_subcommands\0")
+                    .ok()
+                    .map(|s| *s),
+                arg_spec: lib.get::<ArgSpecFn>(b"arg_spec\0").ok().map(|s| *s),
+                complete_arg: lib.get::<CompleteArgHostFn>(b"complete_arg\0").ok().map(|s| *s),
+                set_interrupted: lib.get::<SetInterruptedFn>(b"set_interrupted\0").ok().map(|s| *s),
+                set_current_freq: lib
+                    .get::<SetCurrentFreqFn>(b"set_current_freq\0")
+                    .ok()
+                    .map(|s| *s),
+                terminal_busy: lib
+                    .get::<TerminalBusyFn>(b"tc_cli_terminal_is_busy\0")
+                    .ok()
+                    .map(|s| *s),
+                get_menu_items: lib
+                    .get::<ui_registry::GetMenuItemsFn>(b"get_menu_items\0")
+                    .ok()
+                    .map(|s| *s),
+                get_form_spec: lib
+                    .get::<ui_registry::GetFormSpecFn>(b"get_form_spec\0")
+                    .ok()
+                    .map(|s| *s),
+                get_bottom_fragments: lib
+                    .get::<ui_registry::GetBottomFragmentsFn>(b"get_bottom_fragments\0")
+                    .ok()
+                    .map(|s| *s),
+                get_side_sections: lib
+                    .get::<ui_registry::GetSideSectionsFn>(b"get_side_sections\0")
+                    .ok()
+                    .map(|s| *s),
+                get_side_items: lib
+                    .get::<ui_registry::GetSideItemsFn>(b"get_side_items\0")
+                    .ok()
+                    .map(|s| *s),
+                get_all_plugins: lib.get::<GetAllPluginsFn>(b"get_all_plugins\0").ok().map(|s| *s),
+                is_namespace_active: lib
+                    .get::<IsNamespaceActiveFn>(b"is_namespace_active\0")
+                    .ok()
+                    .map(|s| *s),
+            })
+        }
+    }
+
+    /// Build an [`App`] pre-wired with this symbol table and a command worker.
+    pub(crate) fn into_app(self) -> App {
+        let mut app = App::new();
+        app.remote_list_dir = self.remote_list_dir;
+        app.is_connected = self.is_connected;
+        app.set_interrupted = self.set_interrupted;
+        app.set_current_freq = self.set_current_freq;
+        app.get_option = Some(self.get_option);
+        app.get_form_spec = self.get_form_spec;
+        app.list_registered_options = self.registered_options;
+        app.get_option_values = self.option_values;
+        app.list_commands = self.list_commands;
+        app.list_subcommands = self.list_subcommands;
+        app.arg_spec = self.arg_spec;
+        app.complete_arg = self.complete_arg;
+        app.get_all_plugins = self.get_all_plugins;
+        app.is_namespace_active = self.is_namespace_active;
+        app.bottom_fragments =
+            ui_registry::fetch_bottom_fragments(self.get_bottom_fragments.as_ref())
+                .into_iter()
+                .map(|f| f.label)
+                .collect();
+        app.side_sections = ui_registry::fetch_side_sections(self.get_side_sections.as_ref());
+        app.side_items = ui_registry::fetch_side_items(self.get_side_items.as_ref());
+        for section in &app.side_sections {
+            app.side_open.entry(section.id.clone()).or_insert(section.default_open);
+        }
+        app.attach_worker(self.run_command);
+        app
+    }
+}
+
+pub fn run(wiring: &Wiring, auto_connect: bool) -> Result<()> {
     use std::io::IsTerminal;
     if !std::io::stdout().is_terminal() {
         anyhow::bail!("--tui requires an interactive terminal (stdout is not a tty)");
     }
 
     // 进入 TUI 模式：命令输出改走内存缓冲，不再直写终端。
-    unsafe { set_tui_mode(true) };
+    unsafe { (wiring.set_tui_mode)(true) };
 
     let _sys_deinit = sys::init()?;
     arena::init(SCRATCH_ARENA_CAPACITY)?;
@@ -1545,137 +1662,101 @@ pub fn run(
     sys::write_stdout("\x1b[?1049h\x1b[?1000;1002;1006;2004h\x1b[?1036h");
     let _restore = RestoreModes;
 
-    let mut app = App::new();
+    let mut app = wiring.into_app();
     app.menubar_bg = menubar_bg;
     app.menubar_fg = menubar_fg;
-    app.remote_list_dir = remote_list_dir.copied();
-    app.is_connected = is_connected.copied();
-    app.set_interrupted = set_interrupted.copied();
-    app.set_current_freq = set_current_freq.copied();
-    app.get_option = Some(*get_option);
-    app.get_form_spec = get_form_spec.copied();
-    app.list_registered_options = registered_options.copied();
-    app.get_option_values = option_values.copied();
-    app.list_commands = list_commands.copied();
-    app.list_subcommands = list_subcommands.copied();
-    app.arg_spec = arg_spec.copied();
-    app.complete_arg = complete_arg.copied();
-    app.get_all_plugins = get_all_plugins.copied();
-    app.is_namespace_active = is_namespace_active.copied();
-    app.bottom_fragments = ui_registry::fetch_bottom_fragments(get_bottom_fragments)
-        .into_iter()
-        .map(|f| f.label)
-        .collect();
-    app.side_sections = ui_registry::fetch_side_sections(get_side_sections);
-    app.side_items = ui_registry::fetch_side_items(get_side_items);
-    for section in &app.side_sections {
-        app.side_open.entry(section.id.clone()).or_insert(section.default_open);
-    }
-
-    // 启动后台命令 worker：命令在独立线程串行执行，UI 线程不被阻塞命令卡住；
-    // 输出经全局缓冲逐帧回流，完成结果由事件循环取回。
-    app.worker = Some(CommandWorker::spawn(*run_command));
 
     // `--auto-connect`：缺省自动连本地回环并补随机昵称；未传 flag 跳过。
     if auto_connect {
-        seed_autoconnect(&mut app, run_command, output_drain, get_option, get_session);
+        seed_autoconnect(
+            &mut app,
+            &wiring.run_command,
+            &wiring.output_drain,
+            &wiring.get_option,
+            wiring.get_session.as_ref(),
+        );
     }
 
-    let res = event_loop(
-        &mut tui,
-        &mut app,
-        &mut vt_parser,
-        &mut input_parser,
-        run_command,
-        take_pushes,
-        get_option,
-        get_session,
-        output_drain,
-        terminal_busy,
-        get_menu_items,
-        get_form_spec,
-        get_bottom_fragments,
-        get_side_sections,
-        get_side_items,
-    );
-
-    res
+    event_loop(&mut tui, &mut app, &mut vt_parser, &mut input_parser, wiring)
 }
 
-fn event_loop(
-    tui: &mut Tui,
-    app: &mut App,
-    vt_parser: &mut vt::Parser,
-    input_parser: &mut input::Parser,
-    run_command: &RunCommandFn,
-    take_pushes: &PushDrainFn,
-    get_option: &GetOptionFn,
-    get_session: Option<&GetOptionFn>,
-    output_drain: &OutputDrainFn,
-    terminal_busy: Option<&TerminalBusyFn>,
-    get_menu_items: Option<&ui_registry::GetMenuItemsFn>,
-    get_form_spec: Option<&ui_registry::GetFormSpecFn>,
-    get_bottom_fragments: Option<&ui_registry::GetBottomFragmentsFn>,
-    get_side_sections: Option<&ui_registry::GetSideSectionsFn>,
-    get_side_items: Option<&ui_registry::GetSideItemsFn>,
-) -> Result<()> {
-    let mut groups = resolve_groups(get_menu_items, get_form_spec);
-    let mut was_busy = false;
+impl App {
+    /// Whether a command is running or a deferred refresh is still queued.
+    #[cfg_attr(not(feature = "enable-gui"), allow(dead_code))]
+    pub(crate) fn is_busy(&self) -> bool {
+        let running = self.worker.as_ref().map(|w| w.is_running()).unwrap_or(false);
+        running
+            || self.pending_roster
+            || self.pending_sessions
+            || self.pending_plugins
+            || self.pending_ui
+    }
 
-    loop {
+    /// Start the background command worker (串行执行，不阻塞 UI 线程).
+    pub(crate) fn attach_worker(&mut self, run_command: RunCommandFn) {
+        self.worker = Some(CommandWorker::spawn(run_command));
+    }
+
+    /// One per-frame step of the shared state machine: option snapshots, bottom
+    /// fragments, queued pushes, live command output, finished jobs and deferred
+    /// sidebar / registry refreshes. The TUI event loop and the GUI frame loop
+    /// both call this, so both front-ends observe identical state transitions.
+    pub(crate) fn pump(&mut self, w: &Wiring, groups: &mut Vec<MenuGroup>) {
         // 刷新连接态快照：会话设置优先，未设置回退全局。
-        app.username = opt_get_effective(get_session, get_option, "USERNAME");
-        app.server = opt_get_effective(get_session, get_option, "SERVER");
-        app.prefer_cli =
-            is_truthy(&opt_get_effective(get_session, get_option, "PREFER_COMMAND_LINE"));
-        app.refresh_registered_options();
-        app.refresh_command_names();
+        self.username = opt_get_effective(w.get_session.as_ref(), &w.get_option, "USERNAME");
+        self.server = opt_get_effective(w.get_session.as_ref(), &w.get_option, "SERVER");
+        self.prefer_cli = is_truthy(&opt_get_effective(
+            w.get_session.as_ref(),
+            &w.get_option,
+            "PREFER_COMMAND_LINE",
+        ));
+        self.refresh_registered_options();
+        self.refresh_command_names();
 
         // 把当前频点写入 cli-core 状态槽，供插件底部状态栏回调读取；再逐帧重取
         // 底部片段（回调按当前状态生成整行文本）。
-        if let Some(set_freq) = app.set_current_freq {
-            let freq = app.current_freq.clone().unwrap_or_default();
+        if let Some(set_freq) = self.set_current_freq {
+            let freq = self.current_freq.clone().unwrap_or_default();
             set_freq(&freq.into());
         }
-        app.bottom_fragments = ui_registry::fetch_bottom_fragments(get_bottom_fragments)
-            .into_iter()
-            .map(|f| f.label)
-            .collect();
+        self.bottom_fragments =
+            ui_registry::fetch_bottom_fragments(w.get_bottom_fragments.as_ref())
+                .into_iter()
+                .map(|f| f.label)
+                .collect();
 
         // 取积压推送。
-        let pushes: Vec<safer_ffi::String> = unsafe { take_pushes() }.into();
+        let pushes: Vec<safer_ffi::String> = unsafe { (w.take_pushes)() }.into();
         for p in pushes {
             let text = p.to_string();
-            app.note_push(&text);
-            app.push_line(text, LineKind::Push);
+            self.note_push(&text);
+            self.push_line(text, LineKind::Push);
         }
 
         // 后台命令实时输出回流：逐帧取走 `print_content` 暂存的行，累积文本供命令
-        // 完成后回填成员 / 侧栏快照。回显归属跟随当前 / 最近作业的静默标记（worker
-        // 侧原子），不再读跨帧可被相邻作业翻转的全局单值；无 worker 时回退全局标志。
+        // 完成后回填成员 / 侧栏快照。回显归属跟随当前 / 最近作业的静默标记。
         let worker_silent =
-            app.worker.as_ref().map(|w| w.is_silent()).unwrap_or(app.silent_refresh);
-        let drained: Vec<safer_ffi::String> = unsafe { output_drain() }.into();
+            self.worker.as_ref().map(|w| w.is_silent()).unwrap_or(self.silent_refresh);
+        let drained: Vec<safer_ffi::String> = unsafe { (w.output_drain)() }.into();
         for d in drained {
-            app.drain_background(&d.to_string(), worker_silent);
+            self.drain_background(&d.to_string(), worker_silent);
         }
 
         // 后台命令完成：取回结果消息并落地成员侧栏副作用。
-        let finished = app.worker.as_ref().and_then(|worker| worker.take_result());
+        let finished = self.worker.as_ref().and_then(|worker| worker.take_result());
         if let Some(job) = finished {
-            apply_job_result(app, job);
+            apply_job_result(self, job);
         }
 
-        // join/create/重连成功后拉取一次当前成员 roster，补齐加入前已在频点的成员；
-        // worker 仍忙则保留标志，下一帧空闲时再投递。
-        if app.pending_roster {
-            let idle = app.worker.as_ref().map(|w| !w.is_running()).unwrap_or(true);
+        // join/create/重连成功后拉取一次当前成员 roster。
+        if self.pending_roster {
+            let idle = self.worker.as_ref().map(|w| !w.is_running()).unwrap_or(true);
             if idle {
-                app.pending_roster = false;
+                self.pending_roster = false;
                 run_argv(
-                    app,
-                    run_command,
-                    output_drain,
+                    self,
+                    &w.run_command,
+                    &w.output_drain,
                     &["show".to_string(), "active_users".to_string()],
                     true,
                     false,
@@ -1683,16 +1764,15 @@ fn event_loop(
             }
         }
 
-        // 会话集合变化后拉取一次会话列表，刷新侧栏当前 / 后台会话标注；
-        // worker 仍忙则保留标志，下一帧空闲时再投递。
-        if app.pending_sessions {
-            let idle = app.worker.as_ref().map(|w| !w.is_running()).unwrap_or(true);
+        // 会话集合变化后拉取一次会话列表，刷新侧栏当前 / 后台会话标注。
+        if self.pending_sessions {
+            let idle = self.worker.as_ref().map(|w| !w.is_running()).unwrap_or(true);
             if idle {
-                app.pending_sessions = false;
+                self.pending_sessions = false;
                 run_argv(
-                    app,
-                    run_command,
-                    output_drain,
+                    self,
+                    &w.run_command,
+                    &w.output_drain,
                     &["sessions".to_string(), "list".to_string()],
                     true,
                     false,
@@ -1700,20 +1780,18 @@ fn event_loop(
             }
         }
 
-        // 插件集合变化后刷新侧栏插件名 / 命名空间分组；worker 仍忙则保留标志，下一帧空闲时再刷新。
-        if app.pending_plugins {
-            let idle = app.worker.as_ref().map(|w| !w.is_running()).unwrap_or(true);
+        // 插件集合变化后刷新侧栏插件名 / 命名空间分组。
+        if self.pending_plugins {
+            let idle = self.worker.as_ref().map(|w| !w.is_running()).unwrap_or(true);
             if idle {
-                app.pending_plugins = false;
-                // 优先直接读 core 已加载集合与挂载态重建快照：摘除命名空间后
-                // `plugin list` 可能已不可路由，文本回填会留旧星标；符号缺失时退回投递命令。
-                if app.get_all_plugins.is_some() {
-                    app.reconcile_plugins_from_core();
+                self.pending_plugins = false;
+                if self.get_all_plugins.is_some() {
+                    self.reconcile_plugins_from_core();
                 } else {
                     run_argv(
-                        app,
-                        run_command,
-                        output_drain,
+                        self,
+                        &w.run_command,
+                        &w.output_drain,
                         &["plugin".to_string(), "list".to_string()],
                         true,
                         false,
@@ -1723,23 +1801,40 @@ fn event_loop(
         }
 
         // 插件 / 命名空间装载或卸载后，重读 core 注册表：重建菜单组、重拉侧栏栏目 /
-        // 条目模板并补齐栏目默认折叠态。worker 仍忙则保留标志，下一帧空闲时再刷新。
-        if app.pending_ui {
-            let idle = app.worker.as_ref().map(|w| !w.is_running()).unwrap_or(true);
+        // 条目模板并补齐栏目默认折叠态。
+        if self.pending_ui {
+            let idle = self.worker.as_ref().map(|w| !w.is_running()).unwrap_or(true);
             if idle {
-                app.pending_ui = false;
-                app.side_sections = ui_registry::fetch_side_sections(get_side_sections);
-                app.side_items = ui_registry::fetch_side_items(get_side_items);
-                for section in &app.side_sections {
-                    app.side_open.entry(section.id.clone()).or_insert(section.default_open);
+                self.pending_ui = false;
+                self.side_sections = ui_registry::fetch_side_sections(w.get_side_sections.as_ref());
+                self.side_items = ui_registry::fetch_side_items(w.get_side_items.as_ref());
+                for section in &self.side_sections {
+                    self.side_open.entry(section.id.clone()).or_insert(section.default_open);
                 }
-                groups = resolve_groups(get_menu_items, get_form_spec);
+                *groups = resolve_groups(w.get_menu_items.as_ref(), w.get_form_spec.as_ref());
             }
         }
+    }
+}
+
+fn event_loop(
+    tui: &mut Tui,
+    app: &mut App,
+    vt_parser: &mut vt::Parser,
+    input_parser: &mut input::Parser,
+    w: &Wiring,
+) -> Result<()> {
+    let mut groups = resolve_groups(w.get_menu_items.as_ref(), w.get_form_spec.as_ref());
+    let mut was_busy = false;
+
+    loop {
+        // 每帧统一刷新：选项快照、补全来源、底部片段、积压推送、实时输出、
+        // 后台作业结果与待回填的侧栏 / 注册表快照。GUI 前端复用同一入口。
+        app.pump(w, &mut groups);
 
         // 外部 TUI 子进程占用终端期间：不读按键、不画帧、不写终端输出，
         // 把终端完全交给子进程；busy 复位后下一帧整屏重绘。
-        let busy = terminal_busy.map(|f| unsafe { f() != 0 }).unwrap_or(false);
+        let busy = w.terminal_busy.map(|f| unsafe { f() != 0 }).unwrap_or(false);
 
         // 刚从外部 TUI 子进程恢复：期间终端屏被子进程覆盖，内存帧仍是挂起前的
         // 旧帧，增量 diff 会误判整行未变而跳过输出。下一帧强制整屏重绘。
@@ -1757,13 +1852,20 @@ fn event_loop(
 
             if let Some((resize, input)) = read {
                 if let Some(size) = resize {
-                    draw(tui, Some(Input::Resize(size)), app, run_command, output_drain, &groups);
+                    draw(
+                        tui,
+                        Some(Input::Resize(size)),
+                        app,
+                        &w.run_command,
+                        &w.output_drain,
+                        &groups,
+                    );
                 }
 
                 let vt_iter = vt_parser.parse(&input);
                 let mut input_iter = input_parser.parse(vt_iter);
                 while let Some(input) = input_iter.next() {
-                    draw(tui, Some(input), app, run_command, output_drain, &groups);
+                    draw(tui, Some(input), app, &w.run_command, &w.output_drain, &groups);
                 }
             }
         }
@@ -1773,9 +1875,9 @@ fn event_loop(
             // 定时刷新：即使本轮无按键 / resize，也重建一帧节点树，把回流的推送、
             // 实时输出、完成结果画进界面。否则新内容只改了 App 状态，要等下一次
             // 输入事件触发 draw 才会进入节点树并被 render 输出。
-            draw(tui, None, app, run_command, output_drain, &groups);
+            draw(tui, None, app, &w.run_command, &w.output_drain, &groups);
             while tui.needs_settling() {
-                draw(tui, None, app, run_command, output_drain, &groups);
+                draw(tui, None, app, &w.run_command, &w.output_drain, &groups);
             }
         }
 
@@ -1794,22 +1896,22 @@ fn event_loop(
 }
 
 impl App {
-    fn ui_component_visible(&self, key: &str) -> bool {
+    pub(crate) fn ui_component_visible(&self, key: &str) -> bool {
         let Some(get) = self.get_option else { return true };
         let v = opt_get(&get, key).trim().to_ascii_lowercase();
         !matches!(v.as_str(), "no" | "off" | "false" | "0")
     }
-    fn show_sidebar(&self) -> bool {
+    pub(crate) fn show_sidebar(&self) -> bool {
         self.ui_component_visible("SHOW_SIDEBAR")
     }
-    fn show_statusbar(&self) -> bool {
+    pub(crate) fn show_statusbar(&self) -> bool {
         self.ui_component_visible("SHOW_STATUSBAR")
     }
 }
 
 impl App {
     /// Apply a registered sidebar item click/activation action (#173).
-    fn handle_side_action(
+    pub(crate) fn handle_side_action(
         &mut self,
         item: Option<&ui_registry::RegSideItem>,
         name: &str,
@@ -1908,6 +2010,28 @@ fn draw(
     }
 }
 
+/// Whether a menu entry is currently shown.
+///
+/// Mutually exclusive visibility entries (#174) hide the entry that would be a
+/// no-op: "hide sidebar" disappears while the sidebar is already hidden, and so
+/// on. Shared by the TUI menu bar and the GUI menu bar so both agree.
+pub(crate) fn menu_item_visible(action: &Action, show_sidebar: bool, show_statusbar: bool) -> bool {
+    let Action::Run(argv) = action else { return true };
+    let cmd = argv.join(" ");
+    match cmd.as_str() {
+        "tui component remove sidebar" => show_sidebar,
+        "tui component add sidebar" => !show_sidebar,
+        "tui component remove statusbar" => show_statusbar,
+        "tui component add statusbar" => !show_statusbar,
+        _ => true,
+    }
+}
+
+/// The status bar line: every registered bottom fragment joined with ` | `.
+pub(crate) fn status_text(fragments: &[String]) -> String {
+    fragments.join(" | ")
+}
+
 fn draw_menubar(
     ctx: &mut Context,
     app: &mut App,
@@ -1924,24 +2048,11 @@ fn draw_menubar(
     for group in groups {
         if ctx.menubar_menu_begin(group.name.as_str(), group.accel) {
             for item in &group.items {
-                // Mutually exclusive visibility entries (#174): hide/show sidebar
-                // and statusbar are filtered by current visibility state.
-                let cmd = match &item.action {
-                    Action::Run(argv) => Some(argv.join(" ")),
-                    _ => None,
-                };
-                if let Some(cmd) = cmd {
-                    let hide_sidebar = cmd == "tui component remove sidebar";
-                    let show_sidebar = cmd == "tui component add sidebar";
-                    let hide_status = cmd == "tui component remove statusbar";
-                    let show_status = cmd == "tui component add statusbar";
-                    if (hide_sidebar && !app.show_sidebar())
-                        || (show_sidebar && app.show_sidebar())
-                        || (hide_status && !app.show_statusbar())
-                        || (show_status && app.show_statusbar())
-                    {
-                        continue;
-                    }
+                // Mutually exclusive visibility entries (#174) are filtered by the
+                // current visibility state; the rule itself lives in
+                // `menu_item_visible` so the GUI menu bar applies it identically.
+                if !menu_item_visible(&item.action, app.show_sidebar(), app.show_statusbar()) {
+                    continue;
                 }
                 let clicked = ctx.menubar_menu_button(item.label.as_str(), '\0', vk::NULL);
                 if clicked {
@@ -2057,12 +2168,12 @@ fn draw_sidebar_registry(ctx: &mut Context, app: &mut App) {
 }
 
 /// 回填模板占位：`{name}` ↔ 条目名，`{namespace}` ↔ 命名空间；未声明占位原样保留。
-fn fill_side_label(label: &str, name: &str, namespace: &str) -> String {
+pub(crate) fn fill_side_label(label: &str, name: &str, namespace: &str) -> String {
     label.replace("{name}", name).replace("{namespace}", namespace)
 }
 
 /// 按主 / 次行与高亮标记选取模板；高亮无匹配时回退到该行任意模板。
-fn find_template(
+pub(crate) fn find_template(
     templates: &[ui_registry::RegSideItem],
     line: i32,
     highlight: bool,
@@ -2362,7 +2473,7 @@ fn draw_suggestions(ctx: &mut Context, app: &mut App) {
 fn draw_status(ctx: &mut Context, app: &App) {
     // 整行文本由插件底部回调按当前状态生成（静态片段 + 逐帧回调返回值）；
     // 宿主只负责拼接渲染，不再内置拼接 who@host / freq / quiet / 时间戳。
-    let text = app.bottom_fragments.join(" | ");
+    let text = status_text(&app.bottom_fragments);
 
     ctx.table_begin("status");
     ctx.attr_focus_well();
@@ -2558,7 +2669,7 @@ fn draw_dialog(
 }
 
 /// 执行菜单动作。
-fn run_action(
+pub(crate) fn run_action(
     app: &mut App,
     run_command: &RunCommandFn,
     output_drain: &OutputDrainFn,
@@ -2713,7 +2824,11 @@ const COFFEE_ART: &str = r"                  ( (
 Because everyone deserves a good cup of coffee.";
 
 /// 弹窗当前阶段确认：推进到下一阶段，或回填选项后执行 `connect`。
-fn dialog_advance(app: &mut App, run_command: &RunCommandFn, output_drain: &OutputDrainFn) {
+pub(crate) fn dialog_advance(
+    app: &mut App,
+    run_command: &RunCommandFn,
+    output_drain: &OutputDrainFn,
+) {
     let Some(d) = app.dialog.as_mut() else { return };
     match d {
         Dialog::Connect { stage, username, .. } => match stage {
@@ -2746,7 +2861,7 @@ fn dialog_advance(app: &mut App, run_command: &RunCommandFn, output_drain: &Outp
 
 /// 确认后要执行的 argv：`feedback` 在确认路径上补 `--confirm`，让插件走
 /// "投递已暂存报告"分支，而不是再采集一次（#184）。
-fn confirm_argv(cmd: &str, argv: &[String]) -> Vec<String> {
+pub(crate) fn confirm_argv(cmd: &str, argv: &[String]) -> Vec<String> {
     let mut out = argv.to_vec();
     if cmd == "feedback" && !out.iter().any(|a| a == "--confirm") {
         out.push("--confirm".into());
@@ -2755,7 +2870,11 @@ fn confirm_argv(cmd: &str, argv: &[String]) -> Vec<String> {
 }
 
 /// 确认框通过：执行原待提交 argv。
-fn finish_confirm(app: &mut App, run_command: &RunCommandFn, output_drain: &OutputDrainFn) {
+pub(crate) fn finish_confirm(
+    app: &mut App,
+    run_command: &RunCommandFn,
+    output_drain: &OutputDrainFn,
+) {
     let Some(Dialog::Confirm { argv, .. }) = app.dialog.take() else { return };
     app.note_command(&argv);
     run_argv(app, run_command, output_drain, &argv, false, false);
@@ -2764,7 +2883,7 @@ fn finish_confirm(app: &mut App, run_command: &RunCommandFn, output_drain: &Outp
 /// 生成 `hf` + 两位随机小写字母的昵称（如 `hfqx`）。
 /// 自动连接种子：缺省连本地回环 `127.0.0.1:50051`，并补一个随机昵称。
 /// 已显式设置的 `SERVER` / `USERNAME` 不被覆盖。
-fn seed_autoconnect(
+pub(crate) fn seed_autoconnect(
     app: &mut App,
     run_command: &RunCommandFn,
     output_drain: &OutputDrainFn,
@@ -2779,7 +2898,11 @@ fn seed_autoconnect(
 }
 
 /// 弹窗完成：把收集到的服务器 / 昵称经 `setg` 回填全局选项，再执行 `connect`。
-fn finish_dialog(app: &mut App, run_command: &RunCommandFn, output_drain: &OutputDrainFn) {
+pub(crate) fn finish_dialog(
+    app: &mut App,
+    run_command: &RunCommandFn,
+    output_drain: &OutputDrainFn,
+) {
     let Some(d) = app.dialog.take() else { return };
     let (server, username) = match d {
         Dialog::Connect { server, username, .. } => (server, username),
@@ -2822,7 +2945,7 @@ fn finish_dialog(app: &mut App, run_command: &RunCommandFn, output_drain: &Outpu
 }
 
 /// 按命令名把表单字段值组装成 argv（纯函数，便于单测）。
-fn form_argv(spec: &FormSpec, vals: &[String]) -> Vec<String> {
+pub(crate) fn form_argv(spec: &FormSpec, vals: &[String]) -> Vec<String> {
     let trimmed: Vec<String> = vals.iter().map(|s| s.trim().to_string()).collect();
     let opt = |i: usize| trimmed.get(i).filter(|s| !s.is_empty()).cloned();
 
@@ -3007,7 +3130,7 @@ fn form_argv(spec: &FormSpec, vals: &[String]) -> Vec<String> {
 }
 
 /// 表单完成：按命令名把收集到的字段组装成 argv 并执行。
-fn finish_form(app: &mut App, run_command: &RunCommandFn, output_drain: &OutputDrainFn) {
+pub(crate) fn finish_form(app: &mut App, run_command: &RunCommandFn, output_drain: &OutputDrainFn) {
     let Some(Dialog::Form(form)) = app.dialog.take() else { return };
     let vals: Vec<String> = form.values.iter().map(|s| s.trim().to_string()).collect();
     let argv = form_argv(&form.spec, &vals);
@@ -3022,7 +3145,7 @@ fn finish_form(app: &mut App, run_command: &RunCommandFn, output_drain: &OutputD
 }
 
 /// 提交输入框内容为命令。
-fn submit(app: &mut App, run_command: &RunCommandFn, output_drain: &OutputDrainFn) {
+pub(crate) fn submit(app: &mut App, run_command: &RunCommandFn, output_drain: &OutputDrainFn) {
     let cmd = app.input.trim().to_string();
     app.input.clear();
     app.completion_active = false;
@@ -3041,7 +3164,7 @@ fn submit(app: &mut App, run_command: &RunCommandFn, output_drain: &OutputDrainF
 /// `queued` 用于内部批量序列（debug 种子、连接对话框回填）：这些命令必须按序
 /// 串行执行，投递时不判 worker busy、不被单槽拒绝；用户主动敲入的命令保持
 /// busy 拒绝口径（`queued = false`）。
-fn run_argv(
+pub(crate) fn run_argv(
     app: &mut App,
     run_command: &RunCommandFn,
     output_drain: &OutputDrainFn,
@@ -3230,7 +3353,7 @@ fn apply_member_side_effects(app: &mut App, argv: &[String], drained_text: &str,
 }
 
 /// 后台命令完成：取回结果消息并落地成员侧栏副作用。
-fn apply_job_result(app: &mut App, job: JobResult) {
+pub(crate) fn apply_job_result(app: &mut App, job: JobResult) {
     let drained_text = app.worker_output.clone();
     app.worker_output.clear();
 

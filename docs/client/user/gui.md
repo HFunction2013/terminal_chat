@@ -1,11 +1,24 @@
 # GUI window (`--gui`)
 
-A GUI build of the client opens a normal desktop window instead of taking over the terminal. It runs the same commands, plugins and options as the REPL and TUI — it is a third front-end, not a separate program.
+The GUI build opens a normal desktop window instead of taking over the terminal. It is the third front-end of the same client — same commands, plugins and options as the REPL and TUI — and it is laid out **exactly like the TUI**:
+
+```
+┌ File  Connection  Workspace  Frequency  Message  …  Help ┐  menu bar
+├──────────────┬──────────────────────────────────────────┤
+│ 会话 / 成员   │  chat log (pushes + command records)      │  26-cell sidebar + log
+├──────────────┴──────────────────────────────────────────┤
+│ > type a command                                        │  prompt row
+├─────────────────────────────────────────────────────────┤
+│ status bar (registered bottom fragments)                │  status row
+└─────────────────────────────────────────────────────────┘
+```
+
+Every region is in the same place, in the same order, as the TUI. The difference is the paint layer: each control the TUI draws itself is a native widget here — menus are real menu buttons, the sidebar sections are clickable headers, entries are clickable rows, the prompt is a text field, dialogs are real windows with fields and buttons.
 
 ## Running it
 
 ```
-tccli --gui
+tccli --gui            # add --auto-connect to connect to 127.0.0.1:50051 with a random nickname
 ```
 
 The GUI build ships as `cli/gui/tccli-gui` (`tccli-gui.exe` on Windows) inside the release archive; its plugin folder sits next to the binary as `plugins/`. Build it from source with:
@@ -14,28 +27,45 @@ The GUI build ships as `cli/gui/tccli-gui` (`tccli-gui.exe` on Windows) inside t
 cargo build --release -p cli -p cli-standard --features enable-gui
 ```
 
-If your build has no GUI (the plain `tccli`), `--gui` prints `GUI support is not compiled in; rebuild with --features enable-gui` and exits with status 1. Nothing else changes: the same flag is available in every build, so a startup script can decide at run time.
+If your build has no GUI (plain `tccli`), `--gui` prints `GUI support is not compiled in; rebuild with --features enable-gui` and exits with status 1.
 
-## What the window contains
+## What each area does
 
-| Area | Content |
+| Area | Content | Native control |
+| --- | --- | --- |
+| Menu bar | Groups registered by plugins, plus `File → Exit` and the `Help` group; entries whose visibility toggle would be a no-op are hidden | menu buttons with drop-down items |
+| Sidebar (26 cells) | Sessions, members and plugins from the registry; the current session is green; `name*` marks a mounted namespace | section headers that collapse, clickable rows |
+| Chat log | Command echoes (`tc> …`), command output and server pushes, coloured per line kind | scrollable text (monospace) |
+| Prompt row | `> ` plus the command being typed | single-line text field |
+| Completion floater | Candidates for the current word, up to 5 rows, following the highlight | floating list of clickable rows |
+| Status bar | The fragments plugins register through the bottom-fragment callback, joined with a pipe separator | text row |
+| Dialogs | Connect (server, then nickname), command forms, danger confirmation, info | window with fields and buttons |
+
+## Keys and mouse
+
+| Input | Effect |
 | --- | --- |
-| Top bar | Program name, `running…` while a command executes, and a short hint |
-| Scrollback | Everything the command printed, newest at the bottom; the last 5000 lines are kept |
-| Input line | One command per line; Enter sends, **Send** does the same |
+| Enter | Run the typed command; in a dialog, advance to the next field |
+| ↑ / ↓ | Move through the completion list |
+| Shift+↑ / Shift+↓ | Walk the command history (same ring as the REPL) |
+| Tab | Accept the highlighted completion |
+| Esc | Close the completion floater; in a dialog, cancel |
+| Ctrl+Q | Close the window (same as the TUI quit key) |
+| Mouse | Click a menu, collapse a sidebar section, click an entry to insert its name (double-click runs its command), click a completion, scroll the log |
 
-Keys: **Enter** runs the current line, **↑**/**↓** recall earlier input (the same history ring the REPL uses). `exit`/`quit` are refused with a hint — close the window instead, because the GUI owns the process.
+`exit`/`quit` typed into the prompt close the window, exactly as they leave the TUI.
 
 ## Behaviour shared with the terminal front-ends
 
-- Commands are dispatched through the same core router, so aliases, namespaces, forms, completion metadata and every option (`setg LANGUAGE`, `QUIET`, …) behave identically.
+- Both front-ends drive the same state machine (`tui::App` + `tui::Wiring` + `App::pump`): commands, completion sources, menu actions, sidebar actions, forms, confirmations and pushes are handled by one implementation, not two.
+- Commands are dispatched through the same core router, so aliases, namespaces, forms and every option (`setg LANGUAGE`, `QUIET`, …) behave identically.
 - Startup scripts (`~/.tcclirc`, then `./.tcclirc`) run before the window appears.
 - Command output is captured rather than printed to stdout, so a GUI started from a terminal does not scribble over the shell prompt.
-- Commands that block on the network run on a worker thread; the window stays responsive and shows `running…` until the output arrives.
-- `setg LANGUAGE` affects plugin text immediately. The GUI's own few labels (window title, `running…`, the hint, `Send`) are part of the compiled host text, so they follow the language active at startup in this build.
+- Commands that block on the network run on a worker thread; the window stays responsive.
+- `setg LANGUAGE` switches plugin text, menu labels and the sidebar immediately; the status bar and prompt follow on the next frame.
+- If you scroll the log up, the window stops following new lines and shows a **Follow latest** button (`gui.follow_latest`) to jump back.
 
 ## Limitations
 
-- There is no GUI-specific test harness, by design: the GUI reuses the TUI harness and the core command pipeline, so tests keep targeting those layers.
-- Remote file editing still opens your external `EDITOR`; there is no embedded editor pane in the window.
+- Remote file editing still opens your external `EDITOR`; there is no embedded editor pane.
 - The GUI needs a working OpenGL driver. On a headless machine use the REPL or TUI instead.
