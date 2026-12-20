@@ -220,6 +220,7 @@ mod i18n {
 mod gui;
 #[cfg(feature = "enable-tui")]
 mod gui_view;
+mod history;
 mod host_api;
 mod rc;
 mod tasks;
@@ -674,6 +675,7 @@ pub(crate) fn builtin_help_lines() -> Vec<String> {
         t("help.line2").to_string(),
         t("help.line3").to_string(),
         t("help.line4").to_string(),
+        t("help.line5").to_string(),
     ]
 }
 
@@ -1065,6 +1067,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let mut rl = Editor::<ClapHelper, _>::new()?;
     rl.set_helper(Some(helper));
+    // 命令历史落盘 `.tcclihistory`：启动时灌入 rustyline，提交时追加；TUI 与 GUI
+    // 走同一个文件，三种前端的 `history` 输出一致（#192）。PORTABLE 决定目录归属。
+    let history_file = {
+        let portable =
+            unsafe { get_cli_core().get::<host_api::GetOptionFn>(b"get_global_option\0") }
+                .ok()
+                .map(|sym| crate::history::truthy(&tui::opt_get_effective(None, &*sym, "PORTABLE")))
+                .unwrap_or(false);
+        crate::history::path(portable)
+    };
+    for line in crate::history::load(&history_file) {
+        let _ = rl.add_history_entry(line);
+    }
     // 异步推送显示：tty 下用 rustyline 的 ExternalPrinter（在输入行上方打印，
     // 保留已输入内容、不打断输入）；管道/重定向下退化到 stdout 直接打印。
     // 队列在宿主 cli_core（单实例），由 cli_core 的 tc_cli_push_drain 取走。
@@ -1191,7 +1206,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             );
             continue;
         }
-        rl.add_history_entry(input)?;
+        if !crate::history::is_history_builtin(input) {
+            rl.add_history_entry(input)?;
+            crate::history::append(&history_file, input);
+        }
         // TTY 下 rustyline 已在终端留下 `tc> <输入>` 行，不再重复回显；
         // 管道 / 重定向下 rustyline 不渲染提示符，补打一行保持口径一致。
         if !io::stdout().is_terminal() {
@@ -1234,6 +1252,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 continue;
             }
+            _ if input == "history" || input.starts_with("history ") => {
+                let mut parts = input.split_whitespace();
+                let _ = parts.next();
+                match parts.next() {
+                    None | Some("list") => {
+                        let lines = crate::history::load(&history_file);
+                        if lines.is_empty() {
+                            println!("{}", crate::tr("history.empty"));
+                        } else {
+                            for row in crate::history::numbered(&lines) {
+                                println!("{row}");
+                            }
+                        }
+                    }
+                    Some("clear") => {
+                        crate::history::clear(&history_file);
+                        rl.clear_history()?;
+                        println!("{}", crate::tr("history.cleared"));
+                    }
+                    Some(_) => eprintln!("{}", crate::tr("history.usage")),
+                }
+                continue;
+            }
             "coffee" => {
                 println!(
                     r"                  ( (
@@ -1273,14 +1314,26 @@ Because everyone deserves a good cup of coffee."
             }
         };
 
-        // 投递到后台 worker 线程执行，不阻塞 readline；单命令串行槽位，
-        // 上一条命令未跑完则提示等待，避免并发 FFI / 连接竞争。
+        // 投递到后台 worker 线程执行；单命令串行槽位，上一条命令未跑完则提示等待，
+        // 避免并发 FFI / 连接竞争。
         if cmd_running.load(Ordering::SeqCst) {
             eprintln!("{}", crate::tr("repl.prev_still_running"));
             continue;
         }
+        // 先占槽位再投递：worker 会在收下命令后立刻置位，但这里若留出窗口，
+        // 主线程可能抢在 worker 前面回到 readline、把 `tc> ` 画出来，随后插件
+        // 直写的输出就插进提示符行中间。
+        cmd_running.store(true, Ordering::SeqCst);
         if cmd_tx.send(args).is_err() {
+            cmd_running.store(false, Ordering::SeqCst);
             eprintln!("{}", crate::tr("repl.worker_unavailable"));
+            continue;
+        }
+        // 等命令跑完再回到提示符：插件输出是直写终端的，提示符已画出的情况下
+        // 会出现「输出压在已输入字符中间」。串行槽位本就不接受第二条命令，
+        // 所以等价于用户必须等待；把等待显式化后输出顺序才是可靠的。
+        while cmd_running.load(Ordering::SeqCst) {
+            thread::sleep(Duration::from_millis(5));
         }
     }
 

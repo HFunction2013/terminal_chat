@@ -30,6 +30,7 @@ use safer_ffi::option::TaggedOption;
 use safer_ffi::prelude::*;
 use std::collections::HashMap;
 use std::mem::ManuallyDrop;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
@@ -430,6 +431,8 @@ pub(crate) struct App {
     pub(crate) history: Vec<String>,
     /// 历史翻页位置：`None` 表示正在编辑新命令。
     pub(crate) history_idx: Option<usize>,
+    /// 历史文件路径；`None` 表示不落盘（测试桩与未装配 wiring 的实例）。
+    pub(crate) history_path: Option<PathBuf>,
     /// 是否跟随最新消息（`false` 表示用户向上回看，新消息不强制滚到底）。
     pub(crate) follow: bool,
     /// 聊天记录向上回看的行数（`0` 表示贴底）。
@@ -545,6 +548,7 @@ impl App {
             input: String::new(),
             history: Vec::new(),
             history_idx: None,
+            history_path: None,
             follow: true,
             scroll_y: 0,
             completions: Vec::new(),
@@ -1046,6 +1050,17 @@ impl App {
 
     /// 依据当前类别刷新补全候选：命令名 / 子命令 / 成员名 / 路径 / 选项 key / 自定义概念。
     pub(crate) fn refresh_completions(&mut self) {
+        // 空提示符不产生候选：`starts_with("")` 会命中全部命令，让浮层常驻并
+        // 盖住聊天区；同时空输入下 `Up/Down` 也没有可翻的候选。
+        if self.dialog.is_none() && self.input.trim().is_empty() {
+            if !self.completions.is_empty() {
+                self.completions.clear();
+                self.comp_idx = 0;
+                self.comp_scroll = 0;
+                self.completion_active = false;
+            }
+            return;
+        }
         self.refresh_command_names();
         let ctx = self.completion_context();
         let cands: Vec<String> = match ctx.kind {
@@ -1595,6 +1610,12 @@ impl Wiring {
         let mut app = App::new();
         app.remote_list_dir = self.remote_list_dir;
         app.is_connected = self.is_connected;
+        // 历史文件：PORTABLE 决定目录归属（便携配置整体随工作目录走），
+        // 三种前端共用同一个 `.tcclihistory`（#192）。
+        let portable = crate::host_api::opt_get_effective(None, &self.get_option, "PORTABLE");
+        let history_path = crate::history::path(crate::history::truthy(&portable));
+        app.history = crate::history::load(&history_path);
+        app.history_path = Some(history_path);
         app.set_interrupted = self.set_interrupted;
         app.set_current_freq = self.set_current_freq;
         app.get_option = Some(self.get_option);
@@ -2800,6 +2821,30 @@ fn try_builtin(app: &mut App, argv: &[String]) -> bool {
             app.present_info(crate::tr("menu.help.help").to_string(), lines);
             true
         }
+        "history" => {
+            match argv.get(1).map(|s| s.as_str()) {
+                // `history` 列出全部（仅当前进程看到的文件内容）；
+                // `history clear` 同时抹掉内存与文件，二者不能只清一边。
+                None | Some("list") => {
+                    if app.history.is_empty() {
+                        app.push_line(crate::tr("history.empty").to_string(), LineKind::System);
+                    } else {
+                        let lines = crate::history::numbered(&app.history);
+                        app.present_info(crate::tr("history.title").to_string(), lines);
+                    }
+                }
+                Some("clear") => {
+                    app.history.clear();
+                    app.history_idx = None;
+                    if let Some(path) = app.history_path.clone() {
+                        crate::history::clear(&path);
+                    }
+                    app.push_line(crate::tr("history.cleared").to_string(), LineKind::Result);
+                }
+                Some(_) => app.push_line(crate::tr("history.usage").to_string(), LineKind::System),
+            }
+            true
+        }
         // 终端动画命令依赖 REPL 的清屏 / 帧循环，全屏 TUI 内不适用。
         "banner" | "train" => {
             app.push_line(crate::tr("tui.animated_in_tui").replace("{cmd}", cmd), LineKind::System);
@@ -3152,8 +3197,13 @@ pub(crate) fn submit(app: &mut App, run_command: &RunCommandFn, output_drain: &O
     if cmd.is_empty() {
         return;
     }
-    app.history.push(cmd.clone());
     app.history_idx = None;
+    if !crate::history::is_history_builtin(&cmd) {
+        app.history.push(cmd.clone());
+        if let Some(path) = app.history_path.clone() {
+            crate::history::append(&path, &cmd);
+        }
+    }
     let argv: Vec<String> = shell_words::split(&cmd).unwrap_or_else(|_| vec![cmd.clone()]);
     app.note_command(&argv);
     execute_or_dialog(app, run_command, output_drain, &argv);
@@ -3889,6 +3939,31 @@ mod tests {
     }
 
     #[test]
+    fn empty_prompt_shows_no_completions() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        let mut app = App::new();
+        stub_command_table(&mut app);
+
+        app.input = "con".into();
+        app.refresh_completions();
+        assert!(!app.completions.is_empty(), "prefix still completes");
+
+        // 提交后输入被清空：浮层必须随之消失，否则会一直盖在聊天区上。
+        app.input.clear();
+        app.refresh_completions();
+        assert!(
+            app.completions.is_empty(),
+            "empty prompt must not list every command: {:?}",
+            app.completions
+        );
+
+        // 纯空白同样不产生候选。
+        app.input = "   ".into();
+        app.refresh_completions();
+        assert!(app.completions.is_empty());
+    }
+
+    #[test]
     fn no_command_names_after_command_without_arg_source() {
         let _guard = OPT_TEST_LOCK.lock().unwrap();
         let mut app = App::new();
@@ -4092,6 +4167,62 @@ mod tests {
         app.history_next();
         assert!(app.input.is_empty());
         assert_eq!(app.history_idx, None);
+    }
+
+    #[test]
+    fn history_command_lists_past_commands() {
+        let path = temp_history("list");
+        let mut app = App::new();
+        app.history_path = Some(path.clone());
+        app.input = "connect".into();
+        submit(&mut app, &STUB_RUN, &STUB_DRAIN);
+        app.input = "history".into();
+        submit(&mut app, &STUB_RUN, &STUB_DRAIN);
+        let Some(Dialog::Info { lines, .. }) = &app.dialog else {
+            panic!("expected the history dialog");
+        };
+        // Only real commands are listed: the builtin does not record itself.
+        assert!(lines.iter().any(|l| l.contains("connect")), "{lines:?}");
+        assert!(!lines.iter().any(|l| l.contains("history")), "{lines:?}");
+        assert_eq!(crate::history::load(&path), vec!["connect"]);
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn history_clear_forgets_memory_and_file() {
+        let path = temp_history("clear");
+        let mut app = App::new();
+        app.history_path = Some(path.clone());
+        app.input = "connect".into();
+        submit(&mut app, &STUB_RUN, &STUB_DRAIN);
+        assert!(!crate::history::load(&path).is_empty());
+        app.input = "history clear".into();
+        submit(&mut app, &STUB_RUN, &STUB_DRAIN);
+        assert!(app.history.is_empty());
+        assert!(app.history_idx.is_none());
+        assert!(!path.exists());
+        assert!(app.log.iter().any(|l| l.text == crate::tr("history.cleared")));
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn history_command_reports_an_empty_file() {
+        let path = temp_history("empty");
+        let mut app = App::new();
+        app.history_path = Some(path.clone());
+        app.input = "history".into();
+        submit(&mut app, &STUB_RUN, &STUB_DRAIN);
+        assert!(app.dialog.is_none());
+        assert!(app.log.iter().any(|l| l.text == crate::tr("history.empty")));
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    /// A throw-away history file next to the other test state.
+    fn temp_history(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("tc-hist-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        dir.join(crate::history::FILE_NAME)
     }
 
     #[test]

@@ -71,6 +71,7 @@ mod imp {
             wiring: *wiring,
             groups,
             focus_input: true,
+            prompt_keys: true,
             suggestions_pos: None,
             side_rows: Vec::new(),
             side_cursor: 0,
@@ -171,6 +172,8 @@ mod imp {
         groups: Vec<MenuGroup>,
         /// Take keyboard focus back to the input row on the next frame.
         focus_input: bool,
+        /// Sticky "the prompt owns the arrow keys" flag; see [`Gui::input_keys`].
+        prompt_keys: bool,
         /// Screen position of the completion floater (top-left corner).
         suggestions_pos: Option<egui::Pos2>,
         /// Sidebar entries painted this frame, in cursor order.
@@ -358,7 +361,15 @@ mod imp {
                         let resp = ui.add(edit);
                         if self.focus_input {
                             self.focus_input = false;
-                            resp.request_focus();
+                            // Only re-request when the prompt really lost focus.
+                            // Re-requesting an already-focused widget replaces its
+                            // focus entry with a default `EventFilter`, and then the
+                            // next arrow press is read as spatial navigation and moves
+                            // focus away — history and completion recalls die on the
+                            // second press (#194).
+                            if !resp.has_focus() {
+                                resp.request_focus();
+                            }
                         }
                         // Anchor the completion floater directly above the prompt.
                         self.suggestions_pos = Some(egui::pos2(resp.rect.left(), resp.rect.top()));
@@ -375,22 +386,35 @@ mod imp {
             if self.app.dialog.is_some() {
                 return;
             }
-            let focused = ctx.memory(|m| m.has_focus(egui::Id::new(Self::INPUT_ID)));
-            if !focused {
+            // Who owns the keyboard: nothing while a dialog, a menu or the sidebar
+            // holds it, otherwise the prompt — including on the frames where egui's
+            // spatial navigation has just moved the focus ring away from it.
+            let id = egui::Id::new(Self::INPUT_ID);
+            let (focused, popup) = ctx.memory(|m| (m.has_focus(id), m.any_popup_open()));
+            if self.side_focus || popup {
+                self.prompt_keys = false;
                 return;
+            }
+            if focused {
+                self.prompt_keys = true;
+            }
+            if !self.prompt_keys {
+                // Focus went somewhere we do not track; leave its keys alone.
+                return;
+            }
+            if !focused {
+                // An arrow press is also egui's spatial-navigation trigger, which
+                // pulls focus off the prompt between frames. Take it back so typing
+                // and the next key keep landing in the prompt (#194).
+                ctx.memory_mut(|m| m.request_focus(id));
             }
             self.app.refresh_completions();
             let key = |ctx: &egui::Context, modifiers: egui::Modifiers, k: egui::Key| {
                 ctx.input_mut(|i| i.consume_key(modifiers, k))
             };
-            if key(ctx, egui::Modifiers::NONE, egui::Key::ArrowUp) {
-                self.app.completion_active = true;
-                self.app.cycle_completion(-1);
-            }
-            if key(ctx, egui::Modifiers::NONE, egui::Key::ArrowDown) {
-                self.app.completion_active = true;
-                self.app.cycle_completion(1);
-            }
+            // Shifted arrows first: `consume_key` matches "logically", so a plain
+            // `NONE + ArrowUp` pattern also eats `SHIFT + ArrowUp`, which would make
+            // the history branch unreachable (#194).
             if key(ctx, egui::Modifiers::SHIFT, egui::Key::ArrowUp) {
                 self.app.history_prev();
                 self.focus_input = true;
@@ -398,6 +422,14 @@ mod imp {
             if key(ctx, egui::Modifiers::SHIFT, egui::Key::ArrowDown) {
                 self.app.history_next();
                 self.focus_input = true;
+            }
+            if key(ctx, egui::Modifiers::NONE, egui::Key::ArrowUp) {
+                self.app.completion_active = true;
+                self.app.cycle_completion(-1);
+            }
+            if key(ctx, egui::Modifiers::NONE, egui::Key::ArrowDown) {
+                self.app.completion_active = true;
+                self.app.cycle_completion(1);
             }
             if key(ctx, egui::Modifiers::NONE, egui::Key::Tab) && !self.app.completions.is_empty() {
                 self.app.accept_completion();
@@ -1151,6 +1183,7 @@ mod imp {
                 wiring: wiring(),
                 groups: Vec::new(),
                 focus_input: true,
+                prompt_keys: true,
                 suggestions_pos: None,
                 side_rows: Vec::new(),
                 side_cursor: 0,
@@ -1164,17 +1197,34 @@ mod imp {
             painted_text_with(gui, Vec::new())
         }
 
-        /// Same as [`painted_text`], with synthetic input events for key handling.
-        fn painted_text_with(gui: &mut Gui, events: Vec<egui::Event>) -> Vec<String> {
-            let ctx = egui::Context::default();
-            let input = egui::RawInput {
+        /// Deliver one key press to a frame, so tests can chain them.
+        fn press(ctx: &egui::Context, gui: &mut Gui, modifiers: egui::Modifiers, key: egui::Key) {
+            let event = egui::Event::Key {
+                key,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers,
+            };
+            let _ = ctx.run(raw_input(vec![event]), |ctx| gui.frame(ctx));
+        }
+
+        /// Input for one headless frame at a fixed window size.
+        fn raw_input(events: Vec<egui::Event>) -> egui::RawInput {
+            egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
                     egui::Pos2::ZERO,
                     egui::vec2(1100.0, 720.0),
                 )),
                 events,
                 ..Default::default()
-            };
+            }
+        }
+
+        /// Same as [`painted_text`], with synthetic input events for key handling.
+        fn painted_text_with(gui: &mut Gui, events: Vec<egui::Event>) -> Vec<String> {
+            let ctx = egui::Context::default();
+            let input = raw_input(events);
             // Two frames on one context: areas and windows measure themselves on
             // the frame they first appear, so only the second frame paints them.
             let _ = ctx.run(input.clone(), |ctx| gui.frame(ctx));
@@ -1258,6 +1308,26 @@ mod imp {
         }
 
         /// Registry dialogs are real windows: the info dialog paints its title.
+        /// Shift+Up/Down must recall stored commands while the prompt has focus —
+        /// the same split the TUI uses (plain Up/Down drive completions).
+        #[test]
+        fn shift_up_and_down_walk_history_in_the_prompt() {
+            let mut gui = gui();
+            gui.app.history = vec!["connect".to_string().into(), "msg hi".to_string().into()];
+            gui.app.completions = vec!["connect".to_string()];
+            let ctx = egui::Context::default();
+            // First frame hands the focus to the prompt.
+            let _ = ctx.run(raw_input(Vec::new()), |ctx| gui.frame(ctx));
+            press(&ctx, &mut gui, egui::Modifiers::SHIFT, egui::Key::ArrowUp);
+            assert_eq!(gui.app.input, "msg hi", "Shift+Up recalls the newest command");
+            press(&ctx, &mut gui, egui::Modifiers::SHIFT, egui::Key::ArrowUp);
+            assert_eq!(gui.app.input, "connect", "Shift+Up again walks further back");
+            press(&ctx, &mut gui, egui::Modifiers::SHIFT, egui::Key::ArrowDown);
+            assert_eq!(gui.app.input, "msg hi", "Shift+Down walks forward");
+            press(&ctx, &mut gui, egui::Modifiers::SHIFT, egui::Key::ArrowDown);
+            assert!(gui.app.input.is_empty(), "past the newest entry the prompt is empty");
+        }
+
         #[test]
         fn info_dialog_paints_as_a_window() {
             let mut gui = gui();

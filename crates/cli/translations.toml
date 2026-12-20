@@ -181,6 +181,30 @@ zh = "输入 \"help\"、\"copyright\" 或 \"license\" 查看更多信息。"
 zh-tw = "輸入 \"help\"、\"copyright\" 或 \"license\" 查看更多資訊。"
 ja = "詳細は \"help\"、\"copyright\" または \"license\" と入力してください。"
 
+[history.title]
+en = "Command history"
+zh = "命令历史"
+zh-tw = "命令歷史"
+ja = "コマンド履歴"
+
+[history.empty]
+en = "No commands recorded yet."
+zh = "还没有记录任何命令。"
+zh-tw = "尚未記錄任何命令。"
+ja = "まだコマンドが記録されていません。"
+
+[history.cleared]
+en = "Command history cleared."
+zh = "命令历史已清空。"
+zh-tw = "命令歷史已清空。"
+ja = "コマンド履歴を消去しました。"
+
+[history.usage]
+en = "Usage: history | history clear"
+zh = "用法：history | history clear"
+zh-tw = "用法：history | history clear"
+ja = "使い方: history | history clear"
+
 [help.line1]
 en = "Built-in: exit/quit/q  quit | clear  clear log | version  version | build_info  build info"
 zh = "内置：exit/quit/q  退出 | clear  清空日志 | version  版本 | build_info  构建信息"
@@ -204,6 +228,12 @@ en = "          show active_users | show active_freqs | workspace list | ls | up
 zh = "          show active_users | show active_freqs | workspace list | ls | upload | download"
 zh-tw = "          show active_users | show active_freqs | workspace list | ls | upload | download"
 ja = "          show active_users | show active_freqs | workspace list | ls | upload | download"
+
+[help.line5]
+en = "History: history  list stored commands | history clear  forget them"
+zh = "历史：history  列出已存命令 | history clear  清空历史"
+zh-tw = "歷史：history  列出已存命令 | history clear  清空歷史"
+ja = "履歴: history  保存済みコマンド一覧 | history clear  履歴を消去"
 
 [tui.interrupt]
 en = "^C Interrupting current command."
