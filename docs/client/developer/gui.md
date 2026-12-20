@@ -27,7 +27,7 @@ main() → load cli_standard → apply_rc_files()
        → (--tui)  tui::run(&wiring, auto_connect?)
 ```
 
-`Wiring` (`crates/cli/src/tui.rs`) owns every cli-core symbol: `run_command`, push drain, option getters, completion sources, registry queries, `set_tui_mode`, output drain. `Wiring::into_app()` builds the shared `App` (worker attached, sidebar sections seeded) and `App::pump()` performs one per-frame step: option snapshots, bottom fragments, queued pushes, live command output, finished jobs and deferred sidebar/registry refreshes.
+`Wiring` (`crates/cli/src/tui.rs`) owns every cli-core symbol: `run_command`, push drain, option getters, completion sources, registry queries, `set_tui_mode`, optional `set_gui_mode`, output drain. The host calls `tc_cli_set_gui_mode(true)` (together with `tc_cli_set_tui_mode(true)`) before startup rc files run, the window loop keeps it set while running, and clears it on exit, so cli-core's runtime `type` gating distinguishes the GUI from the TUI: `mode=tui` / `type: [tui]` do not match the GUI, `ui` matches both TUI and GUI. `Wiring::into_app()` builds the shared `App` (worker attached, sidebar sections seeded) and `App::pump()` performs one per-frame step: option snapshots, bottom fragments, queued pushes, live command output, finished jobs and deferred sidebar/registry refreshes.
 
 The GUI frame loop is therefore:
 

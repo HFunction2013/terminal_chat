@@ -1,6 +1,7 @@
 mod aliases;
 mod cmd_state;
 mod freq_state;
+mod frontend;
 mod global_settings;
 mod i18n;
 mod init;

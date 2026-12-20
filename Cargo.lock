@@ -577,6 +577,7 @@ dependencies = [
  "rs-fortune",
  "rustyline",
  "safer-ffi",
+ "serde_yaml",
  "sha2",
  "shell-words",
  "sl-rs",

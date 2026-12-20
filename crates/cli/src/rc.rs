@@ -2,11 +2,12 @@
 //!
 //! - A `#If <expr>` line gates the next logical command (a single line or a
 //!   brace block). Expressions combine `mode=<value>` atoms with the
-//!   case-insensitive operators `Not`, `And`, `Xor`, `Or` and parentheses.
+//!   operators `Not`, `And`, `Xor`, `Or` and parentheses. Everything is
+//!   case-sensitive: keys, values and operator names must match exactly.
 //!   Precedence, tightest first: `Not` > `And` > `Xor` > `Or`; the binary
 //!   operators are left-associative, as in mainstream languages.
-//! - `mode=repl` matches the REPL, `mode=tui` matches the TUI and the GUI (the
-//!   GUI mirrors the TUI layout), and `mode=gui` matches only the GUI.
+//! - `mode=repl` matches the REPL, `mode=tui` only the TUI, `mode=gui` only
+//!   the GUI, and `mode=ui` both the TUI and the GUI together.
 //! - A malformed expression evaluates to false and is reported as a warning;
 //!   the gated command is skipped rather than executed.
 //! - A line wrapped as `{ cmd }` is unwrapped into `cmd`.
@@ -68,11 +69,11 @@ fn eval_atom(key: &str, value: &str, mode: &str) -> Result<bool, String> {
     if key != "mode" {
         return Err(format!("unknown condition `{key}`"));
     }
-    let mode = mode.to_ascii_lowercase();
-    match value.to_ascii_lowercase().as_str() {
+    match value {
         "repl" => Ok(mode == "repl"),
-        "tui" => Ok(mode == "tui" || mode == "gui"),
+        "tui" => Ok(mode == "tui"),
         "gui" => Ok(mode == "gui"),
+        "ui" => Ok(mode == "tui" || mode == "gui"),
         other => Err(format!("unknown mode `{other}`")),
     }
 }
@@ -95,7 +96,7 @@ impl Parser<'_> {
 
     fn eat_keyword(&mut self, keyword: &str) -> bool {
         if let Some(Token::Word(word)) = self.tokens.get(self.pos)
-            && word.eq_ignore_ascii_case(keyword)
+            && word == keyword
         {
             self.pos += 1;
             return true;
@@ -114,7 +115,7 @@ impl Parser<'_> {
     /// `or_expr := xor_expr ( Or xor_expr )*`
     fn parse_or(&mut self) -> Result<bool, String> {
         let mut value = self.parse_xor()?;
-        while self.eat_keyword("or") {
+        while self.eat_keyword("Or") {
             let rhs = self.parse_xor()?;
             value = value || rhs;
         }
@@ -124,7 +125,7 @@ impl Parser<'_> {
     /// `xor_expr := and_expr ( Xor and_expr )*`
     fn parse_xor(&mut self) -> Result<bool, String> {
         let mut value = self.parse_and()?;
-        while self.eat_keyword("xor") {
+        while self.eat_keyword("Xor") {
             let rhs = self.parse_and()?;
             value ^= rhs;
         }
@@ -134,7 +135,7 @@ impl Parser<'_> {
     /// `and_expr := not_expr ( And not_expr )*`
     fn parse_and(&mut self) -> Result<bool, String> {
         let mut value = self.parse_not()?;
-        while self.eat_keyword("and") {
+        while self.eat_keyword("And") {
             let rhs = self.parse_not()?;
             value = value && rhs;
         }
@@ -143,7 +144,7 @@ impl Parser<'_> {
 
     /// `not_expr := Not not_expr | primary`
     fn parse_not(&mut self) -> Result<bool, String> {
-        if self.eat_keyword("not") {
+        if self.eat_keyword("Not") {
             self.depth += 1;
             if self.depth > MAX_DEPTH {
                 return Err("expression nested too deeply".to_string());
@@ -315,21 +316,42 @@ mod tests {
     }
 
     #[test]
-    fn mode_atoms_cover_repl_tui_and_gui() {
+    fn mode_atoms_cover_repl_tui_gui_and_ui() {
         assert!(eval_gate("mode=repl", "repl").unwrap());
         assert!(!eval_gate("mode=repl", "tui").unwrap());
         assert!(!eval_gate("mode=repl", "gui").unwrap());
-        // The GUI mirrors the TUI layout, so both satisfy `mode=tui`.
+        // `mode=tui` is the TUI only; the GUI is not matched.
         assert!(eval_gate("mode=tui", "tui").unwrap());
-        assert!(eval_gate("mode=tui", "gui").unwrap());
+        assert!(!eval_gate("mode=tui", "gui").unwrap());
         assert!(!eval_gate("mode=tui", "repl").unwrap());
         assert!(eval_gate("mode=gui", "gui").unwrap());
         assert!(!eval_gate("mode=gui", "tui").unwrap());
         assert!(!eval_gate("mode=gui", "repl").unwrap());
-        // Case-insensitive keywords, mode value and free whitespace around `=`.
-        assert!(eval_gate("mode = TUI and not mode=GUI", "tui").unwrap());
-        assert!(!eval_gate("mode = TUI and not mode=GUI", "gui").unwrap());
-        assert!(eval_gate("MODE=repl", "repl").is_err(), "condition keys are lowercase `mode`");
+        // `mode=ui` matches both windowed front ends together.
+        assert!(eval_gate("mode=ui", "tui").unwrap());
+        assert!(eval_gate("mode=ui", "gui").unwrap());
+        assert!(!eval_gate("mode=ui", "repl").unwrap());
+        // Free whitespace around `=` is allowed.
+        assert!(eval_gate("mode = tui", "tui").unwrap());
+    }
+
+    #[test]
+    fn expressions_are_case_sensitive() {
+        for expr in [
+            "mode=TUI",
+            "MODE=tui",
+            "mode=Repl",
+            "mode=UI",
+            "mode=tui and mode=tui",
+            "mode=tui AND mode=tui",
+            "mode=tui or mode=gui",
+            "mode=tui xor mode=gui",
+            "mode=tui And NOT mode=gui",
+            "not mode=tui",
+        ] {
+            assert!(eval_gate(expr, "tui").is_err(), "{expr} should be rejected");
+        }
+        assert!(eval_gate("Not mode=repl And mode=tui", "tui").unwrap());
     }
 
     #[test]
@@ -345,41 +367,42 @@ mod tests {
 
     #[test]
     fn and_binds_tighter_than_xor_and_xor_than_or() {
-        // Or is loosest: mode=repl Or (mode=tui And mode=gui).
-        assert!(eval_gate("mode=repl Or mode=tui And mode=gui", "gui").unwrap());
-        assert!(!eval_gate("mode=repl Or mode=tui And mode=gui", "tui").unwrap());
-        assert!(eval_gate("mode=repl Or mode=tui And mode=gui", "repl").unwrap());
-        // And binds tighter than Xor: mode=repl Xor (mode=tui And mode=gui).
-        assert!(eval_gate("mode=repl Xor mode=tui And mode=gui", "gui").unwrap());
-        assert!(!eval_gate("mode=repl Xor mode=tui And mode=gui", "tui").unwrap());
-        assert!(eval_gate("mode=repl Xor mode=tui And mode=gui", "repl").unwrap());
-        // Xor binds tighter than Or: (mode=tui Xor mode=gui) Or mode=gui is
-        // true in the GUI; `mode=tui Xor (mode=gui Or mode=gui)` would be false.
-        assert!(eval_gate("mode=tui Xor mode=gui Or mode=gui", "gui").unwrap());
-        // Xor is exclusive and left-associative.
-        assert!(!eval_gate("mode=tui Xor mode=gui", "gui").unwrap());
-        assert!(eval_gate("mode=tui Xor mode=gui", "tui").unwrap());
-        assert!(eval_gate("mode=tui Xor mode=tui Xor mode=gui", "gui").unwrap());
+        // Or is loosest: mode=repl Or (mode=ui And mode=tui).
+        assert!(!eval_gate("mode=repl Or mode=ui And mode=tui", "gui").unwrap());
+        assert!(eval_gate("mode=repl Or mode=ui And mode=tui", "tui").unwrap());
+        assert!(eval_gate("mode=repl Or mode=ui And mode=tui", "repl").unwrap());
+        // And binds tighter than Xor: mode=repl Xor (mode=ui And mode=gui).
+        assert!(eval_gate("mode=repl Xor mode=ui And mode=gui", "gui").unwrap());
+        assert!(!eval_gate("mode=repl Xor mode=ui And mode=gui", "tui").unwrap());
+        assert!(eval_gate("mode=repl Xor mode=ui And mode=gui", "repl").unwrap());
+        // Xor binds tighter than Or: (mode=ui Xor mode=tui) Or mode=tui is
+        // true in the TUI; `mode=ui Xor (mode=tui Or mode=tui)` would be false.
+        assert!(eval_gate("mode=ui Xor mode=tui Or mode=tui", "tui").unwrap());
+        // Xor is exclusive.
+        assert!(!eval_gate("mode=ui Xor mode=gui", "gui").unwrap());
+        assert!(eval_gate("mode=ui Xor mode=gui", "tui").unwrap());
+        assert!(!eval_gate("mode=ui Xor mode=gui", "repl").unwrap());
     }
 
     #[test]
     fn parentheses_override_precedence() {
-        assert!(eval_gate("(mode=repl Or mode=tui) And mode=gui", "gui").unwrap());
-        assert!(!eval_gate("(mode=repl Or mode=tui) And mode=gui", "repl").unwrap());
-        assert!(!eval_gate("(mode=repl Or mode=tui) And mode=gui", "tui").unwrap());
-        assert!(eval_gate("((mode=tui))", "tui").unwrap());
+        assert!(!eval_gate("(mode=repl Or mode=tui) And mode=ui", "gui").unwrap());
+        assert!(!eval_gate("(mode=repl Or mode=tui) And mode=ui", "repl").unwrap());
+        assert!(eval_gate("(mode=repl Or mode=tui) And mode=ui", "tui").unwrap());
+        assert!(eval_gate("((mode=ui))", "tui").unwrap());
+        assert!(eval_gate("((mode=ui))", "gui").unwrap());
     }
 
     #[test]
     fn boolean_gate_selects_commands_and_blocks() {
         let text = "\
-#If mode=repl Or mode=gui
+#If mode=repl Or mode=ui
 setg A 1
 #If Not mode=repl And mode=tui
 {
   setg B 2
 }
-#If (mode=tui Xor mode=gui) Or mode=repl
+#If (mode=ui Xor mode=gui) Or mode=repl
 setg C 3
 setg D 4
 ";
@@ -387,10 +410,10 @@ setg D 4
         let tui: Vec<String> = parse_commands(text, "tui").into_iter().map(|(_, l)| l).collect();
         let gui: Vec<String> = parse_commands(text, "gui").into_iter().map(|(_, l)| l).collect();
         assert_eq!(repl, vec!["setg A 1", "setg C 3", "setg D 4"]);
-        assert_eq!(tui, vec!["setg B 2", "setg C 3", "setg D 4"]);
-        // gui: A is true, B is true (Not repl And tui), C is false
-        // (tui Xor gui), and D is ungated.
-        assert_eq!(gui, vec!["setg A 1", "setg B 2", "setg D 4"]);
+        assert_eq!(tui, vec!["setg A 1", "setg B 2", "setg C 3", "setg D 4"]);
+        // gui: A is true (ui), B is false (Not repl And tui), C is false
+        // (ui Xor gui), and D is ungated.
+        assert_eq!(gui, vec!["setg A 1", "setg D 4"]);
     }
 
     #[test]

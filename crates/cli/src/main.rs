@@ -825,6 +825,79 @@ fn prepare_startup() -> String {
 const DEFAULT_RC: &str = "# Initial plugin = cli-standard\nnamespace load std\n";
 
 /// 启动脚本路径：`~/.tcclirc` 与当前目录 `.tcclirc`，按此顺序执行。
+/// Front end selected by the command-line flags: `--gui`, `--tui`, else REPL.
+fn frontend_from_args() -> &'static str {
+    if std::env::args().any(|a| a == "--gui") {
+        "gui"
+    } else if std::env::args().any(|a| a == "--tui") {
+        "tui"
+    } else {
+        "repl"
+    }
+}
+
+/// Whether a command's YAML `type` list includes `frontend`.
+///
+/// Mirrors the core `type` semantics: items are case-sensitive `repl`, `tui`,
+/// `gui`, and `ui` (which matches both TUI and GUI). A missing/empty list or
+/// one with no recognized item matches every front end.
+fn command_type_allows(cmd: &serde_yaml::Value, frontend: &str) -> bool {
+    let Some(ty) = cmd.as_mapping().and_then(|m| m.get("type")) else { return true };
+    let Some(items) = ty.as_sequence() else { return true };
+    if items.is_empty() {
+        return true;
+    }
+    let mut mask = 0u8;
+    for item in items {
+        mask |= match item.as_str() {
+            Some("repl") => 1,
+            Some("tui") => 2,
+            Some("gui") => 4,
+            Some("ui") => 2 | 4,
+            _ => 0,
+        };
+    }
+    if mask == 0 {
+        return true;
+    }
+    let bit = match frontend {
+        "tui" => 2,
+        "gui" => 4,
+        _ => 1,
+    };
+    mask & bit != 0
+}
+
+fn retain_available_commands(commands: &mut Vec<serde_yaml::Value>, frontend: &str) {
+    commands.retain_mut(|cmd| {
+        if !command_type_allows(cmd, frontend) {
+            return false;
+        }
+        if let Some(subs) = cmd
+            .as_mapping_mut()
+            .and_then(|m| m.get_mut("subcommands"))
+            .and_then(|subs| subs.as_sequence_mut())
+        {
+            retain_available_commands(subs, frontend);
+        }
+        true
+    });
+}
+
+/// Filter a plugin's `commands.yaml` for the host clap command tree so help
+/// and completion in the REPL only expose commands available in `frontend`.
+/// Falls back to the original text when the YAML has an unexpected shape.
+fn filter_command_yaml_for_frontend(yaml: &str, frontend: &str) -> String {
+    let Ok(mut doc) = serde_yaml::from_str::<serde_yaml::Value>(yaml) else {
+        return yaml.to_string();
+    };
+    let Some(commands) = doc.get_mut("commands").and_then(|c| c.as_sequence_mut()) else {
+        return yaml.to_string();
+    };
+    retain_available_commands(commands, frontend);
+    serde_yaml::to_string(&doc).unwrap_or_else(|_| yaml.to_string())
+}
+
 fn rc_paths() -> Vec<std::path::PathBuf> {
     let mut paths = Vec::new();
     if let Ok(home) = std::env::var("HOME") {
@@ -860,18 +933,38 @@ fn rc_commands(text: &str, mode: &str) -> Vec<(usize, String)> {
     rc::parse_commands(text, mode)
 }
 
+/// Set the core's front-end flags for rc execution (`gui` also enables the TUI
+/// output buffering the GUI uses, matching `gui::imp::run`).
+fn set_core_frontend_mode(frontend: &str) {
+    let lib = get_cli_core();
+    let set_tui: Option<host_api::SetTuiModeFn> =
+        unsafe { lib.get(b"tc_cli_set_tui_mode\0") }.ok().map(|s| *s);
+    let set_gui: Option<host_api::SetGuiModeFn> =
+        unsafe { lib.get(b"tc_cli_set_gui_mode\0") }.ok().map(|s| *s);
+    match frontend {
+        "gui" => {
+            if let Some(f) = set_tui {
+                unsafe { f(true) };
+            }
+            if let Some(f) = set_gui {
+                unsafe { f(true) };
+            }
+        }
+        "tui" => {
+            if let Some(f) = set_tui {
+                unsafe { f(true) };
+            }
+        }
+        _ => {}
+    }
+}
+
 fn apply_rc_files(run_command: &Symbol<RunCommandFn>, mount_namespace: &Symbol<MountNamespaceFn>) {
     ensure_default_rc();
     set_startup_state(true);
-    // `mode=tui` also matches the GUI (it mirrors the TUI layout), while
-    // `mode=gui` identifies the windowed front end specifically.
-    let mode = if std::env::args().any(|a| a == "--gui") {
-        "gui"
-    } else if std::env::args().any(|a| a == "--tui") {
-        "tui"
-    } else {
-        "repl"
-    };
+    // `mode=tui` matches only the TUI, `mode=gui` only the GUI, and `mode=ui`
+    // matches both windowed front ends.
+    let mode = frontend_from_args();
     for path in rc_paths() {
         let Ok(text) = std::fs::read_to_string(&path) else { continue };
         let (commands, warnings) = rc::parse_commands_reporting(&text, mode);
@@ -948,6 +1041,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mount_namespace: Symbol<MountNamespaceFn> =
         unsafe { get_cli_core().get(b"mount_namespace") }
             .map_err(|e| format!("Failed to find symbol 'mount_namespace': {e}"))?;
+    // Report the selected front end to cli-core before rc runs, so runtime `type`
+    // gating in `run_command` sees the same front end the rc `#If` filter used.
+    set_core_frontend_mode(frontend_from_args());
     apply_rc_files(&run_command, &mount_namespace);
     if std::env::args().any(|a| a == "--gui") {
         #[cfg(feature = "enable-gui")]
@@ -983,6 +1079,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // `--auto-connect`：启动后自动连本地回环并补随机昵称（替代原先的 debug 隐式行为）。
     let auto_connect = std::env::args().any(|a| a == "--auto-connect");
     let mut cli = Command::new("tc-cli").no_binary_name(true);
+    let frontend = frontend_from_args();
     let is_active: Option<Symbol<IsNamespaceActiveFn>> =
         unsafe { get_cli_core().get(b"is_namespace_active").ok() };
     let is_active_ref: Option<&IsNamespaceActiveFn> = is_active.as_deref();
@@ -997,8 +1094,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             None => true,
         };
         if mounted {
-            let command_yaml: &safer_ffi::String = &plugin.command_yaml;
-            cli = yaml2cmd::add_commands_from_yaml(command_yaml, &cli);
+            let command_yaml =
+                filter_command_yaml_for_frontend(&plugin.command_yaml.to_string(), frontend);
+            cli = yaml2cmd::add_commands_from_yaml(&command_yaml, &cli);
         }
     }
 
@@ -1440,6 +1538,41 @@ status away # not a comment
         assert_eq!(lines[0].1, "say hi \\");
         assert_eq!(lines[1].1, "say bye");
         assert_eq!(lines[2].1, "status away # not a comment");
+    }
+
+    #[test]
+    fn command_yaml_is_filtered_for_the_active_frontend() {
+        let yaml = r#"commands:
+  - name: repl-only
+    type: [repl]
+  - name: tui-only
+    type: [tui]
+  - name: gui-only
+    type: [gui]
+  - name: windowed
+    type: [ui]
+    subcommands:
+      - name: inner
+      - name: repl-inner
+        type: [repl]
+  - name: everywhere
+"#;
+        let has = |doc: &str, name: &str| doc.contains(&format!("name: {name}"));
+        let repl = filter_command_yaml_for_frontend(yaml, "repl");
+        assert!(has(&repl, "repl-only") && has(&repl, "everywhere"), "{repl}");
+        assert!(
+            !has(&repl, "tui-only") && !has(&repl, "gui-only") && !has(&repl, "windowed"),
+            "{repl}"
+        );
+        let tui = filter_command_yaml_for_frontend(yaml, "tui");
+        assert!(has(&tui, "tui-only") && has(&tui, "windowed") && has(&tui, "inner"), "{tui}");
+        assert!(!has(&tui, "repl-inner"), "repl-only subcommand removed: {tui}");
+        assert!(!has(&tui, "gui-only") && !has(&tui, "repl-only"), "{tui}");
+        let gui = filter_command_yaml_for_frontend(yaml, "gui");
+        assert!(has(&gui, "gui-only") && has(&gui, "windowed") && has(&gui, "inner"), "{gui}");
+        assert!(!has(&gui, "tui-only") && !has(&gui, "repl-only"), "{gui}");
+        let parsed: serde_yaml::Value = serde_yaml::from_str(&repl).unwrap();
+        assert!(parsed.get("commands").and_then(|c| c.as_sequence()).is_some());
     }
 
     #[test]

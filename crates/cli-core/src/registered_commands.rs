@@ -42,6 +42,17 @@ struct CommandEntry {
     owner: String,
     /// 该命令的别名（yaml `aliases`）；别名不单独建条目，只在路由时归一到本名。
     aliases: Vec<String>,
+    /// 前端可用位掩码（`repl`/`tui`/`gui`/`ui` 的并集，父子取交集）。
+    frontends: u8,
+    /// 不出现在补全候选中（沿父命令继承）。
+    hidden: bool,
+}
+
+impl CommandEntry {
+    /// Whether this command is available in the active front end.
+    fn available_now(&self) -> bool {
+        self.frontends & crate::frontend::Frontend::current().bit() != 0
+    }
 }
 
 /// 宿主内置命令：本地分发，不归属任何插件，卸载插件时保留。
@@ -71,6 +82,8 @@ static TABLE: LazyLock<Mutex<Vec<CommandEntry>>> = LazyLock::new(|| {
             args: Vec::new(),
             owner: String::new(),
             aliases: Vec::new(),
+            frontends: crate::frontend::FRONT_ALL,
+            hidden: false,
         })
         .collect();
     // 插件条目在 load 时追加。
@@ -157,6 +170,8 @@ struct YamlDoc {
 #[derive(serde::Deserialize)]
 struct YamlCmd {
     name: String,
+    #[serde(default, rename = "type")]
+    frontends: Option<Vec<String>>,
     #[serde(default)]
     aliases: Vec<String>,
     #[serde(default)]
@@ -182,11 +197,20 @@ struct YamlArg {
 
 impl YamlCmd {
     /// 递归展开为命令条目，`parent` 为父命令名（顶层传 `None`）。
-    fn into_entries(self, parent: Option<String>, owner: &str, out: &mut Vec<CommandEntry>) {
-        // `hidden: true` 命令不进入补全候选表（仍可由插件正常执行）。
-        if self.hidden {
-            return;
-        }
+    ///
+    /// `type` 列表决定可用的前端；子命令的列表与父命令取交集，缺省则继承父命令。
+    /// `hidden` 命令仍写入表（用于路由与前端门控），只是不出现在补全候选中。
+    fn into_entries(
+        self,
+        parent: Option<String>,
+        parent_frontends: u8,
+        parent_hidden: bool,
+        owner: &str,
+        out: &mut Vec<CommandEntry>,
+    ) {
+        let frontends =
+            parent_frontends & crate::frontend::mask_for_types(self.frontends.as_deref());
+        let hidden = parent_hidden || self.hidden;
         let args = self
             .args
             .into_iter()
@@ -203,7 +227,7 @@ impl YamlCmd {
             .collect();
         let name = self.name.clone();
         for sub in self.subcommands {
-            sub.into_entries(Some(name.clone()), owner, out);
+            sub.into_entries(Some(name.clone()), frontends, hidden, owner, out);
         }
         out.push(CommandEntry {
             name,
@@ -211,6 +235,8 @@ impl YamlCmd {
             args,
             owner: owner.to_string(),
             aliases: self.aliases,
+            frontends,
+            hidden,
         });
     }
 }
@@ -226,7 +252,7 @@ pub(crate) fn register_yaml(yaml: &str, owner: &str) -> std::result::Result<(), 
     };
     let mut entries: Vec<CommandEntry> = Vec::new();
     for cmd in doc.commands {
-        cmd.into_entries(None, owner, &mut entries);
+        cmd.into_entries(None, crate::frontend::FRONT_ALL, false, owner, &mut entries);
     }
     let mut table = TABLE.lock().unwrap();
 
@@ -363,15 +389,33 @@ fn locate<'a>(table: &'a [CommandEntry], path: &str) -> Option<(&'a CommandEntry
     current.map(|entry| (entry, depth))
 }
 
+/// Whether the command path `words` (namespace prefix already stripped) is
+/// available in the active front end. Unknown paths stay allowed: built-ins
+/// and plugins without YAML metadata are not front-end gated.
+pub(crate) fn path_available(words: &[String]) -> bool {
+    let path = words.join(" ");
+    let table = TABLE.lock().unwrap();
+    match locate(&table, &path) {
+        Some((entry, _)) => entry.available_now(),
+        None => true,
+    }
+}
+
 /// 列出全部首词命令名（顶层命令，排序去重）。
 #[register_hook]
 fn list_commands(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result {
     let table = TABLE.lock().unwrap();
-    // 裸命令顶层候选只保留内置命令与已挂载（活跃）归属；摘除 namespace 的插件
-    // 其裸命令不再全局解析，但其命名空间前缀仍由 `all_command_namespaces` 列出。
+    // 裸命令顶层候选只保留内置命令、当前前端可用且已挂载（活跃）的归属；摘除
+    // namespace 的插件其裸命令不再全局解析，但其命名空间前缀仍由
+    // `all_command_namespaces` 列出。
     let mut names: Vec<String> = table
         .iter()
-        .filter(|e| e.parent.is_none() && crate::plugins::owner_is_active(&e.owner))
+        .filter(|e| {
+            e.parent.is_none()
+                && !e.hidden
+                && e.available_now()
+                && crate::plugins::owner_is_active(&e.owner)
+        })
         .map(|e| e.name.clone())
         .collect();
     // 已加载插件的命令命名空间（command_name）同样可作为首词路由执行，并入顶层候选。
@@ -397,14 +441,19 @@ fn list_subcommands(
     let parent_s = parent.to_string();
     let mut names: Vec<String> = table
         .iter()
-        .filter(|e| e.parent == Some(parent_s.clone()))
+        .filter(|e| e.parent == Some(parent_s.clone()) && !e.hidden && e.available_now())
         .map(|e| e.name.clone())
         .collect();
     if names.is_empty() {
         if let Some(meta) = crate::plugins::plugin_by_command_name(&parent_s) {
             names = table
                 .iter()
-                .filter(|e| e.owner == meta.name.to_string() && e.parent.is_none())
+                .filter(|e| {
+                    e.owner == meta.name.to_string()
+                        && e.parent.is_none()
+                        && !e.hidden
+                        && e.available_now()
+                })
                 .map(|e| e.name.clone())
                 .collect();
         }
@@ -426,7 +475,9 @@ fn arg_spec(
     out: Out<'_, safer_ffi::String>,
 ) -> Result {
     let table = TABLE.lock().unwrap();
-    let row = match locate(&table, &command_path.to_string()) {
+    let row = match locate(&table, &command_path.to_string())
+        .filter(|(entry, _)| entry.available_now())
+    {
         Some((entry, depth)) => {
             // 传入序号对应整条 committed 路径；前 depth 个词是命令层级，剩余为已填参数。
             // 选项（flag / 带值 option）不占位置参数序号，只在位置参数中按序号取规格。
@@ -463,6 +514,9 @@ fn complete_arg(
         let custom = {
             let table = TABLE.lock().unwrap();
             locate(&table, &path).and_then(|(entry, depth)| {
+                if !entry.available_now() {
+                    return None;
+                }
                 let param_index = (*arg_index - depth as i32).max(0) as usize;
                 entry.args.iter().filter(|a| !a.option).nth(param_index).map(|a| a.custom.clone())
             })
@@ -850,6 +904,105 @@ commands:
         assert!(!rows.iter().any(|c| c == "hidden-cmd"));
         unsafe {
             let _ = crate::plugins::unregister_plugin(&"hidden-plug".into());
+        }
+    }
+
+    /// Runtime front-end enforcement: `type: [repl]` is REPL-only, `tui`/`gui`
+    /// match their own front end, and `ui` matches TUI and GUI together. The
+    /// filter applies to completion listings and to dispatch availability
+    /// checks, for top-level commands and subcommands.
+    #[test]
+    fn frontend_type_filter_applies_to_completion_and_dispatch() {
+        let _guard = crate::frontend::TEST_LOCK.lock().unwrap();
+        crate::print_content::tc_cli_set_tui_mode(false);
+        crate::frontend::tc_cli_set_gui_mode(false);
+        let yaml = r#"
+commands:
+  - name: repl-only
+    type: [repl]
+  - name: tui-only
+    type: [tui]
+  - name: gui-only
+    type: [gui]
+  - name: windowed
+    type: [ui]
+    subcommands:
+      - name: inner
+      - name: repl-inner
+        type: [repl]
+  - name: hidden-tui
+    type: [tui]
+    hidden: true
+  - name: everywhere
+"#;
+        let mut meta = cli_core_types::PluginMetadata::default();
+        meta.name = "front-plug".into();
+        meta.command_name = "fpns".into();
+        meta.command_yaml = yaml.into();
+        unsafe {
+            let _ = crate::plugins::register_plugin(&meta);
+        }
+        let words = |items: &[&str]| items.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let listed = || {
+            list_rows(|out| unsafe {
+                let _ = list_commands(out);
+            })
+        };
+
+        // REPL: only repl-only among the typed commands is listed and routable.
+        let repl = listed();
+        assert!(repl.iter().any(|c| c == "repl-only"), "{repl:?}");
+        assert!(repl.iter().any(|c| c == "everywhere"), "{repl:?}");
+        for name in ["tui-only", "gui-only", "windowed", "hidden-tui"] {
+            assert!(!repl.iter().any(|c| c == name), "repl should hide {name}: {repl:?}");
+        }
+        assert!(path_available(&words(&["repl-only"])));
+        assert!(!path_available(&words(&["tui-only"])));
+        assert!(!path_available(&words(&["gui-only"])));
+        assert!(!path_available(&words(&["windowed"])));
+        assert!(!path_available(&words(&["windowed", "inner"])));
+
+        // TUI: tui-only and the `ui`-typed tree are available; gui-only and
+        // repl-only are not. A repl-only subcommand under a `ui` parent is not.
+        crate::print_content::tc_cli_set_tui_mode(true);
+        let tui = listed();
+        assert!(tui.iter().any(|c| c == "tui-only"), "{tui:?}");
+        assert!(tui.iter().any(|c| c == "windowed"), "{tui:?}");
+        assert!(tui.iter().any(|c| c == "everywhere"), "{tui:?}");
+        for name in ["repl-only", "gui-only", "hidden-tui"] {
+            assert!(!tui.iter().any(|c| c == name), "tui should hide {name}: {tui:?}");
+        }
+        assert!(path_available(&words(&["tui-only"])));
+        assert!(path_available(&words(&["windowed"])));
+        assert!(path_available(&words(&["windowed", "inner"])));
+        assert!(!path_available(&words(&["windowed", "repl-inner"])));
+        assert!(path_available(&words(&["hidden-tui"])));
+        assert!(!path_available(&words(&["repl-only"])));
+        assert!(!path_available(&words(&["gui-only"])));
+        let tui_subs = list_rows(|out| unsafe {
+            let _ = list_subcommands(&"windowed".into(), out);
+        });
+        assert_eq!(tui_subs, vec!["inner".to_string()]);
+
+        // GUI: gui-only and the `ui`-typed tree are available; tui-only is not.
+        crate::frontend::tc_cli_set_gui_mode(true);
+        let gui = listed();
+        assert!(gui.iter().any(|c| c == "gui-only"), "{gui:?}");
+        assert!(gui.iter().any(|c| c == "windowed"), "{gui:?}");
+        for name in ["repl-only", "tui-only", "hidden-tui"] {
+            assert!(!gui.iter().any(|c| c == name), "gui should hide {name}: {gui:?}");
+        }
+        assert!(path_available(&words(&["gui-only"])));
+        assert!(path_available(&words(&["windowed"])));
+        assert!(path_available(&words(&["windowed", "inner"])));
+        assert!(!path_available(&words(&["windowed", "repl-inner"])));
+        assert!(!path_available(&words(&["tui-only"])));
+        assert!(!path_available(&words(&["repl-only"])));
+
+        crate::frontend::tc_cli_set_gui_mode(false);
+        crate::print_content::tc_cli_set_tui_mode(false);
+        unsafe {
+            let _ = crate::plugins::unregister_plugin(&"front-plug".into());
         }
     }
 }

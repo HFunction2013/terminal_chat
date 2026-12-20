@@ -40,6 +40,7 @@ protos = { workspace = true }
 libloading = { workspace = true }
 safer-ffi = { workspace = true }
 yaml2cmd = { workspace = true }
+serde_yaml = { workspace = true }
 cli-core-types = { workspace = true }
 edit-tui = { path = "../edit-tui", optional = true }
 rs-fortune = { workspace = true }

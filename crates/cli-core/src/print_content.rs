@@ -19,6 +19,11 @@ fn print_content(content: &safer_ffi::String) {
     }
 }
 
+/// 当前是否处于 TUI 输出模式（供 core 前端口径判断）。
+pub(crate) fn tui_mode_enabled() -> bool {
+    TUI_MODE.load(Ordering::SeqCst)
+}
+
 /// 切换输出模式：`true` 进入 TUI（输出入缓冲），`false` 回到 REPL（直接打印）。
 #[ffi_export]
 pub fn tc_cli_set_tui_mode(enabled: bool) {
@@ -48,6 +53,7 @@ mod tests {
 
     #[test]
     fn mode_switch_buffers_then_prints() {
+        let _guard = crate::frontend::TEST_LOCK.lock().unwrap();
         // TUI 模式：输出入缓冲，drain 取回。
         tc_cli_set_tui_mode(true);
         unsafe { print_content(&"hello line".into()) };
@@ -64,6 +70,7 @@ mod tests {
 
     #[test]
     fn own_command_output_survives_quiet() {
+        let _guard = crate::frontend::TEST_LOCK.lock().unwrap();
         // QUIET only mutes server pushes; the local command result the user asked
         // for must still reach the output buffer when QUIET is on.
         crate::global_settings::set_raw_option("QUIET", "yes");

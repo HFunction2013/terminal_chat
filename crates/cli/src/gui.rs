@@ -53,6 +53,9 @@ mod imp {
         // that buffer each frame instead of letting `println!` write to a stdout
         // nobody is looking at.
         unsafe { (wiring.set_tui_mode)(true) };
+        if let Some(set_gui_mode) = wiring.set_gui_mode {
+            unsafe { set_gui_mode(true) };
+        }
 
         let mut app = wiring.into_app();
         if auto_connect {
@@ -94,6 +97,9 @@ mod imp {
                 Ok(Box::new(gui))
             }),
         );
+        if let Some(set_gui_mode) = wiring.set_gui_mode {
+            unsafe { set_gui_mode(false) };
+        }
         unsafe { (wiring.set_tui_mode)(false) };
         result.map_err(|e| e.to_string())
     }
@@ -1227,6 +1233,7 @@ mod imp {
                 get_option: stub_option,
                 get_session: None,
                 set_tui_mode: stub_tui_mode,
+                set_gui_mode: None,
                 output_drain: stub_drain,
                 remote_list_dir: None,
                 is_connected: None,

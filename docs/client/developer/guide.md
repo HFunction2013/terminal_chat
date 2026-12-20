@@ -66,18 +66,22 @@ The optional `type` on an argument declares its completion category (`MEMBER`, `
 
 ### Front-end gating: the command-level `type`
 
-Besides the argument-level `type`, a **command** may carry its own `type`: a YAML list naming the front-ends it belongs to (`repl`, `tui`, `gui`; the default is all three).
+Besides the argument-level `type`, a **command** may carry its own `type`: a YAML list naming the front-ends it belongs to. Items are case-sensitive: `repl`, `tui`, `gui`, and `ui` (which matches TUI and GUI together). Omitted means all three (`repl`, `tui`, `gui`). `ui` cannot be combined with `tui` or `gui` in the same list (`[repl, ui]` is allowed and means every front end).
 
 ```yaml
 commands:
   - name: ui
     about: UI commands
     type:
-      - tui
-      - gui
+      - ui
 ```
 
-`cmd-gen` turns the list into a compile-time gate on the generated handler: a list containing `repl` (including the default) emits the stub unconditionally, while a list made only of `tui` and/or `gui` wraps it in `#[cfg(feature = "enable-tui")]` (the GUI requires `enable-tui`, which gates the shared TUI model). `schemas/commands.schema.json` validates `type` as a non-empty array of distinct `repl` / `tui` / `gui` values. The whole client uses one workspace flag — `enable-tui` in `crates/cli/Cargo.toml` — so a REPL-only build (`--no-default-features`) simply does not contain TUI/GUI-only commands, and `--tui` reports that TUI support is unavailable instead of half-working. The same flag gates the TUI and GUI module trees; do not introduce per-crate flags.
+Two layers enforce the list:
+
+- **Compile-time (cmd-gen):** a list containing `repl` (including the default) emits the stub unconditionally, while a list made only of `tui`, `gui` and/or `ui` wraps it in `#[cfg(feature = "enable-tui")]` (the GUI requires `enable-tui`, which gates the shared TUI model). The whole client uses one workspace flag — `enable-tui` in `crates/cli/Cargo.toml` — so a REPL-only build (`--no-default-features`) does not contain TUI/GUI-only commands, and `--tui` reports that TUI support is unavailable instead of half-working.
+- **Runtime (cli-core):** one binary serves REPL, TUI and GUI, so `type: [repl]` is REPL-only through the core command table, not through `cfg`. The host reports the active front end (`tc_cli_set_tui_mode` / `tc_cli_set_gui_mode`); cli-core parses each command's `type` list, intersects subcommand lists with their parent, rejects dispatch of unavailable commands (``command `x` is not available in this front end``), and filters `list_commands`, `list_subcommands` and `arg_spec`. The host also filters plugin YAML for the active front end before building its REPL clap tree, so completion and help agree.
+
+`schemas/commands.schema.json` validates `type` as a non-empty array of distinct `repl` / `tui` / `gui` / `ui` values and forbids mixing `ui` with `tui` or `gui`. The same `enable-tui` flag gates the TUI and GUI module trees; do not introduce per-crate flags.
 
 `schemas/commands.schema.json` is the authoritative description of every field (`name`, `about`, `type`, `aliases`, `hidden`, `debug_only`, `args`, `subcommands`); `scripts/validate_schemas.py` checks the shipped YAML files against it in CI.
 

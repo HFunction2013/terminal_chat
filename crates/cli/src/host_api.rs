@@ -59,6 +59,9 @@ pub type CompleteArgHostFn = unsafe extern "C" fn(
 /// 切换 TUI/REPL 输出模式的 FFI 符号类型。
 pub type SetTuiModeFn = unsafe extern "C" fn(bool);
 
+/// 通知 core 当前是否处于 GUI 前端（TUI/GUI 共用的输出缓冲之外再区分窗口模式）。
+pub type SetGuiModeFn = unsafe extern "C" fn(bool);
+
 /// 取走 TUI 命令输出缓冲的 FFI 符号类型。
 pub type OutputDrainFn = unsafe extern "C" fn() -> safer_ffi::vec::Vec<safer_ffi::String>;
 

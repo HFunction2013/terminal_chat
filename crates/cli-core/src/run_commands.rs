@@ -98,6 +98,23 @@ fn run_command(args: &safer_ffi::Vec<safer_ffi::String>) -> Result {
         }
     };
 
+    // Runtime front-end gate: a command's `type` list applies in the shared
+    // binary too (e.g. `type: [repl]` is REPL-only even though the same build
+    // also hosts the TUI/GUI). Strip the namespace prefix before lookup so
+    // `ui ...` and `std ui ...` resolve to the same command entry.
+    let namespace = metadata.command_name.to_string();
+    let mut command_words: Vec<String> = args.iter().map(|s| s.to_string()).collect();
+    if command_words.first().map(String::as_str) == Some(namespace.as_str()) {
+        command_words.remove(0);
+    }
+    if !crate::registered_commands::path_available(&command_words) {
+        let label = command_words.first().cloned().unwrap_or_else(|| first_name.clone());
+        return Result {
+            code: 103,
+            message: format!("command `{label}` is not available in this front end").into(),
+        };
+    }
+
     let plugin_name = metadata.name;
     let plugin_dylib_name = metadata.dylib_name;
 

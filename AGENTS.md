@@ -37,11 +37,14 @@ conventions and known pitfalls that are easy to rediscover the hard way.
   sidebar marker is not shown for it.
 - `.tcclirc` semantics: one command per line; lines starting with `#` are comments
   (`#Ifx` / `#If: note` stay comments); inline `#` is part of the argument; no continuation
-  lines. `#If <expr>` gates the next command or brace block: `mode=repl|tui|gui` atoms
-  combined with case-insensitive `Not`/`And`/`Xor`/`Or` (`Not` > `And` > `Xor` > `Or`,
-  left-associative) and parentheses; `mode=tui` also matches the GUI, `mode=gui` is GUI-only.
-  A malformed expression warns (`file:line: invalid #If expression: ...`) and skips the gated
-  command. A failing line reports `file:line: command (message)` and execution continues.
+  lines. `#If <expr>` gates the next command or brace block: case-sensitive `mode=repl|tui|gui|ui`
+  atoms (`ui` matches TUI and GUI together; `mode=tui` is TUI-only, `mode=gui` is GUI-only)
+  combined with case-sensitive `Not`/`And`/`Xor`/`Or` (`Not` > `And` > `Xor` > `Or`,
+  left-associative) and parentheses. A malformed expression warns
+  (`file:line: invalid #If expression: ...`) and skips the gated command. Command-level `type`
+  lists use the same `repl`/`tui`/`gui`/`ui` items (`ui` cannot be mixed with `tui`/`gui`) and
+  are enforced at runtime by cli-core for dispatch and completion as well as by cmd-gen's
+  `enable-tui` compile gate. A failing line reports `file:line: command (message)` and execution continues.
   `~/.tcclirc` is read first, then `./.tcclirc` (later wins). The seeded file only contains
   `namespace load std`; std is no longer mounted implicitly.
 

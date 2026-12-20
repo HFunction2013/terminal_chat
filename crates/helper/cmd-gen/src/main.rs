@@ -22,8 +22,9 @@ struct CommandDef {
     #[serde(default)]
     debug_only: bool,
 
-    /// Front ends where the command is available: `repl` / `tui` / `gui`.
-    /// Omitted means all three; used to emit the compile-time gate.
+    /// Front ends where the command is available: `repl` / `tui` / `gui` / `ui`
+    /// (`ui` covers both TUI and GUI). Omitted means all three; used to emit the
+    /// compile-time gate. Runtime availability is enforced by cli-core.
     #[serde(default = "default_kind", rename = "type")]
     kind: Vec<String>,
 
@@ -70,12 +71,14 @@ fn default_kind() -> Vec<String> {
 /// REPL and TUI (a GUI host is built with the same feature on), while the
 /// REPL-only build has no TUI. A command listing `repl`
 /// (or listing nothing, which means every front end) is compiled into every
-/// build; a command limited to `tui`/`gui` exists only when `enable-tui` is on.
+/// build; a command limited to `tui`/`gui`/`ui` exists only when `enable-tui`
+/// is on. The per-front-end filtering (e.g. `type: [repl]` being REPL-only)
+/// happens at runtime in cli-core.
 fn kind_cfg(kind: &[String]) -> &'static str {
-    let has = |name: &str| kind.iter().any(|k| k.eq_ignore_ascii_case(name));
+    let has = |name: &str| kind.iter().any(|k| k == name);
     if kind.is_empty() || has("repl") {
         ""
-    } else if has("tui") || has("gui") {
+    } else if has("tui") || has("gui") || has("ui") {
         "#[cfg(feature = \"enable-tui\")]\n"
     } else {
         ""

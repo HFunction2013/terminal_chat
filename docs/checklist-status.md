@@ -44,8 +44,9 @@ means the core path exists but a follow-up remains tracked in its issue.
 | 57 | #201 | implemented | GUI Tab completion / candidate click / history recall / prefill put the cursor at end of line (`cursor_to_end` → `sync_cursor_to_end`) and completion appends a trailing space; headless test types after the cursor |
 | 58 | #202 | implemented | command-level `type` is a non-empty YAML list of `repl`/`gui`/`tui` in `schemas/commands.schema.json`; `cmd-gen` emits an unconditional stub when the list is empty or contains `repl`, otherwise gates on `enable-tui` |
 | 59 | #203 | implemented | `tui` command renamed to `ui` with `type: [tui, gui]`; `ui component add|remove sidebar|statusbar` drives both TUI and GUI (menu argv, `menu_item_visible`, option descriptions); headless tests in `tui` and `gui` |
-| 60 | #204 | implemented | `#If` boolean expressions: tokenizer + recursive-descent parser (`Not`/`And`/`Xor`/`Or`, parentheses, `Not > And > Xor > Or`), `mode=gui` (with `mode=tui` also true in the GUI), malformed expressions warn and skip the gated command; 11 rc unit tests |
+| 60 | #204 | implemented | `#If` boolean expressions: tokenizer + recursive-descent parser (`Not`/`And`/`Xor`/`Or`, parentheses, `Not > And > Xor > Or`), `mode=gui`, malformed expressions warn and skip the gated command; rc unit tests |
+| 61 | #205 | implemented | corrections: `ui` front-end item / `mode=ui` match TUI+GUI together (`type: [ui]` on the `ui` command, schema forbids mixing `ui` with `tui`/`gui`); `#If` keys/values/operators are case-sensitive; `type` lists are enforced at runtime by cli-core (`frontend.rs`, `run_command` rejection, filtered `list_commands`/`list_subcommands`/`arg_spec`) and by host YAML filtering for the REPL clap tree, so `type: [repl]` is REPL-only |
 
 All items in this sweep are implemented; the issues that tracked them (#150, #169, #170,
-#177, #178, #180, #181, #184, #185, #192–#204) are closed with a summary comment. Remaining gaps, if
+#177, #178, #180, #181, #184, #185, #192–#205) are closed with a summary comment. Remaining gaps, if
 any appear later, are tracked as new issues rather than reopened ones.

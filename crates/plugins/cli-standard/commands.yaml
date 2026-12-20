@@ -1018,8 +1018,7 @@ commands:
         help: Discard the staged feedback report.
   - name: ui
     type:
-      - tui
-      - gui
+      - ui
     about: UI layout component commands
     subcommands:
       - name: component

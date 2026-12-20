@@ -30,11 +30,26 @@
         },
         "type": {
           "type": "array",
-          "items": { "type": "string", "enum": ["repl", "gui", "tui"] },
+          "items": { "type": "string", "enum": ["repl", "gui", "tui", "ui"] },
           "minItems": 1,
           "uniqueItems": true,
           "default": ["repl", "gui", "tui"],
-          "description": "Front ends the command is available in: a YAML list of repl, gui and/or tui. Omitted means all three."
+          "description": "Front ends the command is available in: a YAML list of case-sensitive items repl, tui, gui and/or ui. ui matches both TUI and GUI and cannot be combined with tui or gui. Omitted means all three.",
+          "allOf": [
+            {
+              "not": {
+                "allOf": [
+                  { "contains": { "const": "ui" } },
+                  {
+                    "anyOf": [
+                      { "contains": { "const": "tui" } },
+                      { "contains": { "const": "gui" } }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
         },
         "aliases": {
           "type": "array",

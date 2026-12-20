@@ -1527,6 +1527,9 @@ pub(crate) struct Wiring {
     pub(crate) get_option: GetOptionFn,
     pub(crate) get_session: Option<GetOptionFn>,
     pub(crate) set_tui_mode: SetTuiModeFn,
+    /// 可选：旧 core 没有 GUI 标记符号时退化为仅 TUI 模式。
+    #[cfg_attr(not(feature = "enable-gui"), allow(dead_code))]
+    pub(crate) set_gui_mode: Option<SetGuiModeFn>,
     pub(crate) output_drain: OutputDrainFn,
     pub(crate) remote_list_dir: Option<ListRemoteDirFn>,
     pub(crate) is_connected: Option<IsConnectedFn>,
@@ -1567,6 +1570,7 @@ impl Wiring {
                 set_tui_mode: *lib
                     .get::<SetTuiModeFn>(b"tc_cli_set_tui_mode\0")
                     .map_err(|e| format!("{}: {e}", required("tc_cli_set_tui_mode")))?,
+                set_gui_mode: lib.get::<SetGuiModeFn>(b"tc_cli_set_gui_mode\0").ok().map(|s| *s),
                 output_drain: *lib
                     .get::<OutputDrainFn>(b"tc_cli_output_drain\0")
                     .map_err(|e| format!("{}: {e}", required("tc_cli_output_drain")))?,
