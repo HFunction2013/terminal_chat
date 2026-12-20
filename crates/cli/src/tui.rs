@@ -3200,6 +3200,12 @@ pub(crate) fn submit(app: &mut App, run_command: &RunCommandFn, output_drain: &O
     app.history_idx = None;
     if !crate::history::is_history_builtin(&cmd) {
         app.history.push(cmd.clone());
+        // Keep the in-memory ring as deep as the file it mirrors, so a long
+        // session cannot grow it without bound.
+        if app.history.len() > crate::history::MAX_ENTRIES {
+            let cut = app.history.len() - crate::history::MAX_ENTRIES;
+            app.history.drain(..cut);
+        }
         if let Some(path) = app.history_path.clone() {
             crate::history::append(&path, &cmd);
         }
@@ -4215,6 +4221,19 @@ mod tests {
         assert!(app.dialog.is_none());
         assert!(app.log.iter().any(|l| l.text == crate::tr("history.empty")));
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn history_ring_stays_capped() {
+        let mut app = App::new();
+        for i in 0..(crate::history::MAX_ENTRIES + 5) {
+            app.input = format!("cmd {i}");
+            submit(&mut app, &STUB_RUN, &STUB_DRAIN);
+        }
+        // The in-memory ring mirrors the file depth: the oldest are dropped.
+        assert_eq!(app.history.len(), crate::history::MAX_ENTRIES);
+        assert_eq!(app.history.first().map(String::as_str), Some("cmd 5"));
+        assert_eq!(app.history.last().map(String::as_str), Some("cmd 504"));
     }
 
     /// A throw-away history file next to the other test state.
