@@ -66,7 +66,16 @@ mod imp {
         }
         let groups =
             tui::resolve_groups(wiring.get_menu_items.as_ref(), wiring.get_form_spec.as_ref());
-        let gui = Gui { app, wiring: *wiring, groups, focus_input: true, suggestions_pos: None };
+        let gui = Gui {
+            app,
+            wiring: *wiring,
+            groups,
+            focus_input: true,
+            suggestions_pos: None,
+            side_rows: Vec::new(),
+            side_cursor: 0,
+            side_focus: false,
+        };
 
         let options = eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
@@ -87,14 +96,73 @@ mod imp {
         result.map_err(|e| e.to_string())
     }
 
-    /// Terminal-ish look: monospace text everywhere, tight row spacing, dark theme.
+    /// Terminal look: one monospace face everywhere, no rounded chrome, the flat
+    /// dark palette the TUI paints its rows with, and terminal-tight row spacing.
     fn configure(ctx: &egui::Context) {
+        const BG: egui::Color32 = egui::Color32::from_rgb(0x12, 0x12, 0x14);
         let mut style = (*ctx.style()).clone();
         style.visuals = egui::Visuals::dark();
-        style.spacing.item_spacing = egui::vec2(4.0, 2.0);
+        {
+            let v = &mut style.visuals;
+            v.panel_fill = BG;
+            v.extreme_bg_color = BG;
+            v.faint_bg_color = egui::Color32::from_rgb(0x1c, 0x1c, 0x21);
+            v.window_fill = egui::Color32::from_rgb(0x18, 0x18, 0x1d);
+            v.window_stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_gray(80));
+            v.widgets.noninteractive.bg_stroke = egui::Stroke::NONE;
+            v.widgets.inactive.bg_stroke = egui::Stroke::NONE;
+            v.selection.bg_fill = egui::Color32::from_rgb(0x2a, 0x4a, 0x6a);
+        }
+        style.spacing.item_spacing = egui::vec2(4.0, 0.0);
         style.spacing.button_padding = egui::vec2(4.0, 1.0);
+        style.spacing.menu_margin = egui::Margin::same(4);
         style.text_styles.insert(egui::TextStyle::Monospace, egui::FontId::monospace(13.0));
+        style.text_styles.insert(egui::TextStyle::Body, egui::FontId::monospace(13.0));
+        style.text_styles.insert(egui::TextStyle::Button, egui::FontId::monospace(13.0));
         ctx.set_style(style);
+    }
+
+    /// One terminal row height, used so painted rows line up like TUI lines.
+    const ROW_HEIGHT: f32 = 17.0;
+
+    /// Fill the row a pointer is over, the way the TUI highlights a hovered row.
+    fn row_hover(ui: &egui::Ui, resp: &egui::Response) {
+        if resp.hovered() {
+            ui.painter().rect_filled(
+                resp.rect,
+                0.0,
+                egui::Color32::from_rgba_unmultiplied(255, 255, 255, 18),
+            );
+        }
+    }
+
+    /// A terminal row that can be clicked, painted at one exact line height.
+    fn painted_row(
+        ui: &mut egui::Ui,
+        id: impl std::hash::Hash,
+        text: &str,
+        color: egui::Color32,
+        bg: Option<egui::Color32>,
+    ) -> egui::Response {
+        let width = ui.available_width();
+        ui.push_id(id, |ui| {
+            let (rect, resp) =
+                ui.allocate_exact_size(egui::vec2(width, ROW_HEIGHT), egui::Sense::click());
+            if let Some(fill) = bg {
+                ui.painter().rect_filled(rect, 0.0, fill);
+            } else {
+                row_hover(ui, &resp);
+            }
+            ui.painter().text(
+                egui::pos2(rect.left(), rect.center().y),
+                egui::Align2::LEFT_CENTER,
+                text,
+                egui::FontId::monospace(13.0),
+                color,
+            );
+            resp
+        })
+        .inner
     }
 
     struct Gui {
@@ -105,6 +173,29 @@ mod imp {
         focus_input: bool,
         /// Screen position of the completion floater (top-left corner).
         suggestions_pos: Option<egui::Pos2>,
+        /// Sidebar entries painted this frame, in cursor order.
+        side_rows: Vec<SideRow>,
+        /// Cursor position inside the sidebar, mirroring the TUI list cursor.
+        side_cursor: usize,
+        /// The sidebar owns the keyboard; `> ` marks the cursor row.
+        side_focus: bool,
+    }
+
+    /// What a sidebar row does when it is activated, mirroring the TUI templates.
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum SideKind {
+        Session,
+        Member,
+        PluginName,
+        PluginNs,
+    }
+
+    /// One painted sidebar entry, kept so the cursor can drive the shared actions.
+    struct SideRow {
+        kind: SideKind,
+        name: String,
+        namespace: String,
+        tpl: Option<ui_registry::RegSideItem>,
     }
 
     impl Gui {
@@ -122,29 +213,88 @@ mod imp {
             }
         }
 
+        /// Sidebar keyboard mode, mirroring the TUI list cursor: Up/Down move the
+        /// `>` row, Enter activates it, Esc and typing hand the keyboard back to
+        /// the prompt. The cursor only exists while the sidebar owns the keyboard.
+        fn side_keys(&mut self, ctx: &egui::Context) {
+            if self.app.dialog.is_some() {
+                self.side_focus = false;
+                return;
+            }
+            let input_focused = ctx.memory(|m| m.has_focus(egui::Id::new(Self::INPUT_ID)));
+            if input_focused {
+                self.side_focus = false;
+                return;
+            }
+            if !self.side_focus {
+                return;
+            }
+            // Typing anywhere goes back to the prompt, exactly like the TUI where the
+            // input row is not a focus target that the sidebar can lock out.
+            let typing = ctx.input(|i| {
+                i.events.iter().any(|e| matches!(e, egui::Event::Text(t) if !t.is_empty()))
+            });
+            if typing {
+                self.side_focus = false;
+                self.focus_input = false;
+                ctx.memory_mut(|m| m.request_focus(egui::Id::new(Self::INPUT_ID)));
+                return;
+            }
+            let key = |ctx: &egui::Context, modifiers: egui::Modifiers, k: egui::Key| {
+                ctx.input_mut(|i| i.consume_key(modifiers, k))
+            };
+            let rows = self.side_rows.len();
+            if rows == 0 {
+                return;
+            }
+            if key(ctx, egui::Modifiers::NONE, egui::Key::ArrowDown) {
+                self.side_cursor = (self.side_cursor + 1) % rows;
+            }
+            if key(ctx, egui::Modifiers::NONE, egui::Key::ArrowUp) {
+                self.side_cursor = (self.side_cursor + rows - 1) % rows;
+            }
+            if key(ctx, egui::Modifiers::NONE, egui::Key::Enter) {
+                self.activate_side_row(true);
+            }
+            if key(ctx, egui::Modifiers::NONE, egui::Key::Escape) {
+                self.side_focus = false;
+                self.focus_input = true;
+            }
+        }
+
         /// Menu bar: one native menu per registered group, one item per action.
         fn menubar(&mut self, ctx: &egui::Context) {
             let mut chosen: Option<Action> = None;
             let show_sidebar = self.app.show_sidebar();
             let show_status = self.app.show_statusbar();
-            egui::TopBottomPanel::top("tc-menubar").show(ctx, |ui| {
-                egui::menu::bar(ui, |ui| {
-                    for group in &self.groups {
-                        ui.menu_button(&group.name, |ui| {
-                            for item in &group.items {
-                                if !tui::menu_item_visible(&item.action, show_sidebar, show_status)
-                                {
-                                    continue;
+            egui::TopBottomPanel::top("tc-menubar")
+                .frame(egui::Frame::default().inner_margin(egui::Margin::symmetric(4, 1)))
+                .show(ctx, |ui| {
+                    egui::menu::bar(ui, |ui| {
+                        for group in &self.groups {
+                            let title = if group.accel == '\0' {
+                                group.name.clone()
+                            } else {
+                                format!("{}({})", group.name, group.accel.to_ascii_uppercase())
+                            };
+                            ui.menu_button(title, |ui| {
+                                for item in &group.items {
+                                    if !tui::menu_item_visible(
+                                        &item.action,
+                                        show_sidebar,
+                                        show_status,
+                                    ) {
+                                        continue;
+                                    }
+                                    if ui.button(&item.label).clicked() {
+                                        chosen = Some(item.action.clone());
+                                        ui.close_menu();
+                                    }
                                 }
-                                if ui.button(&item.label).clicked() {
-                                    chosen = Some(item.action.clone());
-                                    ui.close_menu();
-                                }
-                            }
-                        });
-                    }
+                            });
+                        }
+                    });
                 });
-            });
             if let Some(action) = chosen {
                 tui::run_action(
                     &mut self.app,
@@ -162,15 +312,20 @@ mod imp {
             }
             let text = tui::status_text(&self.app.bottom_fragments);
             egui::TopBottomPanel::bottom("tc-status")
-                .frame(egui::Frame::default().fill(egui::Color32::from_rgb(28, 32, 40)))
+                .frame(
+                    egui::Frame::default()
+                        .fill(egui::Color32::from_rgb(0x1c, 0x1c, 0x21))
+                        .inner_margin(egui::Margin::symmetric(6, 2)),
+                )
                 .show(ctx, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label(
-                            egui::RichText::new(text)
+                    ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(format!(" {text}"))
                                 .monospace()
                                 .color(egui::Color32::from_gray(215)),
-                        );
-                    });
+                        )
+                        .truncate(),
+                    );
                 });
         }
 
@@ -182,23 +337,34 @@ mod imp {
             self.input_keys(ctx);
 
             let mut submit = false;
-            egui::TopBottomPanel::bottom("tc-input").show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new(">").monospace());
-                    let edit = egui::TextEdit::singleline(&mut self.app.input)
-                        .id(egui::Id::new(Self::INPUT_ID))
-                        .font(egui::TextStyle::Monospace)
-                        .desired_width(f32::INFINITY);
-                    let resp = ui.add(edit);
-                    if self.focus_input {
-                        self.focus_input = false;
-                        resp.request_focus();
-                    }
-                    // Anchor the completion floater directly above the prompt.
-                    self.suggestions_pos = Some(egui::pos2(resp.rect.left(), resp.rect.top()));
-                    submit = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            egui::TopBottomPanel::bottom("tc-input")
+                .frame(
+                    egui::Frame::default()
+                        .fill(egui::Color32::from_rgb(0x12, 0x12, 0x14))
+                        .inner_margin(egui::Margin::symmetric(6, 2)),
+                )
+                .show(ctx, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            egui::RichText::new(">")
+                                .monospace()
+                                .color(egui::Color32::from_gray(200)),
+                        );
+                        let edit = egui::TextEdit::singleline(&mut self.app.input)
+                            .id(egui::Id::new(Self::INPUT_ID))
+                            .font(egui::TextStyle::Monospace)
+                            .frame(false)
+                            .desired_width(f32::INFINITY);
+                        let resp = ui.add(edit);
+                        if self.focus_input {
+                            self.focus_input = false;
+                            resp.request_focus();
+                        }
+                        // Anchor the completion floater directly above the prompt.
+                        self.suggestions_pos = Some(egui::pos2(resp.rect.left(), resp.rect.top()));
+                        submit = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    });
                 });
-            });
             if submit {
                 self.submit();
             }
@@ -253,7 +419,13 @@ mod imp {
                     .unwrap_or(8.0);
                 egui::SidePanel::left("tc-sidebar")
                     .resizable(false)
-                    .exact_width(sidebar_width(cell))
+                    .show_separator_line(false)
+                    .frame(
+                        egui::Frame::default()
+                            .fill(egui::Color32::from_rgb(0x12, 0x12, 0x14))
+                            .inner_margin(egui::Margin::symmetric(6, 2)),
+                    )
+                    .exact_width(sidebar_width(cell) + 12.0)
                     .show(ctx, |ui| {
                         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                             self.sidebar(ui);
@@ -263,29 +435,36 @@ mod imp {
 
             let mut follow = self.app.follow;
             let mut scrolled_up = false;
-            egui::CentralPanel::default().show(ctx, |ui| {
-                if !follow && ui.button(crate::tr("gui.follow_latest")).clicked() {
-                    follow = true;
-                }
-                egui::ScrollArea::vertical()
-                    .auto_shrink([false, false])
-                    .stick_to_bottom(follow)
-                    .show(ui, |ui| {
-                        if ui.ui_contains_pointer() && ui.input(|i| i.raw_scroll_delta.y < -1.0) {
-                            scrolled_up = true;
-                        }
-                        for line in &self.app.log {
-                            ui.add(
-                                egui::Label::new(
-                                    egui::RichText::new(&line.text)
-                                        .monospace()
-                                        .color(line_color(line.kind)),
-                                )
-                                .wrap_mode(egui::TextWrapMode::Wrap),
-                            );
-                        }
-                    });
-            });
+            egui::CentralPanel::default()
+                .frame(
+                    egui::Frame::default()
+                        .fill(egui::Color32::from_rgb(0x12, 0x12, 0x14))
+                        .inner_margin(egui::Margin::symmetric(6, 2)),
+                )
+                .show(ctx, |ui| {
+                    if !follow && ui.button(crate::tr("gui.follow_latest")).clicked() {
+                        follow = true;
+                    }
+                    egui::ScrollArea::vertical()
+                        .auto_shrink([false, false])
+                        .stick_to_bottom(follow)
+                        .show(ui, |ui| {
+                            if ui.ui_contains_pointer() && ui.input(|i| i.raw_scroll_delta.y < -1.0)
+                            {
+                                scrolled_up = true;
+                            }
+                            for line in &self.app.log {
+                                ui.add(
+                                    egui::Label::new(
+                                        egui::RichText::new(&line.text)
+                                            .monospace()
+                                            .color(line_color(line.kind)),
+                                    )
+                                    .wrap_mode(egui::TextWrapMode::Wrap),
+                                );
+                            }
+                        });
+                });
             if scrolled_up {
                 follow = false;
             }
@@ -298,9 +477,8 @@ mod imp {
             let sections = self.app.side_sections.clone();
             for (i, section) in sections.iter().enumerate() {
                 let open = *self.app.side_open.get(&section.id).unwrap_or(&section.default_open);
-                let header = tui::section_header_text(&section.title, if open { "#" } else { ">" });
-                let resp =
-                    ui.add(egui::Button::new(egui::RichText::new(header).monospace()).frame(false));
+                let glyph = if open { "#" } else { ">" };
+                let resp = Self::side_header(ui, &section.id, &section.title, glyph);
                 if resp.clicked() {
                     self.app.side_open.insert(section.id.clone(), !open);
                 }
@@ -319,12 +497,15 @@ mod imp {
                     "members" => self.sidebar_members(ui, &templates, i),
                     "plugins" => self.sidebar_plugins(ui, &templates, i),
                     _ => {
-                        ui.label(
-                            egui::RichText::new(format!("  {}", crate::tr("tui.none"))).monospace(),
+                        painted_row(
+                            ui,
+                            ("tc-side-other-none", &section.id),
+                            &format!("   {}", crate::tr("tui.none")),
+                            egui::Color32::from_gray(160),
+                            None,
                         );
                     }
                 }
-                ui.add_space(2.0);
             }
         }
 
@@ -340,23 +521,31 @@ mod imp {
                     .current_freq
                     .clone()
                     .unwrap_or_else(|| crate::tr("tui.not_joined").to_string());
-                ui.label(egui::RichText::new(format!("  {freq}")).monospace());
+                painted_row(
+                    ui,
+                    ("tc-side-freq", section),
+                    &format!("   {freq}"),
+                    egui::Color32::from_gray(160),
+                    None,
+                );
                 return;
             }
             let sessions = self.app.sessions.clone();
-            for (row, s) in sessions.iter().enumerate() {
+            for s in &sessions {
                 let tpl = tui::find_template(templates, 0, s.current).cloned();
                 let (prefix, text) = match &tpl {
                     Some(t) => (t.prefix.clone(), tui::fill_side_label(&t.label, &s.name, "")),
                     None => ("  ".to_string(), s.name.clone()),
                 };
                 let highlight = s.current && tpl.as_ref().map(|t| t.highlight).unwrap_or(true);
-                let resp = Self::side_row(ui, &format!("{prefix}{text}"), highlight, section, row);
-                if resp.clicked() {
-                    self.app.handle_side_action(tpl.as_ref(), &s.name, "", false);
-                }
-                if resp.double_clicked() {
-                    self.app.handle_side_action(tpl.as_ref(), &s.name, "", true);
+                let row = SideRow {
+                    kind: SideKind::Session,
+                    name: s.name.clone(),
+                    namespace: String::new(),
+                    tpl,
+                };
+                if self.side_row(ui, &format!("{prefix}{text}"), highlight, row) {
+                    self.activate_side_row(false);
                 }
             }
         }
@@ -368,22 +557,30 @@ mod imp {
             section: usize,
         ) {
             if self.app.members.is_empty() {
-                ui.label(egui::RichText::new(format!("  {}", crate::tr("tui.none"))).monospace());
+                painted_row(
+                    ui,
+                    ("tc-side-members-none", section),
+                    &format!("   {}", crate::tr("tui.none")),
+                    egui::Color32::from_gray(160),
+                    None,
+                );
                 return;
             }
             let members = self.app.members.clone();
-            for (row, name) in members.iter().enumerate() {
+            for name in &members {
                 let tpl = tui::find_template(templates, 0, false).cloned();
                 let text = match &tpl {
                     Some(t) => format!("{}{}", t.prefix, tui::fill_side_label(&t.label, name, "")),
                     None => format!("  {name}"),
                 };
-                let resp = Self::side_row(ui, &text, false, section, row);
-                if resp.clicked() {
-                    self.app.handle_side_action(tpl.as_ref(), name, "", false);
-                }
-                if resp.double_clicked() {
-                    self.app.handle_side_action(tpl.as_ref(), name, "", true);
+                let row = SideRow {
+                    kind: SideKind::Member,
+                    name: name.clone(),
+                    namespace: String::new(),
+                    tpl,
+                };
+                if self.side_row(ui, &text, false, row) {
+                    self.activate_side_row(false);
                 }
             }
         }
@@ -395,11 +592,17 @@ mod imp {
             section: usize,
         ) {
             if self.app.plugins.is_empty() {
-                ui.label(egui::RichText::new(format!("  {}", crate::tr("tui.none"))).monospace());
+                painted_row(
+                    ui,
+                    ("tc-side-plugins-none", section),
+                    &format!("   {}", crate::tr("tui.none")),
+                    egui::Color32::from_gray(160),
+                    None,
+                );
                 return;
             }
             let plugins = self.app.plugins.clone();
-            for (row, p) in plugins.iter().enumerate() {
+            for p in &plugins {
                 let ns_label =
                     if p.active { format!("{}*", p.namespace) } else { p.namespace.clone() };
                 let tpl0 = tui::find_template(templates, 0, false).cloned();
@@ -409,12 +612,14 @@ mod imp {
                     }
                     None => format!("  • {}", p.name),
                 };
-                let resp = Self::side_row(ui, &primary, false, section, row * 2);
-                if resp.clicked() {
-                    self.app.handle_side_action(tpl0.as_ref(), &p.name, "", false);
-                }
-                if resp.double_clicked() {
-                    self.app.handle_side_action(tpl0.as_ref(), &p.name, "", true);
+                let row = SideRow {
+                    kind: SideKind::PluginName,
+                    name: p.name.clone(),
+                    namespace: p.namespace.clone(),
+                    tpl: tpl0,
+                };
+                if self.side_row(ui, &primary, false, row) {
+                    self.activate_side_row(false);
                 }
 
                 let tpl1 = tui::find_template(templates, 1, false).cloned();
@@ -424,33 +629,93 @@ mod imp {
                     }
                     None => format!("  : {ns_label}"),
                 };
-                let resp = Self::side_row(ui, &secondary, false, section, row * 2 + 1);
-                if resp.clicked() {
-                    self.app.handle_side_action(tpl1.as_ref(), "", &p.namespace, false);
-                }
-                if resp.double_clicked() {
-                    self.app.handle_side_action(tpl1.as_ref(), "", &p.namespace, true);
+                let row = SideRow {
+                    kind: SideKind::PluginNs,
+                    name: String::new(),
+                    namespace: p.namespace.clone(),
+                    tpl: tpl1,
+                };
+                if self.side_row(ui, &secondary, false, row) {
+                    self.activate_side_row(false);
                 }
             }
         }
 
-        /// One sidebar entry: a native selectable row, monospace, highlighted when
-        /// it is the current session (the TUI paints those rows green).
+        /// One section header row: title on the left, the `#` / `>` toggle glyph at
+        /// the sidebar's inner edge, exactly where `section_header_text` puts it.
+        fn side_header(ui: &mut egui::Ui, id: &str, title: &str, glyph: &str) -> egui::Response {
+            let width = ui.available_width();
+            ui.push_id(("tc-side-header", id), |ui| {
+                let (rect, resp) =
+                    ui.allocate_exact_size(egui::vec2(width, ROW_HEIGHT), egui::Sense::click());
+                row_hover(ui, &resp);
+                let font = egui::FontId::monospace(13.0);
+                let painter = ui.painter();
+                painter.text(
+                    egui::pos2(rect.left(), rect.center().y),
+                    egui::Align2::LEFT_CENTER,
+                    title,
+                    font.clone(),
+                    egui::Color32::from_gray(225),
+                );
+                painter.text(
+                    egui::pos2(rect.right(), rect.center().y),
+                    egui::Align2::RIGHT_CENTER,
+                    glyph,
+                    font,
+                    egui::Color32::from_gray(225),
+                );
+                resp
+            })
+            .inner
+        }
+
+        /// Paint one sidebar entry, remember it for the cursor, and report a single
+        /// click. The `> ` gutter mirrors the TUI list cursor, which only appears
+        /// while the sidebar owns the keyboard.
         fn side_row(
+            &mut self,
             ui: &mut egui::Ui,
             text: &str,
             highlight: bool,
-            section: usize,
-            row: usize,
-        ) -> egui::Response {
-            let mut rich = egui::RichText::new(text).monospace();
-            if highlight {
-                rich = rich.color(egui::Color32::from_rgb(0x3f, 0xa6, 0x4f));
+            row: SideRow,
+        ) -> bool {
+            let idx = self.side_rows.len();
+            self.side_rows.push(row);
+            let cursor = self.side_focus && self.side_cursor == idx;
+            let gutter = if cursor { "> " } else { "  " };
+            let color = if highlight {
+                egui::Color32::from_rgb(0x3f, 0xa6, 0x4f)
+            } else if cursor {
+                egui::Color32::from_gray(240)
+            } else {
+                egui::Color32::from_gray(205)
+            };
+            let bg = cursor.then_some(egui::Color32::from_rgb(0x24, 0x33, 0x28));
+            let resp = painted_row(ui, ("tc-side-row", idx), &format!("{gutter}{text}"), color, bg);
+            if resp.clicked() {
+                self.side_cursor = idx;
+                self.side_focus = true;
+                return true;
             }
-            ui.push_id((section, row), |ui| {
-                ui.add(egui::Label::new(rich).sense(egui::Sense::click()))
-            })
-            .inner
+            if resp.double_clicked() {
+                self.side_cursor = idx;
+                self.side_focus = true;
+                self.activate_side_row(true);
+            }
+            false
+        }
+
+        /// Run the action bound to the row under the sidebar cursor.
+        fn activate_side_row(&mut self, activate: bool) {
+            let Some(row) = self.side_rows.get(self.side_cursor) else { return };
+            let (name, ns, tpl) = (row.name.clone(), row.namespace.clone(), row.tpl.clone());
+            match row.kind {
+                SideKind::PluginNs => {
+                    self.app.handle_side_action(tpl.as_ref(), "", &ns, activate);
+                }
+                _ => self.app.handle_side_action(tpl.as_ref(), &name, "", activate),
+            }
         }
 
         /// Completion floater: the TUI's `suggestions` list above the input row.
@@ -478,8 +743,11 @@ mod imp {
                         for (offset, cand) in cands[start..end].iter().enumerate() {
                             let idx = start + offset;
                             let selected = self.app.completion_active && idx == self.app.comp_idx;
-                            let resp = ui
-                                .selectable_label(selected, egui::RichText::new(cand).monospace());
+                            let marker = if selected { ">" } else { " " };
+                            let resp = ui.selectable_label(
+                                selected,
+                                egui::RichText::new(format!("{marker} {cand}")).monospace(),
+                            );
                             if resp.hovered() {
                                 hovered = Some(idx);
                             }
@@ -500,9 +768,11 @@ mod imp {
         }
 
         /// Modal dialog: connect form, command form, danger confirmation, info.
-        fn dialog(&mut self, ctx: &egui::Context) {
+        fn dialog(&mut self, ctx: &egui::Context, keys: bool) {
             let Some(kind) = self.app.dialog.as_ref().map(DialogKind::of) else { return };
-            self.dialog_keys(ctx, kind);
+            if keys {
+                self.dialog_keys(ctx, kind);
+            }
             if self.app.dialog.is_none() {
                 return;
             }
@@ -556,9 +826,15 @@ mod imp {
                 .collapsible(false)
                 .resizable(false)
                 .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+                .default_width(640.0)
                 .show(ctx, |ui| {
+                    ui.set_min_width(600.0);
                     for line in &lines {
-                        ui.label(egui::RichText::new(line).monospace());
+                        // Terminal lines stay whole: the TUI never wraps dialog text.
+                        ui.add(
+                            egui::Label::new(egui::RichText::new(line).monospace())
+                                .wrap_mode(egui::TextWrapMode::Extend),
+                        );
                     }
                     if ui.button(crate::tr("dialog.close")).clicked() {
                         close = true;
@@ -639,6 +915,7 @@ mod imp {
                             ui.label(egui::RichText::new(username.as_str()).monospace());
                         }
                     }
+                    ui.add_space(4.0);
                     ui.horizontal(|ui| {
                         advance = ui.button(crate::tr("dialog.next")).clicked();
                         cancel = ui.button(crate::tr("dialog.cancel")).clicked();
@@ -692,10 +969,11 @@ mod imp {
                                 let idx = start + offset;
                                 let selected =
                                     self.app.completion_active && idx == self.app.comp_idx;
+                                let marker = if selected { ">" } else { " " };
                                 if ui
                                     .selectable_label(
                                         selected,
-                                        egui::RichText::new(cand).monospace(),
+                                        egui::RichText::new(format!("{marker} {cand}")).monospace(),
                                     )
                                     .clicked()
                                 {
@@ -704,6 +982,7 @@ mod imp {
                             }
                         });
                     }
+                    ui.add_space(4.0);
                     let last = form.focus + 1 >= form.spec.fields.len();
                     ui.horizontal(|ui| {
                         let next = if last {
@@ -772,12 +1051,27 @@ mod imp {
             let cadence = if self.app.is_busy() { 50 } else { 100 };
             ctx.request_repaint_after(std::time::Duration::from_millis(cadence));
 
+            // Sidebar rows are rebuilt every frame; the cursor survives and is
+            // clamped once the new snapshot is known.
+            self.side_rows.clear();
+            self.side_keys(ctx);
+            if self.side_cursor >= self.side_rows.len().max(1) {
+                self.side_cursor = self.side_rows.len().saturating_sub(1);
+            }
+
+            // A command submitted this frame can open a dialog; the very key that
+            // submitted it must not also drive that dialog, so only dialogs that
+            // already existed take key input.
+            let had_dialog = self.app.dialog.is_some();
             self.menubar(ctx);
             self.status_bar(ctx);
             self.input_bar(ctx);
             self.body(ctx);
             self.suggestions(ctx);
-            self.dialog(ctx);
+            self.dialog(ctx, had_dialog);
+            if self.side_cursor >= self.side_rows.len() {
+                self.side_cursor = self.side_rows.len().saturating_sub(1);
+            }
         }
     }
 
@@ -858,20 +1152,32 @@ mod imp {
                 groups: Vec::new(),
                 focus_input: true,
                 suggestions_pos: None,
+                side_rows: Vec::new(),
+                side_cursor: 0,
+                side_focus: false,
             }
         }
 
         /// Collect every text the frame painted, so tests can assert on the layout
         /// without a window, a GPU or an event loop.
         fn painted_text(gui: &mut Gui) -> Vec<String> {
+            painted_text_with(gui, Vec::new())
+        }
+
+        /// Same as [`painted_text`], with synthetic input events for key handling.
+        fn painted_text_with(gui: &mut Gui, events: Vec<egui::Event>) -> Vec<String> {
             let ctx = egui::Context::default();
             let input = egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
                     egui::Pos2::ZERO,
                     egui::vec2(1100.0, 720.0),
                 )),
+                events,
                 ..Default::default()
             };
+            // Two frames on one context: areas and windows measure themselves on
+            // the frame they first appear, so only the second frame paints them.
+            let _ = ctx.run(input.clone(), |ctx| gui.frame(ctx));
             let output = ctx.run(input, |ctx| gui.frame(ctx));
             let mut texts = Vec::new();
             for clipped in output.shapes {
@@ -925,6 +1231,43 @@ mod imp {
                 gui.app.log.iter().any(|l| l.kind == LineKind::Cmd && l.text.contains("zzz_probe"))
             );
             assert!(gui.app.input.is_empty(), "input cleared after submit");
+        }
+
+        /// The sidebar cursor is the TUI list cursor: `> ` gutter on the focused row
+        /// and no cursor at all while the prompt owns the keyboard.
+        #[test]
+        fn sidebar_cursor_marks_the_focused_row() {
+            let mut gui = gui();
+            let _ = painted_text(&mut gui);
+            assert!(
+                gui.side_rows.iter().any(|r| r.kind == SideKind::Session),
+                "sidebar row recorded"
+            );
+            assert!(!gui.side_focus, "prompt owns the keyboard at startup");
+            gui.side_focus = true;
+            gui.side_cursor = 0;
+            let texts = painted_text(&mut gui);
+            assert!(
+                texts.iter().any(|t| t.starts_with("> ")),
+                "cursor gutter painted on the focused row: {texts:?}"
+            );
+            // Typing hands the keyboard back to the prompt instead of being eaten.
+            let typing = vec![egui::Event::Text("x".into())];
+            let _ = painted_text_with(&mut gui, typing);
+            assert!(!gui.side_focus, "typing returns focus to the prompt");
+        }
+
+        /// Registry dialogs are real windows: the info dialog paints its title.
+        #[test]
+        fn info_dialog_paints_as_a_window() {
+            let mut gui = gui();
+            gui.app.dialog = Some(crate::tui::Dialog::Info {
+                title: "About".into(),
+                lines: vec!["cli 0.1.0".into()],
+            });
+            let texts = painted_text(&mut gui);
+            assert!(texts.iter().any(|t| t == "About"), "dialog title painted: {texts:?}");
+            assert!(texts.iter().any(|t| t.contains("cli 0.1.0")), "dialog body painted");
         }
 
         /// Backspace-style editing stays possible: the text field owns the buffer.

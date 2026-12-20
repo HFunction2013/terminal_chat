@@ -34,7 +34,7 @@ If your build has no GUI (plain `tccli`), `--gui` prints `GUI support is not com
 | Area | Content | Native control |
 | --- | --- | --- |
 | Menu bar | Groups registered by plugins, plus `File → Exit` and the `Help` group; entries whose visibility toggle would be a no-op are hidden | menu buttons with drop-down items |
-| Sidebar (26 cells) | Sessions, members and plugins from the registry; the current session is green; `name*` marks a mounted namespace | section headers that collapse, clickable rows |
+| Sidebar (26 cells) | Sessions, members and plugins from the registry; the current session is green; `name*` marks a mounted namespace; a `>` gutter marks the row the keyboard is on | section headers that collapse, clickable rows |
 | Chat log | Command echoes (`tc> …`), command output and server pushes, coloured per line kind | scrollable text (monospace) |
 | Prompt row | `> ` plus the command being typed | single-line text field |
 | Completion floater | Candidates for the current word, up to 5 rows, following the highlight | floating list of clickable rows |
@@ -46,12 +46,15 @@ If your build has no GUI (plain `tccli`), `--gui` prints `GUI support is not com
 | Input | Effect |
 | --- | --- |
 | Enter | Run the typed command; in a dialog, advance to the next field |
-| ↑ / ↓ | Move through the completion list |
+| ↑ / ↓ | Move through the completion list, or through the sidebar while it holds the keyboard |
 | Shift+↑ / Shift+↓ | Walk the command history (same ring as the REPL) |
 | Tab | Accept the highlighted completion |
 | Esc | Close the completion floater; in a dialog, cancel |
 | Ctrl+Q | Close the window (same as the TUI quit key) |
 | Mouse | Click a menu, collapse a sidebar section, click an entry to insert its name (double-click runs its command), click a completion, scroll the log |
+| Typing | Always reaches the prompt, even right after a sidebar click |
+
+The sidebar takes the keyboard when you click one of its entries: the clicked row gets the `> ` gutter and green background, ↑/↓ walk the entries and Enter runs the row's command. Typing, clicking the prompt or pressing Esc hands the keyboard back. This is the TUI list cursor, not a separate concept.
 
 `exit`/`quit` typed into the prompt close the window, exactly as they leave the TUI.
 

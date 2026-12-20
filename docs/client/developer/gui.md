@@ -54,6 +54,11 @@ Panel stacking order reproduces the TUI rows: `TopBottomPanel::top("tc-menubar")
 
 Key bindings mirror `resolve_input_action` in the TUI: ↑/↓ drive completions, Shift+↑/↓ walk history, Tab accepts, Esc closes, Enter submits (`App::submit` → `execute_or_dialog`). Keys are consumed through `ctx.input_mut(|i| i.consume_key(..))` *before* the text field is built so they never leak into the buffer.
 
+Frame order matters and is fixed: `App::pump` → `Gui::side_keys` → menu bar → status bar → prompt row → body (sidebar + log) → completion floater → dialog. Two rules follow from it:
+
+- **Sidebar cursor.** Clicking a sidebar row sets `side_focus`; `Gui::side_rows` is rebuilt every frame in paint order, so `side_cursor` is an index into that vector and is clamped after the rebuild. While `side_focus` is set the focused row paints the TUI `> ` gutter and a green background. `side_keys` also watches for `Event::Text` and hands the keyboard back to the prompt (`memory.request_focus`) so typing is never swallowed by the sidebar.
+- **Dialogs never see the key that opened them.** `Gui::frame` records `had_dialog` before drawing the prompt row, and `Gui::dialog(ctx, keys)` only consumes keys when the dialog already existed. Without this, the Enter that turned `about` into a modal closed it again in the same frame.
+
 ## Testing
 
 The window itself is not unit-tested (it is egui's job to paint), but the two things that can regress are covered headlessly — no window, GPU or event loop:
@@ -61,6 +66,10 @@ The window itself is not unit-tested (it is egui's job to paint), but the two th
 - `gui::imp::tests::frame_paints_the_tui_regions` builds a `Gui` with stub core symbols, runs one frame through `egui::Context::run` on an in-memory `RawInput`, walks the returned shapes for text, and asserts the prompt row, sidebar header, sidebar entry and log lines were painted.
 - `submitted_line_echoes_into_the_log` asserts Enter runs through `App::submit` and the `tc> …` echo line appears.
 - `gui_view` tests pin the 26-cell sidebar width and that every log line kind keeps a distinct colour.
+- `sidebar_cursor_marks_the_focused_row` asserts the `> ` gutter appears only while the sidebar owns the keyboard and that typing releases it.
+- `info_dialog_paints_as_a_window` asserts a registry dialog is a real window with its title and body.
+
+The helpers run **two frames per `egui::Context`**: areas and windows measure themselves on the frame they first appear, so a single frame would report an empty dialog.
 
 Run them with:
 
