@@ -199,11 +199,17 @@ zh = "命令历史已清空。"
 zh-tw = "命令歷史已清空。"
 ja = "コマンド履歴を消去しました。"
 
+[history.no_match]
+en = "No matching commands."
+zh = "没有匹配的命令。"
+zh-tw = "沒有符合的命令。"
+ja = "一致するコマンドがありません。"
+
 [history.usage]
-en = "Usage: history | history clear"
-zh = "用法：history | history clear"
-zh-tw = "用法：history | history clear"
-ja = "使い方: history | history clear"
+en = "Usage: history | history <N> | history search <keyword> | history clear"
+zh = "用法：history | history <N> | history search <关键字> | history clear"
+zh-tw = "用法：history | history <N> | history search <關鍵字> | history clear"
+ja = "使い方: history | history <N> | history search <キーワード> | history clear"
 
 [help.line1]
 en = "Built-in: exit/quit/q  quit | clear  clear log | version  version | build_info  build info"
@@ -230,10 +236,10 @@ zh-tw = "          show active_users | show active_freqs | workspace list | ls |
 ja = "          show active_users | show active_freqs | workspace list | ls | upload | download"
 
 [help.line5]
-en = "History: history  list stored commands | history clear  forget them"
-zh = "历史：history  列出已存命令 | history clear  清空历史"
-zh-tw = "歷史：history  列出已存命令 | history clear  清空歷史"
-ja = "履歴: history  保存済みコマンド一覧 | history clear  履歴を消去"
+en = "History: history [<N>]  list or last N | history search <keyword>  filter | history clear  forget them"
+zh = "历史：history [<N>]  列出或最近 N 条 | history search <关键字>  搜索 | history clear  清空历史"
+zh-tw = "歷史：history [<N>]  列出或最近 N 條 | history search <關鍵字>  搜尋 | history clear  清空歷史"
+ja = "履歴: history [<N>]  一覧または直近 N 件 | history search <キーワード>  検索 | history clear  履歴を消去"
 
 [tui.interrupt]
 en = "^C Interrupting current command."

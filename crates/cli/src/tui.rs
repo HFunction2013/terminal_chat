@@ -812,6 +812,28 @@ impl App {
         }
     }
 
+    /// 由当前全局选项解析历史文件路径（PORTABLE + HISTORY_FILE，#198）。
+    ///
+    /// 每次使用时现算而不是只在启动时算一次，`setg HISTORY_FILE` /
+    /// `setg PORTABLE` 才能不重启即生效。没有选项回调（测试桩）时返回 `None`。
+    fn live_history_path(&self) -> Option<PathBuf> {
+        let get = self.get_option?;
+        let portable = crate::host_api::opt_get_effective(None, &get, "PORTABLE");
+        let file = crate::host_api::opt_get_effective(None, &get, "HISTORY_FILE");
+        Some(crate::history::path(crate::history::truthy(&portable), Some(file.as_str())))
+    }
+
+    /// 选项把历史路径改到了别处时，从新文件重载内存历史，让三端视图与磁盘一致。
+    fn sync_history_path(&mut self) {
+        let Some(path) = self.live_history_path() else { return };
+        if self.history_path.as_deref() == Some(path.as_path()) {
+            return;
+        }
+        self.history = crate::history::load(&path);
+        self.history_idx = None;
+        self.history_path = Some(path);
+    }
+
     /// 历史上翻：取更早一条命令。
     pub(crate) fn history_prev(&mut self) {
         if self.history.is_empty() {
@@ -1611,9 +1633,11 @@ impl Wiring {
         app.remote_list_dir = self.remote_list_dir;
         app.is_connected = self.is_connected;
         // 历史文件：PORTABLE 决定目录归属（便携配置整体随工作目录走），
-        // 三种前端共用同一个 `.tcclihistory`（#192）。
+        // HISTORY_FILE 可显式指定路径（#198）；三种前端共用同一个 `.tcclihistory`（#192）。
         let portable = crate::host_api::opt_get_effective(None, &self.get_option, "PORTABLE");
-        let history_path = crate::history::path(crate::history::truthy(&portable));
+        let file = crate::host_api::opt_get_effective(None, &self.get_option, "HISTORY_FILE");
+        let history_path =
+            crate::history::path(crate::history::truthy(&portable), Some(file.as_str()));
         app.history = crate::history::load(&history_path);
         app.history_path = Some(history_path);
         app.set_interrupted = self.set_interrupted;
@@ -2822,18 +2846,13 @@ fn try_builtin(app: &mut App, argv: &[String]) -> bool {
             true
         }
         "history" => {
-            match argv.get(1).map(|s| s.as_str()) {
-                // `history` 列出全部（仅当前进程看到的文件内容）；
-                // `history clear` 同时抹掉内存与文件，二者不能只清一边。
-                None | Some("list") => {
-                    if app.history.is_empty() {
-                        app.push_line(crate::tr("history.empty").to_string(), LineKind::System);
-                    } else {
-                        let lines = crate::history::numbered(&app.history);
-                        app.present_info(crate::tr("history.title").to_string(), lines);
-                    }
-                }
-                Some("clear") => {
+            // `setg HISTORY_FILE` 可能刚把历史换了文件：先对齐再读（#198）。
+            app.sync_history_path();
+            match crate::history::parse_query(&argv[1..]) {
+                // `history` / `history list` 列出全部，`history <N>` 只看最近 N 条，
+                // `history search <kw>` 按关键字过滤（#197）；仅当前进程看到的文件内容。
+                Some(query) if query == crate::history::Query::Clear => {
+                    // `history clear` 同时抹掉内存与文件，二者不能只清一边。
                     app.history.clear();
                     app.history_idx = None;
                     if let Some(path) = app.history_path.clone() {
@@ -2841,7 +2860,17 @@ fn try_builtin(app: &mut App, argv: &[String]) -> bool {
                     }
                     app.push_line(crate::tr("history.cleared").to_string(), LineKind::Result);
                 }
-                Some(_) => app.push_line(crate::tr("history.usage").to_string(), LineKind::System),
+                Some(query) => {
+                    let rows = crate::history::rows(&app.history, &query);
+                    if !rows.is_empty() {
+                        app.present_info(crate::tr("history.title").to_string(), rows);
+                    } else if app.history.is_empty() {
+                        app.push_line(crate::tr("history.empty").to_string(), LineKind::System);
+                    } else {
+                        app.push_line(crate::tr("history.no_match").to_string(), LineKind::System);
+                    }
+                }
+                None => app.push_line(crate::tr("history.usage").to_string(), LineKind::System),
             }
             true
         }
@@ -3199,6 +3228,8 @@ pub(crate) fn submit(app: &mut App, run_command: &RunCommandFn, output_drain: &O
     }
     app.history_idx = None;
     if !crate::history::is_history_builtin(&cmd) {
+        // `setg HISTORY_FILE` 之后提交的命令要写进新文件（#198）。
+        app.sync_history_path();
         app.history.push(cmd.clone());
         // Keep the in-memory ring as deep as the file it mirrors, so a long
         // session cannot grow it without bound.
@@ -4221,6 +4252,92 @@ mod tests {
         assert!(app.dialog.is_none());
         assert!(app.log.iter().any(|l| l.text == crate::tr("history.empty")));
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn history_tail_and_search_filter_the_listing() {
+        let path = temp_history("filter");
+        let mut app = App::new();
+        app.history_path = Some(path.clone());
+        for cmd in ["connect", "msg hello", "ls", "msg hi"] {
+            app.input = cmd.into();
+            submit(&mut app, &STUB_RUN, &STUB_DRAIN);
+            app.dialog = None;
+        }
+        // history <N>: only the newest N entries, numbered by their real position.
+        app.input = "history 2".into();
+        submit(&mut app, &STUB_RUN, &STUB_DRAIN);
+        let Some(Dialog::Info { lines, .. }) = &app.dialog else {
+            panic!("expected the history dialog");
+        };
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert!(lines[0].contains("ls") && lines[1].contains("msg hi"), "{lines:?}");
+        app.dialog = None;
+        // history search <keyword>: case-insensitive substring over the whole list.
+        app.input = "history search MSG".into();
+        submit(&mut app, &STUB_RUN, &STUB_DRAIN);
+        let Some(Dialog::Info { lines, .. }) = &app.dialog else {
+            panic!("expected the history dialog");
+        };
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert!(lines.iter().all(|l| l.contains("msg")), "{lines:?}");
+        app.dialog = None;
+        // No match is a plain message, not an empty dialog.
+        app.input = "history search nope".into();
+        submit(&mut app, &STUB_RUN, &STUB_DRAIN);
+        assert!(app.dialog.is_none());
+        assert!(app.log.iter().any(|l| l.text == crate::tr("history.no_match")));
+        // An unknown argument prints the usage line.
+        app.input = "history nope".into();
+        submit(&mut app, &STUB_RUN, &STUB_DRAIN);
+        assert!(app.dialog.is_none());
+        assert!(app.log.iter().any(|l| l.text == crate::tr("history.usage")));
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn history_file_option_redirects_the_live_history() {
+        use std::sync::Mutex;
+        static FILES: Mutex<Option<String>> = Mutex::new(None);
+        unsafe extern "C" fn option_for(
+            key: &safer_ffi::String,
+            out: Out<'_, TaggedOption<safer_ffi::String>>,
+        ) -> cli_core_types::Result {
+            let key = key.to_string();
+            let val = if key == "HISTORY_FILE" { FILES.lock().unwrap().clone() } else { None };
+            out.write(val.map(|v| v.into()).into());
+            cli_core_types::Result::success()
+        }
+        let dir = std::env::temp_dir().join(format!("tc-history-opt-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let custom = dir.join("custom.hist");
+        std::fs::write(&custom, "from_file\n").unwrap();
+        *FILES.lock().unwrap() = Some(custom.to_string_lossy().into_owned());
+
+        let mut app = App::new();
+        app.history = vec!["stale".to_string().into()];
+        app.history_path = Some(dir.join("old.hist"));
+        app.get_option = Some(option_for);
+
+        // `history` follows the option: it reloads from the new file.
+        app.input = "history".into();
+        submit(&mut app, &STUB_RUN, &STUB_DRAIN);
+        let Some(Dialog::Info { lines, .. }) = &app.dialog else {
+            panic!("expected the history dialog");
+        };
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(lines[0].contains("from_file"), "{lines:?}");
+        app.dialog = None;
+
+        // Submitted commands are appended to the new file, not the old one.
+        app.input = "connect".into();
+        submit(&mut app, &STUB_RUN, &STUB_DRAIN);
+        assert_eq!(crate::history::load(&custom), vec!["from_file", "connect"]);
+        assert!(!dir.join("old.hist").exists());
+
+        *FILES.lock().unwrap() = None;
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -101,6 +101,7 @@ const BUILTIN_OPTIONS: &[(&str, &str)] = &[
     ("LANGUAGE", "Interface language code"),
     ("LOGLEVEL", "Client log level (error|info|verbose|silly)"),
     ("PORTABLE", "Keep the client data directory under the current working directory (yes/no)"),
+    ("HISTORY_FILE", "Command history file path (overrides the default .tcclihistory location)"),
     ("FEEDBACK", "Website feedback endpoint URL"),
     ("REGISTRY", "Plugin registry directory or URL (no built-in default)"),
     ("SHOW_SIDEBAR", "Show the TUI sidebar (yes/no)"),

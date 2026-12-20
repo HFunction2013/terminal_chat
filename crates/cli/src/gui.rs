@@ -22,7 +22,7 @@
 //! actions, forms, confirmations and server pushes therefore behave identically;
 //! the GUI adds no second implementation of the client.
 
-use crate::gui_view::{line_rgb, sidebar_width};
+use crate::gui_view::{cjk_font_candidates, line_rgb, sidebar_width};
 use crate::tui;
 
 /// Launch the GUI. Without `enable-gui` this reports the missing feature.
@@ -71,6 +71,7 @@ mod imp {
             wiring: *wiring,
             groups,
             focus_input: true,
+            cursor_to_end: false,
             prompt_keys: true,
             suggestions_pos: None,
             side_rows: Vec::new(),
@@ -97,21 +98,36 @@ mod imp {
         result.map_err(|e| e.to_string())
     }
 
-    /// Terminal look: one monospace face everywhere, no rounded chrome, the flat
-    /// dark palette the TUI paints its rows with, and terminal-tight row spacing.
+    /// Terminal look: one monospace face everywhere (with a system CJK face as
+    /// fallback), no rounded chrome, the flat dark palette the TUI paints its
+    /// rows with, and terminal-tight row spacing.
     fn configure(ctx: &egui::Context) {
         const BG: egui::Color32 = egui::Color32::from_rgb(0x12, 0x12, 0x14);
+        // Text has to stay readable on the near-black palette (#200): the egui
+        // dark default for plain labels is gray(140), which washes out here.
+        const TEXT: egui::Color32 = egui::Color32::from_gray(235);
+        install_cjk_fonts(ctx);
         let mut style = (*ctx.style()).clone();
         style.visuals = egui::Visuals::dark();
         {
             let v = &mut style.visuals;
+            // One bright text colour for input text, labels, menu entries,
+            // buttons and dialog text alike.
+            v.override_text_color = Some(TEXT);
             v.panel_fill = BG;
             v.extreme_bg_color = BG;
             v.faint_bg_color = egui::Color32::from_rgb(0x1c, 0x1c, 0x21);
-            v.window_fill = egui::Color32::from_rgb(0x18, 0x18, 0x1d);
-            v.window_stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_gray(80));
+            // Every popup surface — dialogs, menus, the completion floater — is
+            // pure black with a thin gray outline (#200).
+            v.window_fill = egui::Color32::BLACK;
+            v.window_stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_gray(90));
             v.widgets.noninteractive.bg_stroke = egui::Stroke::NONE;
+            v.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0_f32, TEXT);
             v.widgets.inactive.bg_stroke = egui::Stroke::NONE;
+            v.widgets.inactive.fg_stroke = egui::Stroke::new(1.0_f32, TEXT);
+            v.widgets.hovered.fg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::WHITE);
+            v.widgets.active.fg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::WHITE);
+            v.widgets.open.fg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::WHITE);
             v.selection.bg_fill = egui::Color32::from_rgb(0x2a, 0x4a, 0x6a);
         }
         style.spacing.item_spacing = egui::vec2(4.0, 0.0);
@@ -121,6 +137,32 @@ mod imp {
         style.text_styles.insert(egui::TextStyle::Body, egui::FontId::monospace(13.0));
         style.text_styles.insert(egui::TextStyle::Button, egui::FontId::monospace(13.0));
         ctx.set_style(style);
+    }
+
+    /// Add a system CJK face as a fallback for both font families (#199).
+    ///
+    /// egui's bundled fonts only cover Latin and emoji, so without this every
+    /// Chinese label and chat line is painted as tofu boxes. The Latin glyphs
+    /// keep the bundled monospace face; only missing glyphs come from the CJK
+    /// font, because it is appended after the defaults.
+    fn install_cjk_fonts(ctx: &egui::Context) {
+        let Some(bytes) = cjk_font_bytes() else { return };
+        let mut fonts = egui::FontDefinitions::default();
+        fonts
+            .font_data
+            .insert("tc-cjk".to_owned(), std::sync::Arc::new(egui::FontData::from_owned(bytes)));
+        for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+            fonts.families.entry(family).or_default().push("tc-cjk".to_owned());
+        }
+        ctx.set_fonts(fonts);
+    }
+
+    /// Bytes of the first readable candidate from [`cjk_font_candidates`].
+    fn cjk_font_bytes() -> Option<Vec<u8>> {
+        cjk_font_candidates().into_iter().find_map(|path| {
+            let bytes = std::fs::read(&path).ok()?;
+            (!bytes.is_empty()).then_some(bytes)
+        })
     }
 
     /// One terminal row height, used so painted rows line up like TUI lines.
@@ -172,6 +214,9 @@ mod imp {
         groups: Vec<MenuGroup>,
         /// Take keyboard focus back to the input row on the next frame.
         focus_input: bool,
+        /// Put the prompt's editing cursor at the end of the text before the next
+        /// paint (#201): set whenever something other than typing replaced it.
+        cursor_to_end: bool,
         /// Sticky "the prompt owns the arrow keys" flag; see [`Gui::input_keys`].
         prompt_keys: bool,
         /// Screen position of the completion floater (top-left corner).
@@ -207,6 +252,21 @@ mod imp {
         fn submit(&mut self) {
             tui::submit(&mut self.app, &self.wiring.run_command, &self.wiring.output_drain);
             self.focus_input = true;
+            self.cursor_to_end = true;
+        }
+
+        /// Put the prompt's editing cursor at the end of `self.app.input` (#201).
+        ///
+        /// egui keeps the cursor in a per-widget state: when `accept_completion`
+        /// or a history recall replaces the text from outside, the stale cursor
+        /// index would survive, so the next keystroke would land inside the word
+        /// (and the trailing space added by completion would end up after it).
+        fn sync_cursor_to_end(&mut self, ctx: &egui::Context) {
+            let id = egui::Id::new(Self::INPUT_ID);
+            let mut state = egui::TextEdit::load_state(ctx, id).unwrap_or_default();
+            let end = egui::text::CCursor::new(self.app.input.chars().count());
+            state.cursor.set_char_range(Some(egui::text::CCursorRange::one(end)));
+            egui::TextEdit::store_state(ctx, id, state);
         }
 
         fn advance_dialog(&mut self) {
@@ -305,6 +365,8 @@ mod imp {
                     &self.wiring.output_drain,
                     &action,
                 );
+                // A "prefer command line" form action prefills the prompt.
+                self.cursor_to_end = true;
             }
         }
 
@@ -338,6 +400,10 @@ mod imp {
             // into it: Up/Down drive completions, Shift+Up/Down walk history,
             // Tab accepts a completion, Esc closes the floater.
             self.input_keys(ctx);
+            if self.cursor_to_end {
+                self.cursor_to_end = false;
+                self.sync_cursor_to_end(ctx);
+            }
 
             let mut submit = false;
             egui::TopBottomPanel::bottom("tc-input")
@@ -418,10 +484,12 @@ mod imp {
             if key(ctx, egui::Modifiers::SHIFT, egui::Key::ArrowUp) {
                 self.app.history_prev();
                 self.focus_input = true;
+                self.cursor_to_end = true;
             }
             if key(ctx, egui::Modifiers::SHIFT, egui::Key::ArrowDown) {
                 self.app.history_next();
                 self.focus_input = true;
+                self.cursor_to_end = true;
             }
             if key(ctx, egui::Modifiers::NONE, egui::Key::ArrowUp) {
                 self.app.completion_active = true;
@@ -434,6 +502,7 @@ mod imp {
             if key(ctx, egui::Modifiers::NONE, egui::Key::Tab) && !self.app.completions.is_empty() {
                 self.app.accept_completion();
                 self.focus_input = true;
+                self.cursor_to_end = true;
             }
             if key(ctx, egui::Modifiers::NONE, egui::Key::Escape) {
                 self.app.completion_active = false;
@@ -748,6 +817,8 @@ mod imp {
                 }
                 _ => self.app.handle_side_action(tpl.as_ref(), &name, "", activate),
             }
+            // Sidebar actions append the entry name to the prompt.
+            self.cursor_to_end = true;
         }
 
         /// Completion floater: the TUI's `suggestions` list above the input row.
@@ -796,6 +867,7 @@ mod imp {
                 self.app.comp_idx = idx;
                 self.app.accept_completion();
                 self.focus_input = true;
+                self.cursor_to_end = true;
             }
         }
 
@@ -1139,6 +1211,15 @@ mod imp {
             Vec::new().into()
         }
 
+        unsafe extern "C" fn stub_list_commands(
+            out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>,
+        ) -> cli_core_types::Result {
+            let rows: Vec<safer_ffi::String> =
+                ["connect", "copyright"].iter().map(|s| (*s).into()).collect();
+            out.write(rows.into());
+            cli_core_types::Result::success()
+        }
+
         fn wiring() -> Wiring {
             Wiring {
                 run_command: stub_run,
@@ -1183,6 +1264,7 @@ mod imp {
                 wiring: wiring(),
                 groups: Vec::new(),
                 focus_input: true,
+                cursor_to_end: false,
                 prompt_keys: true,
                 suggestions_pos: None,
                 side_rows: Vec::new(),
@@ -1348,6 +1430,55 @@ mod imp {
             gui.app.sessions.push(entry);
             gui.app.handle_side_action(None, "lounge", "", false);
             assert!(gui.app.input.contains("lounge"));
+        }
+
+        /// Tab accepts the completion with its trailing space and moves the
+        /// prompt cursor to the end, so the next keystroke lands after it (#201).
+        #[test]
+        fn tab_completion_appends_a_space_and_puts_the_cursor_at_the_end() {
+            let mut gui = gui();
+            gui.app.list_commands = Some(stub_list_commands);
+            gui.app.input = "con".into();
+            let ctx = egui::Context::default();
+            let id = egui::Id::new(Gui::INPUT_ID);
+            // First frame hands the focus to the prompt.
+            let _ = ctx.run(raw_input(Vec::new()), |ctx| gui.frame(ctx));
+            // Move the cursor into the middle of the word first.
+            press(&ctx, &mut gui, egui::Modifiers::NONE, egui::Key::ArrowLeft);
+            let before = egui::TextEdit::load_state(&ctx, id)
+                .and_then(|s| s.cursor.char_range())
+                .expect("cursor state after moving left");
+            assert_eq!(before.primary.index, 2, "Left moved the cursor off the end");
+            // Tab accepts the completion.
+            press(&ctx, &mut gui, egui::Modifiers::NONE, egui::Key::Tab);
+            assert_eq!(gui.app.input, "connect ", "completion appends the trailing space");
+            let after = egui::TextEdit::load_state(&ctx, id)
+                .and_then(|s| s.cursor.char_range())
+                .expect("cursor state after Tab");
+            assert_eq!(
+                after.primary.index,
+                gui.app.input.chars().count(),
+                "cursor is put at the end of the completed word"
+            );
+            // The next keystroke lands after the trailing space.
+            let _ = ctx.run(raw_input(vec![egui::Event::Text("x".into())]), |ctx| gui.frame(ctx));
+            assert_eq!(gui.app.input, "connect x");
+        }
+
+        /// The configured look: black popups/menus/dialogs and bright text on
+        /// the dark palette (#199, #200).
+        #[test]
+        fn configure_uses_black_popups_and_bright_text() {
+            let ctx = egui::Context::default();
+            configure(&ctx);
+            let style = ctx.style();
+            assert_eq!(style.visuals.window_fill, egui::Color32::BLACK);
+            assert_eq!(style.visuals.window_fill(), egui::Color32::BLACK);
+            let text = style.visuals.override_text_color.expect("override text colour set");
+            assert!(text.r() >= 220, "text is bright: {text:?}");
+            assert!(style.visuals.widgets.inactive.text_color().r() >= 220);
+            assert!(style.visuals.widgets.noninteractive.text_color().r() >= 220);
+            assert!(style.visuals.widgets.hovered.text_color().r() >= 250);
         }
     }
 }

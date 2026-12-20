@@ -36,7 +36,13 @@ means the core path exists but a follow-up remains tracked in its issue.
 | 49 | #194 | implemented | GUI `Shift+↑`/`Shift+↓` reachable: Shift consumed before the bare arrow, `Gui::prompt_keys` keeps focus on the prompt against egui's arrow-key focus navigation; headless regression test |
 | 50 | #195 | implemented | TUI no longer opens the completion floater on an empty prompt |
 | 51 | #193 | implemented | `docs/images/` holds live REPL/TUI/TUI-history/GUI screenshots, referenced from the README and the three-layer docs |
+| 52 | #196 | implemented | REPL type-ahead: keys typed while a command runs are captured (`typeahead.rs`, termios/console mode restored on drop) into `PendingInput`; complete lines run on return, a partial line pre-fills the next prompt; 8 unit tests + tmux live check |
+| 53 | #197 | implemented | `history <N>` and `history search <keyword>` in REPL/TUI/GUI via shared `history::parse_query`/`rows`; original line numbers kept; `history.no_match` + updated usage/help text in all four languages |
+| 54 | #198 | implemented | `HISTORY_FILE` built-in global option (cli-standard `BUILTIN_OPTIONS`); precedence env > option > PORTABLE > data dir; `~` expansion; live reload when the option changes (REPL loop, TUI/GUI `sync_history_path`) |
+| 55 | #199 | implemented | GUI loads a system CJK font at startup (`gui_view::cjk_font_candidates`, `TC_GUI_FONT` override) and appends it to proportional + monospace families; headless candidate test + Xvfb zh_CN live check |
+| 56 | #200 | implemented | GUI text contrast raised (`gray(235)` + bright widget strokes) and menus/popups/dialogs/completion floater use pure black `window_fill`; headless `configure_uses_black_popups_and_bright_text` + Xvfb screenshots |
+| 57 | #201 | implemented | GUI Tab completion / candidate click / history recall / prefill put the cursor at end of line (`cursor_to_end` → `sync_cursor_to_end`) and completion appends a trailing space; headless test types after the cursor |
 
 All items in this sweep are implemented; the issues that tracked them (#150, #169, #170,
-#177, #178, #180, #181, #184, #185) are closed with a summary comment. Remaining gaps, if
+#177, #178, #180, #181, #184, #185, #192–#201) are closed with a summary comment. Remaining gaps, if
 any appear later, are tracked as new issues rather than reopened ones.

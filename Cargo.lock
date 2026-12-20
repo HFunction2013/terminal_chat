@@ -583,6 +583,7 @@ dependencies = [
  "standard-protos",
  "tc-common",
  "which_dylib",
+ "windows-sys 0.61.2",
  "yaml2cmd",
 ]
 

@@ -67,13 +67,20 @@ The sidebar takes the keyboard when you click one of its entries: the clicked ro
 ## Behaviour shared with the terminal front-ends
 
 - Both front-ends drive the same state machine (`tui::App` + `tui::Wiring` + `App::pump`): commands, completion sources, menu actions, sidebar actions, forms, confirmations and pushes are handled by one implementation, not two.
-- The command history is the same `.tcclihistory` file the REPL and the TUI use: `Shift+↑`/`Shift+↓` walk it, `history` lists it, `history clear` empties both the ring and the file. `↑`/`↓` stay bound to completion, so the two popups never fight over the arrow keys.
+- The command history is the same `.tcclihistory` file the REPL and the TUI use: `Shift+↑`/`Shift+↓` walk it, `history` lists it, `history <N>` / `history search <keyword>` filter it, `history clear` empties both the ring and the file, and `setg HISTORY_FILE <path>` switches the file on the fly. `↑`/`↓` stay bound to completion, so the two popups never fight over the arrow keys.
 - Commands are dispatched through the same core router, so aliases, namespaces, forms and every option (`setg LANGUAGE`, `QUIET`, …) behave identically.
+- `Tab` (and clicking a completion candidate) inserts the accepted completion plus a trailing space and puts the cursor at the end of the line, ready for the next argument; the same cursor-at-end rule applies after `Shift+↑`/`Shift+↓`, prefill actions and sidebar inserts.
 - Startup scripts (`~/.tcclirc`, then `./.tcclirc`) run before the window appears.
 - Command output is captured rather than printed to stdout, so a GUI started from a terminal does not scribble over the shell prompt.
 - Commands that block on the network run on a worker thread; the window stays responsive.
 - `setg LANGUAGE` switches plugin text, menu labels and the sidebar immediately; the status bar and prompt follow on the next frame.
 - If you scroll the log up, the window stops following new lines and shows a **Follow latest** button (`gui.follow_latest`) to jump back.
+
+## Fonts and colours
+
+- **CJK text**: the window loads a system CJK font at startup (Microsoft YaHei / SimHei / SimSun / Microsoft JhengHei on Windows, PingFang / Hiragino / STHeiti / Arial Unicode on macOS, Noto Sans CJK / WenQuanYi / Droid Sans Fallback / AR PL UMing on Linux) and appends it as a fallback to both the proportional and the monospace family, so Chinese, Traditional Chinese and Japanese text renders correctly in labels, logs and popups. Set `TC_GUI_FONT=/path/to/font.ttf` (or `.ttc`/`.otf`) to force a specific font file.
+- **Contrast**: body text is light grey (`#EBEBEB`), menu/message text is white on hover or focus, and the background is dark (`#121214`, popups, menus and dialogs `#000000`) so grey text never blends into the background.
+- **Black popups**: completion list, menu drop-downs and dialogs all use a pure black panel with a thin grey border and bright text.
 
 ## Limitations
 

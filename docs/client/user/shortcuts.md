@@ -49,15 +49,16 @@ Parameterized commands open a parameter form when you are not in command-line pr
 
 Launch without `--tui` for the REPL command line:
 
-- `↑` / `↓`: recall command history (also `history` to list it, `history clear` to wipe it).
+- `↑` / `↓`: recall command history (also `history` to list it, `history <N>` for the last N entries, `history search <keyword>` to filter, `history clear` to wipe it).
 - `Tab`: trigger completion for commands, subcommands, and arguments (member names, plugin names, namespaces, remote paths, etc.; candidates come from the current sidebar snapshot and registered options).
 - Press Enter after typing a command to run it; commands run one at a time, and the prompt comes back when the running command finishes, so its output never interleaves with the line you are typing.
+- Keys typed while a command is still running are not lost: they are queued, complete lines are echoed as `tc> …` and run as soon as the command finishes, and a half-typed line is pre-filled into the next prompt for editing (Backspace and Ctrl+U work while typing ahead; Ctrl+C still interrupts the running command).
 
 ![REPL: four clients on one frequency](../../images/repl.png)
 
 ## GUI window
 
-`--gui` (feature `enable-gui`) opens the same layout as the window version of this screen. Keys are the TUI keys — `Shift+↑`/`Shift+↓` for history, `↑`/`↓` for completion, `Tab`, `Enter`, `Esc`, `Ctrl+Q` — plus the mouse: click a menu, a sidebar section, an entry or a completion candidate.
+`--gui` (feature `enable-gui`) opens the same layout as the window version of this screen. Keys are the TUI keys — `Shift+↑`/`Shift+↓` for history, `↑`/`↓` for completion, `Tab`, `Enter`, `Esc`, `Ctrl+Q` — plus the mouse: click a menu, a sidebar section, an entry or a completion candidate. `Tab` (or clicking a candidate) inserts the accepted completion followed by a space and leaves the cursor at the end of the line.
 
 ![GUI window with a live conversation](../../images/gui.png)
 

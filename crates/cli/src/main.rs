@@ -229,6 +229,7 @@ mod tui;
 #[cfg(not(feature = "enable-tui"))]
 #[path = "tui_off.rs"]
 mod tui;
+mod typeahead;
 #[cfg(feature = "enable-tui")]
 mod ui_registry;
 #[cfg(not(feature = "enable-tui"))]
@@ -1068,15 +1069,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut rl = Editor::<ClapHelper, _>::new()?;
     rl.set_helper(Some(helper));
     // 命令历史落盘 `.tcclihistory`：启动时灌入 rustyline，提交时追加；TUI 与 GUI
-    // 走同一个文件，三种前端的 `history` 输出一致（#192）。PORTABLE 决定目录归属。
-    let history_file = {
-        let portable =
-            unsafe { get_cli_core().get::<host_api::GetOptionFn>(b"get_global_option\0") }
-                .ok()
-                .map(|sym| crate::history::truthy(&tui::opt_get_effective(None, &*sym, "PORTABLE")))
-                .unwrap_or(false);
-        crate::history::path(portable)
+    // 走同一个文件，三种前端的 `history` 输出一致（#192）。PORTABLE 决定目录归属，
+    // HISTORY_FILE 显式指定路径（#198）。每次进入提示符前重算，`setg` 即时生效。
+    let get_global: Option<Symbol<host_api::GetOptionFn>> =
+        unsafe { get_cli_core().get(b"get_global_option\0") }.ok();
+    let resolve_history_file = || {
+        let portable = get_global
+            .as_deref()
+            .map(|sym| crate::history::truthy(&tui::opt_get_effective(None, sym, "PORTABLE")))
+            .unwrap_or(false);
+        let file = get_global
+            .as_deref()
+            .map(|sym| tui::opt_get_effective(None, sym, "HISTORY_FILE"))
+            .unwrap_or_default();
+        crate::history::path(portable, Some(file.as_str()))
     };
+    let mut history_file = resolve_history_file();
     for line in crate::history::load(&history_file) {
         let _ = rl.add_history_entry(line);
     }
@@ -1171,11 +1179,35 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
+    // 命令执行期间键入的内容（#196）：完成的行在这里排队，半行留给下一次提示符预填。
+    let mut pending = typeahead::PendingInput::default();
     loop {
         // 检查到期的本地调度任务（schedule / schedule_msg）
         let _ = tasks::check_and_run(&run_command);
+        // `setg HISTORY_FILE` / `setg PORTABLE` 可能改了历史文件（#198）：跟随换文件，
+        // 把 rustyline 的历史同步成新文件内容。
+        let wanted_history = resolve_history_file();
+        if wanted_history != history_file {
+            history_file = wanted_history;
+            let _ = rl.clear_history();
+            for line in crate::history::load(&history_file) {
+                let _ = rl.add_history_entry(line);
+            }
+        }
         // 通知不再每轮轮询：由后台推送线程异步接收并显示在输入行上方。
-        let input = match rl.readline("tc> ") {
+        let mut pre_echoed = false;
+        let read = if let Some(queued) = pending.pop_line() {
+            // 命令跑完前排队的整行：补打提示符回显，走与正常提交相同的流程。
+            println!("{}", repl_echo_line(&queued));
+            pre_echoed = true;
+            Ok(queued)
+        } else if pending.has_partial() {
+            let partial = pending.take_partial();
+            rl.readline_with_initial("tc> ", (&partial, ""))
+        } else {
+            rl.readline("tc> ")
+        };
+        let input = match read {
             Ok(line) => line,
             Err(ReadlineError::Interrupted) => {
                 println!("^C");
@@ -1212,7 +1244,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         // TTY 下 rustyline 已在终端留下 `tc> <输入>` 行，不再重复回显；
         // 管道 / 重定向下 rustyline 不渲染提示符，补打一行保持口径一致。
-        if !io::stdout().is_terminal() {
+        // 排队回放的行已在上面补过回显，不再打第二遍。
+        if !io::stdout().is_terminal() && !pre_echoed {
             println!("{}", repl_echo_line(input));
         }
         match input {
@@ -1253,25 +1286,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 continue;
             }
             _ if input == "history" || input.starts_with("history ") => {
-                let mut parts = input.split_whitespace();
-                let _ = parts.next();
-                match parts.next() {
-                    None | Some("list") => {
-                        let lines = crate::history::load(&history_file);
-                        if lines.is_empty() {
-                            println!("{}", crate::tr("history.empty"));
-                        } else {
-                            for row in crate::history::numbered(&lines) {
-                                println!("{row}");
-                            }
-                        }
-                    }
-                    Some("clear") => {
+                // 参数按 shell 规则切词，关键字可带空格（`history search msg hi`，#197）。
+                let tokens: Vec<String> = shell_words::split(input)
+                    .unwrap_or_else(|_| input.split_whitespace().map(String::from).collect());
+                match crate::history::parse_query(&tokens[1..]) {
+                    Some(crate::history::Query::Clear) => {
+                        // `history clear` 同时抹掉内存（rustyline）与文件，二者不能只清一边。
                         crate::history::clear(&history_file);
                         rl.clear_history()?;
                         println!("{}", crate::tr("history.cleared"));
                     }
-                    Some(_) => eprintln!("{}", crate::tr("history.usage")),
+                    Some(query) => {
+                        let lines = crate::history::load(&history_file);
+                        let rows = crate::history::rows(&lines, &query);
+                        if !rows.is_empty() {
+                            for row in rows {
+                                println!("{row}");
+                            }
+                        } else if lines.is_empty() {
+                            println!("{}", crate::tr("history.empty"));
+                        } else {
+                            println!("{}", crate::tr("history.no_match"));
+                        }
+                    }
+                    None => eprintln!("{}", crate::tr("history.usage")),
                 }
                 continue;
             }
@@ -1332,9 +1370,31 @@ Because everyone deserves a good cup of coffee."
         // 等命令跑完再回到提示符：插件输出是直写终端的，提示符已画出的情况下
         // 会出现「输出压在已输入字符中间」。串行槽位本就不接受第二条命令，
         // 所以等价于用户必须等待；把等待显式化后输出顺序才是可靠的。
+        // 等待期间的键入不能丢（#196）：tty 下切到无回显非规范模式收字节进
+        // 排队缓冲，命令结束后按序回放；半行交给下一次提示符预填。
+        let capture = typeahead::Capture::start();
+        let mut typed: Vec<u8> = Vec::new();
         while cmd_running.load(Ordering::SeqCst) {
-            thread::sleep(Duration::from_millis(5));
+            match &capture {
+                Some(c) => {
+                    typed.clear();
+                    c.read(10, &mut typed);
+                }
+                None => thread::sleep(Duration::from_millis(5)),
+            }
+            if !typed.is_empty() {
+                pending.feed(&typed);
+            }
         }
+        if let Some(c) = &capture {
+            // 收尾再取一次：命令刚好结束时已经按下的字节也归入排队。
+            typed.clear();
+            c.read(0, &mut typed);
+            if !typed.is_empty() {
+                pending.feed(&typed);
+            }
+        }
+        drop(capture);
     }
 
     Ok(())

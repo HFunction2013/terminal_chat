@@ -5,6 +5,60 @@
 
 use crate::tui::LineKind;
 
+/// Font files probed, in order, for CJK glyphs in the GUI (#199).
+///
+/// egui's bundled fonts only cover Latin (plus emoji), so Chinese labels and
+/// command output render as tofu boxes until a system CJK face is added.
+/// `TC_GUI_FONT` (a path to a `.ttf` / `.otf` / `.ttc`) wins when set;
+/// otherwise the well-known faces of Windows, macOS and Linux are tried and
+/// the first readable one is loaded.
+#[allow(dead_code)]
+pub(crate) fn cjk_font_candidates() -> Vec<std::path::PathBuf> {
+    use std::path::PathBuf;
+    let mut out: Vec<PathBuf> = Vec::new();
+    if let Ok(custom) = std::env::var("TC_GUI_FONT") {
+        let custom = custom.trim();
+        if !custom.is_empty() {
+            out.push(PathBuf::from(custom));
+        }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let windir = std::env::var("WINDIR").unwrap_or_else(|_| r"C:\Windows".to_string());
+        for name in ["msyh.ttc", "msyh.ttf", "simhei.ttf", "simsun.ttc", "msjh.ttc"] {
+            out.push(PathBuf::from(&windir).join("Fonts").join(name));
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        for path in [
+            "/System/Library/Fonts/PingFang.ttc",
+            "/System/Library/Fonts/Hiragino Sans GB.ttc",
+            "/System/Library/Fonts/STHeiti Light.ttc",
+            "/Library/Fonts/Arial Unicode.ttf",
+        ] {
+            out.push(PathBuf::from(path));
+        }
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        for path in [
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+            "/usr/share/fonts/wenquanyi/wqy-zenhei/wqy-zenhei.ttc",
+            "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+            "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
+            "/usr/share/fonts/truetype/arphic/uming.ttc",
+        ] {
+            out.push(PathBuf::from(path));
+        }
+    }
+    out
+}
+
 // Only the GUI feature consumes these helpers; the default TUI build keeps
 // them compiled so `cargo test -p cli` still covers the pure mapping below.
 /// Sidebar column width of the TUI layout, in character cells.
@@ -56,5 +110,11 @@ mod tests {
     fn sidebar_keeps_the_tui_column_width() {
         assert_eq!(SIDEBAR_CELLS, 26);
         assert!((sidebar_width(8.0) - 208.0).abs() < f32::EPSILON);
+    }
+
+    /// Every platform has at least one CJK font candidate to probe (#199).
+    #[test]
+    fn cjk_font_candidates_are_never_empty() {
+        assert!(!cjk_font_candidates().is_empty());
     }
 }

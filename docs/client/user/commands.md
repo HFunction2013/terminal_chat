@@ -191,14 +191,18 @@ The REPL, the TUI and the GUI all record the commands you submit into the same `
 | Command | Purpose |
 | --- | --- |
 | `history` (or `history list`) | Print the recorded commands as a numbered list; in the TUI it opens a scrollable popup |
+| `history <N>` | Print only the last `N` recorded commands; the original line numbers are kept |
+| `history search <keyword>` | Print only the entries containing `<keyword>` (case-sensitive substring; multi-word keywords are joined with a single space); the original line numbers are kept |
 | `history clear` | Drop the in-memory ring and delete the history file |
 
 Details:
 
 - The file holds one command per line. Blank lines and adjacent duplicates are collapsed; at most 500 entries are kept (the oldest are dropped first).
-- `history` and `history clear` are never recorded themselves, otherwise `history` would list itself and `history clear` would write a fresh entry into the file it just deleted.
-- The location, in order of precedence: `$TC_HISTORY_FILE` (full path) → `$TC_DATA_DIR/.tcclihistory` → `<cwd>/terminal_chat/.tcclihistory` when `setg PORTABLE yes` → `~/.terminal_chat/.tcclihistory` (the platform data directory).
+- `history` (all forms) and `history clear` are never recorded themselves, otherwise `history` would list itself and `history clear` would write a fresh entry into the file it just deleted. A filter that matches nothing prints "No matching commands." rather than an empty list.
+- The location, in order of precedence: `$TC_HISTORY_FILE` (full path) → the `HISTORY_FILE` option (`setg HISTORY_FILE <path>`; `~` expands to your home directory, a relative path is anchored at the current working directory) → `<cwd>/terminal_chat/.tcclihistory` when `setg PORTABLE yes` → `$TC_DATA_DIR/.tcclihistory` → `~/.terminal_chat/.tcclihistory` (the platform data directory).
+- Changing `HISTORY_FILE` takes effect immediately in all three front ends: the next recorded command goes to the new file, and `history` reads the new file right away (the in-memory list is reloaded when the path changes).
 - Recall: `↑`/`↓` in the REPL, `Shift+↑`/`Shift+↓` in the TUI and in the GUI (`↑`/`↓` stay bound to completion there).
+- REPL type-ahead: keys typed while a command is still running are buffered instead of discarded. Each complete line is echoed as `tc> <line>` and run as soon as the command finishes (Ctrl+C during the command still interrupts it); a partial line is dropped into the next prompt as its initial text so you can keep editing it. Backspace, Ctrl+U (clear line) and UTF-8 input are handled; escape sequences such as arrow keys are ignored. The buffer only exists when stdin is a terminal.
 
 ## Debug & hidden commands
 

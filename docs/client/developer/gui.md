@@ -64,6 +64,14 @@ Frame order matters and is fixed: `App::pump` → `Gui::side_keys` → menu bar 
 - **Sidebar cursor.** Clicking a sidebar row sets `side_focus`; `Gui::side_rows` is rebuilt every frame in paint order, so `side_cursor` is an index into that vector and is clamped after the rebuild. While `side_focus` is set the focused row paints the TUI `> ` gutter and a green background. `side_keys` also watches for `Event::Text` and hands the keyboard back to the prompt (`memory.request_focus`) so typing is never swallowed by the sidebar.
 - **Dialogs never see the key that opened them.** `Gui::frame` records `had_dialog` before drawing the prompt row, and `Gui::dialog(ctx, keys)` only consumes keys when the dialog already existed. Without this, the Enter that turned `about` into a modal closed it again in the same frame.
 
+## Theme, fonts and prompt cursor
+
+All visual defaults live in `imp::configure(ctx)`, called once before the first frame:
+
+- **CJK fonts.** `gui_view::cjk_font_candidates()` returns font files in priority order: `TC_GUI_FONT` first, then platform paths (Windows `%WINDIR%\Fonts\{msyh.ttc,msyh.ttf,simhei.ttf,simsun.ttc,msjh.ttc}`, macOS PingFang/Hiragino/STHeiti/Arial Unicode, Linux Noto Sans CJK / WenQuanYi / Droid Sans Fallback / AR PL UMing). `imp::install_cjk_fonts(ctx)` reads the first existing file's bytes, registers them as the `"tc-cjk"` font family and **appends** it to both `Proportional` and `Monospace` (append, not insert: egui's built-in Latin fonts stay first and only missing glyphs fall back to the CJK face). Without this step every Chinese/Japanese label renders as tofu even though the strings are correct.
+- **Colours.** `override_text_color = Some(gray(235))` lifts body text off the near-black background; `widgets.noninteractive/inactive.fg_stroke` use the same bright text colour; hovered/active/open use white; `window_fill = Color32::BLACK` and `window_stroke = gray(90)`. egui's `Frame::window`, `Frame::menu` and `Frame::popup` all read `window_fill()` (the popup one applies a slight margin), so menus, drop-downs, the completion floater and dialogs all come out black from this single setting — do not set per-widget backgrounds.
+- **Prompt cursor.** egui's `TextEdit` keeps its own cursor; assigning `self.input = text` leaves the cursor clamped to the old offset. `Gui::cursor_to_end` is a one-frame flag: edit sites (`submit`, `history_prev/next`, Tab acceptance, clicking a suggestion, menu prefill actions, sidebar inserts) set it, and `input_bar` calls `sync_cursor_to_end(ctx)` right after building the field — it loads `TextEdit`'s `TextEditState` by `INPUT_ID`, sets `CCursorRange::one(CCursor::new(chars().count()))` and stores it back. The flag is cleared after one sync so the user can freely move the cursor on later frames. Tab acceptance feeds the same completion path as the TUI (`App::complete_accept`), which is what appends the trailing space.
+
 ## Testing
 
 The window itself is not unit-tested (it is egui's job to paint), but the two things that can regress are covered headlessly — no window, GPU or event loop:
@@ -74,6 +82,9 @@ The window itself is not unit-tested (it is egui's job to paint), but the two th
 - `sidebar_cursor_marks_the_focused_row` asserts the `> ` gutter appears only while the sidebar owns the keyboard and that typing releases it.
 - `info_dialog_paints_as_a_window` asserts a registry dialog is a real window with its title and body.
 - `shift_up_and_down_walk_history_in_the_prompt` feeds `Event::Key { Shift+ArrowUp/Down }` into consecutive frames of one `egui::Context` and asserts the recall order (`msg hi` → `connect` → `msg hi` → empty). It is the regression test for both traps above: it fails if the arrow order flips or if focus stealing comes back.
+- `tab_completion_appends_a_space_and_puts_the_cursor_at_the_end` places the cursor in the middle of a word, presses Tab, and asserts the buffer became `"connect "` with the cursor at index 8 (followed by a typed `x` producing `"connect x"`). It guards the `cursor_to_end` sync and the trailing space.
+- `configure_uses_black_popups_and_bright_text` checks `window_fill == BLACK`, the text colour is bright, and the widget strokes are visible against the background.
+- `gui_view::tests::cjk_font_candidates_are_never_empty` checks the candidate list is non-empty on every platform.
 
 The helpers run **two frames per `egui::Context`**: areas and windows measure themselves on the frame they first appear, so a single frame would report an empty dialog.
 
