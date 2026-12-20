@@ -1,4 +1,4 @@
-//! TUI layout component commands (#174).
+//! UI layout component commands (#174); available in the TUI and the GUI (`type: [tui, gui]`).
 
 use crate::commands::CommandExecutor;
 #[allow(unused_imports)]
@@ -8,11 +8,11 @@ use std::sync::Arc;
 
 pub mod component;
 
-pub struct TuiCommand;
+pub struct UiCommand;
 
-impl CommandExecutor for TuiCommand {
+impl CommandExecutor for UiCommand {
     fn name(&self) -> &'static str {
-        "tui"
+        "ui"
     }
 
     fn run(&self, matches: &ArgMatches) -> Result<()> {
@@ -25,7 +25,7 @@ impl CommandExecutor for TuiCommand {
 
 #[allow(dead_code)] // only the generated aggregator uses it
 pub fn all_commands() -> Vec<Arc<dyn CommandExecutor>> {
-    vec![Arc::new(TuiCommand)]
+    vec![Arc::new(UiCommand)]
 }
 
 /// Update SHOW_SIDEBAR / SHOW_STATUSBAR; `visible=false` removes, true adds.
@@ -34,7 +34,7 @@ pub(crate) fn set_component(component: &str, visible: bool) -> Result<()> {
         "sidebar" => "SHOW_SIDEBAR",
         "statusbar" => "SHOW_STATUSBAR",
         other => {
-            return Err(anyhow!("unknown TUI component `{other}` (expected sidebar|statusbar)"));
+            return Err(anyhow!("unknown UI component `{other}` (expected sidebar|statusbar)"));
         }
     };
     let lib = crate::LIB.get().expect("`cli-core` not initialized");
@@ -46,7 +46,7 @@ pub(crate) fn set_component(component: &str, visible: bool) -> Result<()> {
     let mut echo: ManuallyDrop<GlobalOption> = ManuallyDrop::new(GlobalOption::default());
     let _ = set_global_option(&option, Out::from(&mut echo));
     print_content(&safer_ffi::String::from(format!(
-        "TUI component `{component}` {}.",
+        "UI component `{component}` {}.",
         if visible { "added" } else { "removed" }
     )));
     Ok(())

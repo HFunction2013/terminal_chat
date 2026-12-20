@@ -855,6 +855,7 @@ fn ensure_default_rc() {
 /// failure can point back at the file. Lines are single commands; there is no
 /// continuation syntax. A `--` style trailing comment is not supported either,
 /// because `#` may be part of a command's own argument.
+#[cfg(test)]
 fn rc_commands(text: &str, mode: &str) -> Vec<(usize, String)> {
     rc::parse_commands(text, mode)
 }
@@ -862,10 +863,22 @@ fn rc_commands(text: &str, mode: &str) -> Vec<(usize, String)> {
 fn apply_rc_files(run_command: &Symbol<RunCommandFn>, mount_namespace: &Symbol<MountNamespaceFn>) {
     ensure_default_rc();
     set_startup_state(true);
-    let mode = if std::env::args().any(|a| a == "--tui") { "tui" } else { "repl" };
+    // `mode=tui` also matches the GUI (it mirrors the TUI layout), while
+    // `mode=gui` identifies the windowed front end specifically.
+    let mode = if std::env::args().any(|a| a == "--gui") {
+        "gui"
+    } else if std::env::args().any(|a| a == "--tui") {
+        "tui"
+    } else {
+        "repl"
+    };
     for path in rc_paths() {
         let Ok(text) = std::fs::read_to_string(&path) else { continue };
-        for (lineno, line) in rc_commands(&text, mode) {
+        let (commands, warnings) = rc::parse_commands_reporting(&text, mode);
+        for (lineno, warning) in warnings {
+            eprintln!("{}:{}: {warning}", path.display(), lineno);
+        }
+        for (lineno, line) in commands {
             let words: Vec<String> = split(&line).unwrap_or_else(|_| vec![line.clone()]);
             let res = match words.as_slice() {
                 [ns, verb, target] if ns == "namespace" && verb == "load" => {

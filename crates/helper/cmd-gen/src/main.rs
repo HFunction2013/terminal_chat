@@ -22,9 +22,10 @@ struct CommandDef {
     #[serde(default)]
     debug_only: bool,
 
-    /// 命令生效的前端：both（默认）/ tui / repl；用于生成编译期门控。
+    /// Front ends where the command is available: `repl` / `tui` / `gui`.
+    /// Omitted means all three; used to emit the compile-time gate.
     #[serde(default = "default_kind", rename = "type")]
-    kind: String,
+    kind: Vec<String>,
 
     #[serde(default)]
     subcommands: Vec<CommandDef>,
@@ -59,16 +60,25 @@ struct ArgDef {
     value_parser: Option<String>,
 }
 
-fn default_kind() -> String {
-    "both".to_string()
+fn default_kind() -> Vec<String> {
+    vec!["repl".to_string(), "tui".to_string(), "gui".to_string()]
 }
 
-/// 拖生成该命令的 `#[cfg(...)]` 门控属性（`both` 返回空）。
-fn kind_cfg(kind: &str) -> &'static str {
-    match kind {
-        "tui" => "#[cfg(feature = \"enable-tui\")]\n",
-        "repl" => "#[cfg(not(feature = \"enable-tui\"))]\n",
-        _ => "",
+/// Compile-time gate for a command's front-end list.
+///
+/// `cli-standard` has one `enable-tui` feature: the default build contains the
+/// REPL and TUI (a GUI host is built with the same feature on), while the
+/// REPL-only build has no TUI. A command listing `repl`
+/// (or listing nothing, which means every front end) is compiled into every
+/// build; a command limited to `tui`/`gui` exists only when `enable-tui` is on.
+fn kind_cfg(kind: &[String]) -> &'static str {
+    let has = |name: &str| kind.iter().any(|k| k.eq_ignore_ascii_case(name));
+    if kind.is_empty() || has("repl") {
+        ""
+    } else if has("tui") || has("gui") {
+        "#[cfg(feature = \"enable-tui\")]\n"
+    } else {
+        ""
     }
 }
 

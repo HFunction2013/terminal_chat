@@ -167,10 +167,10 @@ Issues and pull requests are welcome. Before making changes, read the [contribut
 - Global options: `LOGLEVEL` (client log level), `PORTABLE` (`yes` keeps data under `./terminal_chat/`), `HISTORY_FILE` (path of the command history file), and `FEEDBACK` (website feedback endpoint).
 - Command history: `.tcclihistory` shared by the REPL, the TUI and the GUI; `history [<N> | search <keyword> | clear]` built-ins; the REPL queues keys typed while a command is running.
 - GUI: `--gui` (feature `enable-gui`) redraws the TUI layout with native widgets and the same key bindings; system CJK fonts are loaded automatically (`TC_GUI_FONT` overrides), popups and menus use a black background, and Tab completion appends a space and keeps the cursor at the end of the line.
-- GUI: `--gui` (feature `enable-gui`) redraws the TUI layout with native widgets and the same key bindings.
 - Documents: [docs/client/user/gui.md](docs/client/user/gui.md) and [docs/client/developer/gui.md](docs/client/developer/gui.md).
 - Commands: `source <FILE>` and `mksource <FILE>` for rc-syntax files; `log` is deprecated in favour of `setg LOGLEVEL`.
-- Startup rc: default `.tcclirc` begins with `# Initial plugin = cli-standard`, supports `#If mode=tui|repl` gates and `{ }` blocks; release archives ship it.
+- Startup rc: default `.tcclirc` begins with `# Initial plugin = cli-standard`, supports `#If` boolean expressions (`mode=repl|tui|gui` atoms with `Not`/`And`/`Xor`/`Or`, parentheses, precedence `Not > And > Xor > Or`) and `{ }` blocks; release archives ship it.
+- UI command: `ui component add|remove sidebar|statusbar` controls the sidebar and status bar in both the TUI and the GUI; command-level `type` is now a YAML list (e.g. `[tui, gui]`).
 - Plugin lookup order: `<exe>/plugins` → `<exe>` → `<$TC_DATA_DIR>/plugins`; release archives place standard plugins under `plugins/`.
 - Release profile: full LTO, `panic = "abort"`, symbol stripping.
 - Docs index: [client user](docs/client/user/README.md), [client developer](docs/client/developer/README.md), [client contributor](docs/client/contributor/README.md), [server user](docs/server/user/README.md), [server developer](docs/server/developer/README.md), [server contributor](docs/server/contributor/README.md).

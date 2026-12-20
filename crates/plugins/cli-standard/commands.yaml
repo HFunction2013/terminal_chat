@@ -1016,22 +1016,24 @@ commands:
         long: cancel
         action: set_true
         help: Discard the staged feedback report.
-  - name: tui
-    type: tui
-    about: TUI layout component commands
+  - name: ui
+    type:
+      - tui
+      - gui
+    about: UI layout component commands
     subcommands:
       - name: component
-        about: Add or remove a TUI layout component
+        about: Add or remove a UI layout component
         subcommands:
           - name: remove
-            about: Hide a TUI component
+            about: Hide a UI component
             args:
               - name: component
                 value_name: COMPONENT
                 required: true
                 help: sidebar or statusbar
           - name: add
-            about: Show a TUI component
+            about: Show a UI component
             args:
               - name: component
                 value_name: COMPONENT

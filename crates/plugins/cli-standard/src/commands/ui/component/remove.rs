@@ -3,14 +3,14 @@ use crate::commands::CommandExecutor;
 use anyhow::{Result, anyhow};
 use clap::ArgMatches;
 
-pub struct AddCommand;
+pub struct RemoveCommand;
 
-impl CommandExecutor for AddCommand {
+impl CommandExecutor for RemoveCommand {
     fn name(&self) -> &'static str {
-        "add"
+        "remove"
     }
     fn run(&self, matches: &ArgMatches) -> Result<()> {
         let c = matches.get_one::<String>("component").cloned().unwrap_or_default();
-        crate::commands::tui::set_component(&c, true)
+        crate::commands::ui::set_component(&c, false)
     }
 }

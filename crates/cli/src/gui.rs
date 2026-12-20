@@ -1480,5 +1480,65 @@ mod imp {
             assert!(style.visuals.widgets.noninteractive.text_color().r() >= 220);
             assert!(style.visuals.widgets.hovered.text_color().r() >= 250);
         }
+
+        static GUI_OPTIONS: std::sync::Mutex<Vec<(String, String)>> =
+            std::sync::Mutex::new(Vec::new());
+
+        extern "C" fn stub_option_by_key(
+            key: &safer_ffi::String,
+            out: Out<'_, safer_ffi::option::TaggedOption<safer_ffi::String>>,
+        ) -> cli_core_types::Result {
+            let key = key.to_string();
+            let value = GUI_OPTIONS
+                .lock()
+                .unwrap()
+                .iter()
+                .find(|(name, _)| *name == key)
+                .map(|(_, value)| value.clone());
+            out.write(value.map(Into::into).into());
+            cli_core_types::Result::success()
+        }
+
+        unsafe extern "C" fn stub_bottom(
+            out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>,
+        ) -> cli_core_types::Result {
+            let rows: Vec<safer_ffi::String> = vec!["STATUSBAR".into()];
+            out.write(rows.into());
+            cli_core_types::Result::success()
+        }
+
+        /// `ui component remove|add sidebar|statusbar` works in the window: the
+        /// GUI reads SHOW_SIDEBAR / SHOW_STATUSBAR every frame, so the options
+        /// written by the command hide and restore the regions (#203).
+        #[test]
+        fn ui_component_options_hide_and_restore_the_window_regions() {
+            let mut gui = gui();
+            gui.app.get_option = Some(stub_option_by_key);
+            gui.wiring.get_bottom_fragments = Some(stub_bottom);
+            {
+                let mut options = GUI_OPTIONS.lock().unwrap();
+                options.clear();
+                options.push(("SHOW_SIDEBAR".into(), "no".into()));
+                options.push(("SHOW_STATUSBAR".into(), "no".into()));
+            }
+            let texts = painted_text(&mut gui);
+            assert!(!texts.iter().any(|t| t == "Sessions"), "sidebar hidden: {texts:?}");
+            assert!(!texts.iter().any(|t| t.contains("lobby")), "sidebar entry hidden: {texts:?}");
+            assert!(!texts.iter().any(|t| t.contains("STATUSBAR")), "status bar hidden: {texts:?}");
+            {
+                let mut options = GUI_OPTIONS.lock().unwrap();
+                options.clear();
+                options.push(("SHOW_SIDEBAR".into(), "yes".into()));
+                options.push(("SHOW_STATUSBAR".into(), "yes".into()));
+            }
+            let texts = painted_text(&mut gui);
+            assert!(texts.iter().any(|t| t == "Sessions"), "sidebar restored: {texts:?}");
+            assert!(texts.iter().any(|t| t.contains("lobby")), "sidebar entry restored: {texts:?}");
+            assert!(
+                texts.iter().any(|t| t.contains("STATUSBAR")),
+                "status bar restored: {texts:?}"
+            );
+            GUI_OPTIONS.lock().unwrap().clear();
+        }
     }
 }

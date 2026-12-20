@@ -26,25 +26,25 @@ const RUN_ENTRIES: &[RunEntry] = &[
         label: "std.menu.view.hide_sidebar",
         group: "std.group.view",
         accel: "V",
-        argv: "tui component remove sidebar",
+        argv: "ui component remove sidebar",
     },
     RunEntry {
         label: "std.menu.view.show_sidebar",
         group: "std.group.view",
         accel: "V",
-        argv: "tui component add sidebar",
+        argv: "ui component add sidebar",
     },
     RunEntry {
         label: "std.menu.view.hide_statusbar",
         group: "std.group.view",
         accel: "V",
-        argv: "tui component remove statusbar",
+        argv: "ui component remove statusbar",
     },
     RunEntry {
         label: "std.menu.view.show_statusbar",
         group: "std.group.view",
         accel: "V",
-        argv: "tui component add statusbar",
+        argv: "ui component add statusbar",
     },
     // Connection (C)
     RunEntry {

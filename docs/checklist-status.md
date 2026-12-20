@@ -42,7 +42,10 @@ means the core path exists but a follow-up remains tracked in its issue.
 | 55 | #199 | implemented | GUI loads a system CJK font at startup (`gui_view::cjk_font_candidates`, `TC_GUI_FONT` override) and appends it to proportional + monospace families; headless candidate test + Xvfb zh_CN live check |
 | 56 | #200 | implemented | GUI text contrast raised (`gray(235)` + bright widget strokes) and menus/popups/dialogs/completion floater use pure black `window_fill`; headless `configure_uses_black_popups_and_bright_text` + Xvfb screenshots |
 | 57 | #201 | implemented | GUI Tab completion / candidate click / history recall / prefill put the cursor at end of line (`cursor_to_end` → `sync_cursor_to_end`) and completion appends a trailing space; headless test types after the cursor |
+| 58 | #202 | implemented | command-level `type` is a non-empty YAML list of `repl`/`gui`/`tui` in `schemas/commands.schema.json`; `cmd-gen` emits an unconditional stub when the list is empty or contains `repl`, otherwise gates on `enable-tui` |
+| 59 | #203 | implemented | `tui` command renamed to `ui` with `type: [tui, gui]`; `ui component add|remove sidebar|statusbar` drives both TUI and GUI (menu argv, `menu_item_visible`, option descriptions); headless tests in `tui` and `gui` |
+| 60 | #204 | implemented | `#If` boolean expressions: tokenizer + recursive-descent parser (`Not`/`And`/`Xor`/`Or`, parentheses, `Not > And > Xor > Or`), `mode=gui` (with `mode=tui` also true in the GUI), malformed expressions warn and skip the gated command; 11 rc unit tests |
 
 All items in this sweep are implemented; the issues that tracked them (#150, #169, #170,
-#177, #178, #180, #181, #184, #185, #192–#201) are closed with a summary comment. Remaining gaps, if
+#177, #178, #180, #181, #184, #185, #192–#204) are closed with a summary comment. Remaining gaps, if
 any appear later, are tracked as new issues rather than reopened ones.

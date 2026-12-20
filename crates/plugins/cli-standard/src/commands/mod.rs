@@ -75,7 +75,7 @@ pub mod tcpm;
 pub mod tree;
 pub mod trop;
 #[cfg(feature = "enable-tui")]
-pub mod tui;
+pub mod ui;
 pub mod unban;
 pub mod unignore;
 pub mod unload;
@@ -167,7 +167,7 @@ pub fn all_commands() -> Vec<Arc<dyn CommandExecutor>> {
         Arc::new(workspace::WorkspaceCommand),
         Arc::new(feedback::FeedbackCommand),
         #[cfg(feature = "enable-tui")]
-        Arc::new(tui::TuiCommand),
+        Arc::new(ui::UiCommand),
     ]
 }
 

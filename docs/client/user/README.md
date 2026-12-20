@@ -163,7 +163,7 @@ Set `setg PORTABLE yes` to keep the client data directory (logs, rc, translation
 
 ## Startup rc file
 
-The default rc file starts with `# Initial plugin = cli-standard` followed by `namespace load std`; without a `namespace load` entry no plugin is mounted. `#If mode=tui` or `#If mode=repl` gates the next command or brace block, and `{ ... }` groups commands (multi-line blocks open and close on their own lines). Release archives include this default `.tcclirc`.
+The default rc file starts with `# Initial plugin = cli-standard` followed by `namespace load std`; without a `namespace load` entry no plugin is mounted. `#If <expr>` gates the next command or brace block. Expressions combine the atoms `mode=repl`, `mode=tui` and `mode=gui` with the case-insensitive operators `Not`, `And`, `Xor`, `Or` and parentheses; precedence is `Not` > `And` > `Xor` > `Or`, and binary operators are left-associative. The GUI mirrors the TUI layout, so `mode=tui` matches both the TUI and the GUI, while `mode=gui` matches only the GUI. A malformed expression prints a `file:line` warning and skips the gated command. `{ ... }` groups commands (multi-line blocks open and close on their own lines). Release archives include this default `.tcclirc`.
 
 ## Project links
 

@@ -104,8 +104,8 @@ const BUILTIN_OPTIONS: &[(&str, &str)] = &[
     ("HISTORY_FILE", "Command history file path (overrides the default .tcclihistory location)"),
     ("FEEDBACK", "Website feedback endpoint URL"),
     ("REGISTRY", "Plugin registry directory or URL (no built-in default)"),
-    ("SHOW_SIDEBAR", "Show the TUI sidebar (yes/no)"),
-    ("SHOW_STATUSBAR", "Show the TUI status bar (yes/no)"),
+    ("SHOW_SIDEBAR", "Show the sidebar in the TUI and GUI (yes/no)"),
+    ("SHOW_STATUSBAR", "Show the status bar in the TUI and GUI (yes/no)"),
 ];
 
 #[ffi_export]

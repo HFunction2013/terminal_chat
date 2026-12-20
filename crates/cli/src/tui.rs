@@ -2064,10 +2064,10 @@ pub(crate) fn menu_item_visible(action: &Action, show_sidebar: bool, show_status
     let Action::Run(argv) = action else { return true };
     let cmd = argv.join(" ");
     match cmd.as_str() {
-        "tui component remove sidebar" => show_sidebar,
-        "tui component add sidebar" => !show_sidebar,
-        "tui component remove statusbar" => show_statusbar,
-        "tui component add statusbar" => !show_statusbar,
+        "ui component remove sidebar" => show_sidebar,
+        "ui component add sidebar" => !show_sidebar,
+        "ui component remove statusbar" => show_statusbar,
+        "ui component add statusbar" => !show_statusbar,
         _ => true,
     }
 }
@@ -6411,5 +6411,24 @@ mod tests {
         let all: Vec<&str> =
             members.into_iter().filter(|m| member_completion_candidate(m, "", "")).collect();
         assert_eq!(all, vec!["alice", "bob", "carol"]);
+    }
+
+    /// The View-menu entries for the `ui component` toggles show only the
+    /// action that would change something, and use the renamed `ui` command
+    /// (#203); the same filter drives the TUI and the GUI menu bars.
+    #[test]
+    fn view_menu_toggles_follow_the_ui_component_options() {
+        let run = |cmd: &str| Action::Run(cmd.split(' ').map(String::from).collect());
+        assert!(menu_item_visible(&run("ui component remove sidebar"), true, true));
+        assert!(!menu_item_visible(&run("ui component add sidebar"), true, true));
+        assert!(!menu_item_visible(&run("ui component remove sidebar"), false, true));
+        assert!(menu_item_visible(&run("ui component add sidebar"), false, true));
+        assert!(menu_item_visible(&run("ui component remove statusbar"), true, true));
+        assert!(!menu_item_visible(&run("ui component add statusbar"), true, true));
+        assert!(!menu_item_visible(&run("ui component remove statusbar"), true, false));
+        assert!(menu_item_visible(&run("ui component add statusbar"), true, false));
+        // The pre-rename command name is not filtered as a toggle any more.
+        assert!(menu_item_visible(&run("tui component add sidebar"), true, true));
+        assert!(menu_item_visible(&run("about"), false, false));
     }
 }

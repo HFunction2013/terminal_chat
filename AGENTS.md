@@ -35,11 +35,15 @@ conventions and known pitfalls that are easy to rediscover the hard way.
 - Command conflict policy defaults to `3`: when two plugins mount the same command, the later
   plugin fails to mount at namespace mount time. The plugin remains loaded but unmounted; the
   sidebar marker is not shown for it.
-- `.tcclirc` semantics: one command per line; lines starting with `#` are comments; inline `#`
-  is part of the argument; no continuation lines. A failing line reports
-  `file:line: command (message)` and execution continues. `~/.tcclirc` is read first, then
-  `./.tcclirc` (later wins). The seeded file only contains `namespace load std`; std is no
-  longer mounted implicitly.
+- `.tcclirc` semantics: one command per line; lines starting with `#` are comments
+  (`#Ifx` / `#If: note` stay comments); inline `#` is part of the argument; no continuation
+  lines. `#If <expr>` gates the next command or brace block: `mode=repl|tui|gui` atoms
+  combined with case-insensitive `Not`/`And`/`Xor`/`Or` (`Not` > `And` > `Xor` > `Or`,
+  left-associative) and parentheses; `mode=tui` also matches the GUI, `mode=gui` is GUI-only.
+  A malformed expression warns (`file:line: invalid #If expression: ...`) and skips the gated
+  command. A failing line reports `file:line: command (message)` and execution continues.
+  `~/.tcclirc` is read first, then `./.tcclirc` (later wins). The seeded file only contains
+  `namespace load std`; std is no longer mounted implicitly.
 
 ## Workflow rules
 

@@ -29,10 +29,12 @@
           "description": "One-line summary shown in help and menus."
         },
         "type": {
-          "type": "string",
-          "enum": ["both", "tui", "repl"],
-          "default": "both",
-          "description": "Command availability: both (default), tui-only or repl-only."
+          "type": "array",
+          "items": { "type": "string", "enum": ["repl", "gui", "tui"] },
+          "minItems": 1,
+          "uniqueItems": true,
+          "default": ["repl", "gui", "tui"],
+          "description": "Front ends the command is available in: a YAML list of repl, gui and/or tui. Omitted means all three."
         },
         "aliases": {
           "type": "array",

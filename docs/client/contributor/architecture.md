@@ -82,7 +82,7 @@ The **client transport lives in `cli-core`** (`network.rs`): connect, handshake,
 
 1. Resolve and load `cli-core`; resolve the symbols the host needs (`run_command`, plugin listing/loading/mounting, push drain, options, i18n).
 2. Load `cli-standard` code only — nothing is mounted implicitly.
-3. Write the default `~/.tcclirc` if missing, then execute `~/.tcclirc` followed by `./.tcclirc`. `namespace load <name>` lines go straight to the core mount primitive; every other line is routed through `run_command`. A failing line prints a diagnostic and startup continues.
+3. Write the default `~/.tcclirc` if missing, then execute `~/.tcclirc` followed by `./.tcclirc`. `rc::parse_commands_reporting` filters the lines for the active front end (`repl`, `tui` or `gui`): `#If` boolean expressions (`mode=` atoms, `Not`/`And`/`Xor`/`Or`, parentheses; precedence `Not > And > Xor > Or`) gate the next command or brace block, and malformed expressions print a `file:line` warning and skip that command. `namespace load <name>` lines go straight to the core mount primitive; every other line is routed through `run_command`. A failing line prints a diagnostic and startup continues.
 4. Build the clap command tree from the plugins whose namespace is now active, then start the REPL or TUI.
 
 This is why a fresh install still works (`std` is mounted by the default rc) while an empty rc gives a deliberately minimal client.
