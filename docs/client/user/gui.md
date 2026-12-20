@@ -17,6 +17,10 @@ Every region is in the same place, in the same order, as the TUI. The difference
 
 ![GUI window with a live conversation](../../images/gui.png)
 
+`history` in the prompt opens the same list as the TUI, as a real window:
+
+![GUI command history window](../../images/gui-history.png)
+
 ## Running it
 
 ```

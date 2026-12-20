@@ -15,11 +15,11 @@ All four screenshots below come from one live session: `alice` and `bob` in the 
 
 | REPL | TUI |
 | --- | --- |
-| ![REPL](docs/images/repl.png) | ![TUI](docs/images/tui.png) |
+| <img src="docs/images/repl.png" alt="REPL" width="100%"> | <img src="docs/images/tui.png" alt="TUI" width="100%"> |
 
 | TUI command history popup | GUI |
 | --- | --- |
-| ![TUI history popup](docs/images/tui-history.png) | ![GUI](docs/images/gui.png) |
+| <img src="docs/images/tui-history.png" alt="TUI history popup" width="100%"> | <img src="docs/images/gui.png" alt="GUI" width="100%"> |
 
 The GUI draws the same menu bar, sidebar, chat log, input line and status bar as the TUI — every region that the TUI paints with its own widgets is a native window control here, and the key bindings (`Shift+↑`/`Shift+↓` history, `↑`/`↓` completion, `Tab`, `Enter`, `Esc`) behave identically.
 
