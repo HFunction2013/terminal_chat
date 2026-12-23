@@ -51,3 +51,17 @@ scaffold, `#186` docs sync.
 | #180 (late) | Single `translations.toml` vs. a directory of files | Both: `<data dir>/translations/*.toml` loads first, `<data dir>/translations.toml` last so the single file wins for the same key; `TC_TRANSLATIONS_DIR` pins the directory and disables the single-file form. |
 | #184 (late) | Where the reported server version comes from | Live `status` channel (`offline` when not connected, `unknown` when the server does not answer) rather than a handshake snapshot, so the report always reflects the server actually in use. |
 | #150 | Per-issue test layout | One physical file per issue under `crates/tester/src/issue/cases/`, function-level tests stay in the owning crate, REPL and TUI scenarios labelled separately. |
+
+## 2026-12-23 sweep (#206–#215)
+
+Decoded checklist: `docs/backlog/2026-12-23-checklist.md`. The items below are
+proposed defaults; they stay listed here until the reporter confirms or corrects them.
+
+| Issue | Question / ambiguity | Proposed default |
+|---|---|---|
+| #207 / #213 | The checklist says both "keep all UI code in one crate" (E.4) and "do not put all GUI+TUI UI logic in one crate" (B.9). | Shared registration API and state live in `cli-core`; TUI-specific code stays in the `tui` module, GUI-specific code in the `gui` module. Plugins register once against the shared core API so a View author writes one TUI+GUI path. No new shared UI crate. |
+| #214 | Executable app icon asset. | Deferred: the icon (macOS terminal-style with white chat mark) is pending from the reporter; packaging code skips the icon on platforms that cannot consume it. |
+| #207 | B.11 "a new View is backed by a remote file system" — exact vendor file semantics. | A new View carries a remote file root used for its vendor file operations; concrete file model to be fixed when the View registry is implemented. |
+| #210 | E.11 status-bar timestamp default: raw vs human-readable. | Default human-readable; click toggles to raw timestamp and back. |
+| #209 | D.1 `PREFER_NAKED_COMMANDS`: which form marks a literal message. | Default off; when on, bare input goes to the command path, a leading dash marks the literal text message. |
+| #214 | E.13 preview release as pre-release. | Verify `release.yml` keeps `prerelease: true`; no behavior change unless the trigger no longer sets it. |

@@ -47,6 +47,18 @@ means the core path exists but a follow-up remains tracked in its issue.
 | 60 | #204 | implemented | `#If` boolean expressions: tokenizer + recursive-descent parser (`Not`/`And`/`Xor`/`Or`, parentheses, `Not > And > Xor > Or`), `mode=gui`, malformed expressions warn and skip the gated command; rc unit tests |
 | 61 | #205 | implemented | corrections: `ui` front-end item / `mode=ui` match TUI+GUI together (`type: [ui]` on the `ui` command, schema forbids mixing `ui` with `tui`/`gui`); `#If` keys/values/operators are case-sensitive; `type` lists are enforced at runtime by cli-core (`frontend.rs`, `run_command` rejection, filtered `list_commands`/`list_subcommands`/`arg_spec`) and by host YAML filtering for the REPL clap tree, so `type: [repl]` is REPL-only |
 
-All items in this sweep are implemented; the issues that tracked them (#150, #169, #170,
-#177, #178, #180, #181, #184, #185, #192–#205) are closed with a summary comment. Remaining gaps, if
-any appear later, are tracked as new issues rather than reopened ones.
+| 62 | #206 | backlog | Notification system: static/dynamic stack, `N` badge count (99+), right-side scrollable bar with `X`/expand/double-click, dynamic status-bar spinner and progress, dynamic→static, REPL final-static-only |
+| 63 | #207 | backlog | View system: registry/attach, `ui view switch/list/remove/add` with aliases and `--removed/--active/--added` filters, fixed File/About/UI menu, `main` view, shared TUI+GUI registration API, remote-file-backed view |
+| 64 | #208 | backlog | savedInstance: per-plugin persisted storage under `saved_instances/`, cleanup on plugin terminate, history/macros/freq/file index, restart survival, offline presence (close/switch session not a leave), retained offline backlog |
+| 65 | #209 | backlog | Input/editor options: `PREFER_NAKED_COMMANDS`, inline `option=value` prefix (multiple), `PREFER_EXTERNAL_EDITOR` multi-line scrollable form |
+| 66 | #210 | backlog | Statusbar/thread: failed connect/freq-join must not update statusbar; remove unused sound indicator; clickable timestamp toggle; verify left sidebar scroll; commands on a separate thread |
+| 67 | #211 | backlog | Moderation target notifications: op/deop/mute/QUIET and similar notify the operated-on user |
+| 68 | #212 | backlog | i18n: fill missing ja-jp Ban strings; release builds show localized `this frontend is not enabled` via `_internal`, debug keeps the dev hint |
+| 69 | #213 | backlog | Server startup build info (cli format); cli-first hook test; verify shared UI crate layout per #207 |
+| 70 | #214 | backlog | Release: verify pre-release marking; package referenced `docs/images` into archives; executable app icon (asset pending) |
+| 71 | #215 | backlog | Undo/redo `Ctrl+Z`/`Ctrl+Y` in all front ends; GUI root completion popup like TUI; `remove` aliases `rm/delete/del`, `list` alias `ls` |
+
+Items #150, #169, #170, #177, #178, #180, #181, #184, #185, #192–#205 are closed with a
+summary comment. The 2026-12-23 sweep (#206–#215) is tracked as open backlog in the
+issues above; decoded requirements live in `docs/backlog/2026-12-23-checklist.md` and
+proposed defaults in `docs/deferred-decisions.md`.
