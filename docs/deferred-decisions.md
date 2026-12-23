@@ -64,4 +64,6 @@ proposed defaults; they stay listed here until the reporter confirms or corrects
 | #207 | B.11 "a new View is backed by a remote file system" — exact vendor file semantics. | A new View carries a remote file root used for its vendor file operations; concrete file model to be fixed when the View registry is implemented. |
 | #210 | E.11 status-bar timestamp default: raw vs human-readable. | Default human-readable; click toggles to raw timestamp and back. |
 | #209 | D.1 `PREFER_NAKED_COMMANDS`: which form marks a literal message. | Default off; when on, bare input goes to the command path, a leading dash marks the literal text message. |
-| #214 | E.13 preview release as pre-release. | Verify `release.yml` keeps `prerelease: true`; no behavior change unless the trigger no longer sets it. |
+| #214 | E.13 preview release as pre-release. | Verified: `release.yml` already sets `prerelease: true`; no behavior change. |
+| #210 | E.10 should the whole status-bar `sound`/`quiet` segment be dropped? The segment currently renders the `sound` label when unmuted and `quiet` when `QUIET` is on (it is wired to the QUIET option, not unused code). | Needs product call: drop only the unmuted `sound` word, keep the mute `quiet` label, or remove the whole segment. Not changed on a guess. |
+| #212 | E.8 Ban/unban `ja-jp` gap audit. | Audited clean: every Ban/unban key already has a `ja` entry in the four dictionaries; `ja-jp` maps to `ja` internally. No translation gap. |
