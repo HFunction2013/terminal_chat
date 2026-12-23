@@ -43,6 +43,71 @@ mod i18n {
     include!(concat!(env!("OUT_DIR"), "/i18n_srv.rs"));
 }
 
+mod built_info {
+    include!(concat!(env!("OUT_DIR"), "/built.rs"));
+}
+
+/// Human-readable branch label. Detached HEAD falls back to the short hash,
+/// matching the cli's `branch_label_of` convention.
+fn branch_label_of(head_ref: Option<&str>, short_hash: Option<&str>) -> String {
+    match head_ref {
+        Some(r) => r.strip_prefix("refs/heads/").unwrap_or(r).to_string(),
+        None => {
+            short_hash.map(|h| format!("detached:{h}")).unwrap_or_else(|| "unknown".to_string())
+        }
+    }
+}
+
+/// One-line startup build banner, in the same format as the cli welcome text.
+pub(crate) fn welcome_text() -> String {
+    format!(
+        "{} {}({}) ({}, {}, {})\n[{}] on {}",
+        built_info::PKG_NAME,
+        built_info::PKG_VERSION,
+        built_info::PROFILE,
+        branch_label_of(built_info::GIT_HEAD_REF, built_info::GIT_COMMIT_HASH_SHORT),
+        built_info::GIT_COMMIT_HASH_SHORT.unwrap_or("unknown"),
+        built_info::BUILT_TIME_UTC,
+        built_info::RUSTC_VERSION,
+        built_info::CFG_OS,
+    )
+}
+
+/// Full `=== built::info ===` block, mirroring the cli `build_info_text` layout.
+/// Kept for parity with the cli; a future server-side version/about command can
+/// surface it the same way.
+#[allow(dead_code)]
+pub(crate) fn build_info_text() -> String {
+    format!(
+        r"=== built::info ===
+PKG_NAME: {}
+PKG_VERSION: {}
+TARGET: {}
+HOST: {} ({})
+PROFILE: {} (OPT_LEVEL: {})
+RUSTC_VERSION: {}
+BUILT_TIME_UTC: {}
+GIT_BRANCH :{}
+GIT_VERSION: {:?}
+GIT_DIRTY: {:?}
+GIT_COMMIT_HASH: {:?}
+=== end of built::info ===",
+        built_info::PKG_NAME,
+        built_info::PKG_VERSION,
+        built_info::TARGET,
+        built_info::HOST,
+        built_info::CFG_OS,
+        built_info::PROFILE,
+        built_info::OPT_LEVEL,
+        built_info::RUSTC_VERSION,
+        built_info::BUILT_TIME_UTC,
+        branch_label_of(built_info::GIT_HEAD_REF, built_info::GIT_COMMIT_HASH_SHORT),
+        built_info::GIT_VERSION.unwrap_or("unknown"),
+        built_info::GIT_DIRTY.unwrap_or(false),
+        built_info::GIT_COMMIT_HASH.unwrap_or("unknown"),
+    )
+}
+
 static SRV_CORE: OnceLock<Library> = OnceLock::new();
 
 /// 会话用户名：peer("ip:port") -> username（握手时写入）。
@@ -421,6 +486,7 @@ fn main() -> Result<()> {
     unsafe { std::env::set_var(logging::DATA_ENV, &data_dir) };
     logging::set_data_dir(data_dir);
     logging::init();
+    srv_log!(Level::Info, "{}", welcome_text());
     srv_log!(Level::Info, "[srv] config: {}", config.describe());
 
     // 插件清单来自配置；缺省或为空时回退到 srv_standard。
@@ -542,6 +608,19 @@ fn main() -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn built_info_renders_cli_format() {
+        use crate::built_info;
+        let welcome = crate::welcome_text();
+        assert!(welcome.contains(built_info::PKG_NAME));
+        assert!(welcome.contains(built_info::PKG_VERSION));
+        assert!(welcome.contains(built_info::RUSTC_VERSION));
+        let info = crate::build_info_text();
+        assert!(info.contains("=== built::info ==="));
+        assert!(info.contains("=== end of built::info ==="));
+        assert!(info.contains(built_info::TARGET));
+    }
+
     #[test]
     fn i18n_lookup_en_zh() {
         use crate::i18n::{Lang, t_lang};

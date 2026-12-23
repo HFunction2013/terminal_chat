@@ -54,7 +54,7 @@ means the core path exists but a follow-up remains tracked in its issue.
 | 66 | #210 | backlog | Statusbar/thread: failed connect/freq-join must not update statusbar; remove unused sound indicator; clickable timestamp toggle; verify left sidebar scroll; commands on a separate thread |
 | 67 | #211 | backlog | Moderation target notifications: op/deop/mute/QUIET and similar notify the operated-on user |
 | 68 | #212 | backlog | i18n: fill missing ja-jp Ban strings; release builds show localized `this frontend is not enabled` via `_internal`, debug keeps the dev hint |
-| 69 | #213 | backlog | Server startup build info (cli format); cli-first hook test; verify shared UI crate layout per #207 |
+| 69 | #213 | implemented | Server startup build info mirrors the cli format (`welcome_text`/`build_info_text`, registered as a cli-core `built` build dep); cli-first REPL hook pair test (`terminal_hooks::tests::repl_reregistration_replaces_previous_hook_pair`); front-end ownership boundary documented in `docs/client/contributor/architecture.md` §1.1 (shared registration/state in cli-core, TUI/GUI toolkit code in their own host modules) |
 | 70 | #214 | backlog | Release: verify pre-release marking; package referenced `docs/images` into archives; executable app icon (asset pending) |
 | 71 | #215 | backlog | Undo/redo `Ctrl+Z`/`Ctrl+Y` in all front ends; GUI root completion popup like TUI; `remove` aliases `rm/delete/del`, `list` alias `ls` |
 

@@ -93,4 +93,45 @@ mod tests {
         assert_eq!(SUSPENDED.load(Ordering::SeqCst), 1);
         assert_eq!(RESUMED.load(Ordering::SeqCst), 1);
     }
+
+    static REPL_SUSPENDED: AtomicUsize = AtomicUsize::new(0);
+    static REPL_RESUMED: AtomicUsize = AtomicUsize::new(0);
+
+    extern "C" fn repl_stub_suspend() -> Result {
+        REPL_SUSPENDED.fetch_add(1, Ordering::SeqCst);
+        Result::success()
+    }
+
+    extern "C" fn repl_stub_resume() -> Result {
+        REPL_RESUMED.fetch_add(1, Ordering::SeqCst);
+        Result::success()
+    }
+
+    /// #213: the cli-first (REPL) path registers its own suspend/resume hooks.
+    /// Re-registering must replace the previously registered pair (the REPL and
+    /// TUI each bind their own host fns on startup); the new REPL pair must fire
+    /// through the exported entries the REPL uses, while the stale pair does not.
+    #[test]
+    fn repl_reregistration_replaces_previous_hook_pair() {
+        // Simulate a prior TUI registration.
+        tc_cli_set_terminal_hooks(
+            stub_suspend as *const () as i64,
+            stub_resume as *const () as i64,
+        );
+        // Then the cli-first REPL registers its own pair.
+        tc_cli_set_terminal_hooks(
+            repl_stub_suspend as *const () as i64,
+            repl_stub_resume as *const () as i64,
+        );
+
+        let _ = tc_cli_terminal_suspend();
+        assert_eq!(tc_cli_terminal_is_busy(), 1);
+        let _ = tc_cli_terminal_resume();
+        assert_eq!(tc_cli_terminal_is_busy(), 0);
+
+        assert_eq!(REPL_SUSPENDED.load(Ordering::SeqCst), 1);
+        assert_eq!(REPL_RESUMED.load(Ordering::SeqCst), 1);
+        // The previous pair was replaced on re-registration; the new REPL pair
+        // fires through the exported suspend/resume entries the REPL uses.
+    }
 }

@@ -25,6 +25,10 @@ The server side mirrors this with `srv` host, `srv-core` cdylib, and server plug
 - **Core** owns the registries and shared state, exposes registration primitives and query hooks, and routes hooks through the Before/On/After chain.
 - **Plugin** contributes commands, UI registration, and business rules. It calls core hooks during `on_init_plugin` and answers later through `run_command` (cli) or a channel handler (srv).
 
+### 1.1 Front-end ownership boundary (#213)
+
+The core stays free of any concrete toolkit: `cli-core` holds only the shared registration API, snapshots, and state (options, freq, aliases, macros, push queue, terminal hooks, frontend gate). Toolkit-specific rendering lives in the host: TUI code in `crates/cli/src/tui.rs` (and `gui_view.rs`), GUI code in `crates/cli/src/gui.rs`. `cli-core` must not reference `egui`, `crossterm`/raw terminal state, or the alternate screen. A plugin therefore registers one component through the shared core API; the TUI and GUI reach the same registration, each through their own module. The REPL and TUI each bind their own suspend/resume hook pair on startup; re-registering replaces the previous pair (`terminal_hooks::tests::repl_reregistration_replaces_previous_hook_pair`).
+
 ## 2. Dynamic loading and handle lifetimes
 
 - The host locates its core library with `which_dylib` and opens it once through `libloading`. The core handle is held in a `OnceLock<Library>` for the process lifetime.

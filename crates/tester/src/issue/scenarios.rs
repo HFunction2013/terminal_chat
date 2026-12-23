@@ -947,6 +947,15 @@ pub fn all() -> Vec<Scenario> {
             ),
         },
         Scenario {
+            issue: 213,
+            title: "cli-first REPL path registers and fires terminal hooks",
+            kind: unit(
+                "cli-core",
+                Lib,
+                "terminal_hooks::tests::repl_reregistration_replaces_previous_hook_pair",
+            ),
+        },
+        Scenario {
             issue: 78,
             title: "license dialog shows flat text",
             kind: unit("cli", Bins, "tui::tests::builtin_license_opens_plain_dialog"),

@@ -3549,6 +3549,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "base64",
+ "built",
  "ctrlc",
  "i18n-build",
  "libloading 0.9.0",

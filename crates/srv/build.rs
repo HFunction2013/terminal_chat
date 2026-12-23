@@ -1,7 +1,10 @@
+use built::write_built_file;
 use std::fs;
 use std::path::PathBuf;
 
 fn main() {
+    write_built_file().unwrap();
+
     // Compile in the SRV four-language dictionary (en/zh/zh-tw/ja) from the
     // host crate translations.toml; the generated module is included by src/main.rs.
     let toml_path = "translations.toml";
