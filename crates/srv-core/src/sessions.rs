@@ -16,7 +16,10 @@ use std::os::raw::c_char;
 use std::sync::{LazyLock, Mutex};
 
 /// Session event codes passed to [`SessionEventFn`] listeners.
+// 宿主与插件共享的 ABI 事件编号；本 crate 仅在测试和文档中引用。
+#[allow(dead_code)]
 pub const SESSION_EVENT_OPENED: i32 = 0;
+#[allow(dead_code)]
 pub const SESSION_EVENT_CLOSED: i32 = 1;
 
 /// 会话生命周期监听器表（插件经 [`register_session_callback`] 注册）。
