@@ -185,3 +185,198 @@ mod tests {
         assert!(dir.ends_with(DIR_NAME) || std::env::var("TC_DATA_DIR").is_ok());
     }
 }
+
+// ---------------------------------------------------------------------------
+// savedInstance (per-plugin persistence, #208)
+// ---------------------------------------------------------------------------
+
+/// Directory under the data root that holds one folder per plugin.
+pub const SAVED_INSTANCES_DIR: &str = "saved_instances";
+
+/// Is `name` usable as a single path segment for a plugin folder or saved key?
+/// Only ASCII letters, digits, `.`, `_` and `-` are accepted, and `.`/`..` are rejected.
+pub fn valid_saved_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 128
+        && name != "."
+        && name != ".."
+        && name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+/// `<base>/saved_instances`.
+pub fn saved_instances_root(base: &std::path::Path) -> std::path::PathBuf {
+    base.join(SAVED_INSTANCES_DIR)
+}
+
+/// Per-plugin saved-instance folder: `<base>/saved_instances/<plugin>`.
+///
+/// Returns an error when the plugin name is not a safe single path segment, so a
+/// malicious or accidental name can never escape the `saved_instances/` folder.
+pub fn saved_instance_dir(
+    base: &std::path::Path,
+    plugin: &str,
+) -> Result<std::path::PathBuf, String> {
+    if !valid_saved_name(plugin) {
+        return Err(format!("invalid plugin name `{plugin}`"));
+    }
+    Ok(saved_instances_root(base).join(plugin))
+}
+
+/// One saved key: `<base>/saved_instances/<plugin>/<key>`.
+pub fn saved_instance_path(
+    base: &std::path::Path,
+    plugin: &str,
+    key: &str,
+) -> Result<std::path::PathBuf, String> {
+    if !valid_saved_name(key) {
+        return Err(format!("invalid saved-instance key `{key}`"));
+    }
+    Ok(saved_instance_dir(base, plugin)?.join(key))
+}
+
+/// Persist `value` under `plugin`/`key` (atomic: temp file + rename).
+pub fn saved_instance_put(
+    base: &std::path::Path,
+    plugin: &str,
+    key: &str,
+    value: &[u8],
+) -> Result<(), String> {
+    let path = saved_instance_path(base, plugin, key)?;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("create saved dir failed: {e}"))?;
+    }
+    let tmp = path.with_extension("tmp");
+    std::fs::write(&tmp, value).map_err(|e| format!("write saved value failed: {e}"))?;
+    std::fs::rename(&tmp, &path).map_err(|e| format!("commit saved value failed: {e}"))
+}
+
+/// Read the value saved under `plugin`/`key`; `Ok(None)` when absent.
+pub fn saved_instance_get(
+    base: &std::path::Path,
+    plugin: &str,
+    key: &str,
+) -> Result<Option<Vec<u8>>, String> {
+    let path = saved_instance_path(base, plugin, key)?;
+    match std::fs::read(&path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(format!("read saved value failed: {e}")),
+    }
+}
+
+/// Remove one saved key; returns whether it existed.
+pub fn saved_instance_delete(
+    base: &std::path::Path,
+    plugin: &str,
+    key: &str,
+) -> Result<bool, String> {
+    let path = saved_instance_path(base, plugin, key)?;
+    match std::fs::remove_file(&path) {
+        Ok(()) => Ok(true),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(format!("delete saved value failed: {e}")),
+    }
+}
+
+/// List the saved keys of a plugin, sorted; empty when the plugin has no folder.
+pub fn saved_instance_list(base: &std::path::Path, plugin: &str) -> Result<Vec<String>, String> {
+    let dir = saved_instance_dir(base, plugin)?;
+    let rd = match std::fs::read_dir(&dir) {
+        Ok(rd) => rd,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(format!("list saved values failed: {e}")),
+    };
+    let mut keys: Vec<String> = rd
+        .flatten()
+        .filter(|e| e.file_type().map(|t| t.is_file()).unwrap_or(false))
+        .map(|e| e.file_name().to_string_lossy().to_string())
+        .collect();
+    keys.sort();
+    Ok(keys)
+}
+
+/// Delete the whole saved-instance folder of one plugin; returns whether it existed.
+pub fn saved_instance_clear(base: &std::path::Path, plugin: &str) -> Result<bool, String> {
+    let dir = saved_instance_dir(base, plugin)?;
+    match std::fs::remove_dir_all(&dir) {
+        Ok(()) => Ok(true),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(format!("clear saved instance failed: {e}")),
+    }
+}
+
+#[cfg(test)]
+mod saved_instance_tests {
+    use super::*;
+
+    fn temp_base(tag: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "tc_common_saved_{tag}_{}_{:?}",
+            now_secs(),
+            std::thread::current().id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn put_get_list_delete_round_trip() {
+        let base = temp_base("roundtrip");
+        assert_eq!(saved_instance_get(&base, "cli-standard", "macros").unwrap(), None);
+        saved_instance_put(&base, "cli-standard", "macros", b"m1").unwrap();
+        saved_instance_put(&base, "cli-standard", "received_history", b"line1\n").unwrap();
+        assert_eq!(
+            saved_instance_get(&base, "cli-standard", "macros").unwrap(),
+            Some(b"m1".to_vec())
+        );
+        assert_eq!(
+            saved_instance_list(&base, "cli-standard").unwrap(),
+            vec!["macros".to_string(), "received_history".to_string()]
+        );
+        // overwrite keeps one entry
+        saved_instance_put(&base, "cli-standard", "macros", b"m2").unwrap();
+        assert_eq!(
+            saved_instance_get(&base, "cli-standard", "macros").unwrap(),
+            Some(b"m2".to_vec())
+        );
+        assert!(saved_instance_delete(&base, "cli-standard", "macros").unwrap());
+        assert!(!saved_instance_delete(&base, "cli-standard", "macros").unwrap());
+        assert_eq!(
+            saved_instance_list(&base, "cli-standard").unwrap(),
+            vec!["received_history".to_string()]
+        );
+        // plugins are isolated in their own folders under saved_instances/
+        assert!(base.join("saved_instances/cli-standard/received_history").exists());
+        assert_eq!(saved_instance_list(&base, "srv-standard").unwrap(), Vec::<String>::new());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn clear_removes_the_whole_plugin_folder() {
+        let base = temp_base("clear");
+        saved_instance_put(&base, "srv-standard", "state", b"s").unwrap();
+        saved_instance_put(&base, "srv-standard", "extra", b"e").unwrap();
+        saved_instance_put(&base, "cli-standard", "macros", b"m").unwrap();
+        assert!(saved_instance_clear(&base, "srv-standard").unwrap());
+        assert!(!saved_instance_clear(&base, "srv-standard").unwrap());
+        assert_eq!(saved_instance_list(&base, "srv-standard").unwrap(), Vec::<String>::new());
+        // other plugins are untouched
+        assert_eq!(
+            saved_instance_get(&base, "cli-standard", "macros").unwrap(),
+            Some(b"m".to_vec())
+        );
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn unsafe_names_are_rejected() {
+        let base = temp_base("unsafe");
+        for bad in ["", ".", "..", "a/b", "../escape", "a\\b", "has space", "x\0y"] {
+            assert!(saved_instance_put(&base, bad, "k", b"v").is_err(), "plugin {bad:?}");
+            assert!(saved_instance_put(&base, "p", bad, b"v").is_err(), "key {bad:?}");
+        }
+        assert!(saved_instance_put(&base, "p-1.a_b", "key.1", b"ok").is_ok());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+}

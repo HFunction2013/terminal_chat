@@ -17,4 +17,5 @@ mod plugins;
 mod print_content;
 pub mod pusher;
 pub use i18n::tc_srv_translate;
+mod saved_instances;
 mod sessions;

@@ -15,6 +15,7 @@ mod registered_options;
 mod registered_ui;
 mod restart;
 mod run_commands;
+mod saved_instances;
 mod session_settings;
 pub mod startup;
 mod terminal_hooks;

@@ -187,6 +187,29 @@ These query symbols back host-side command and argument completion. The host rea
 
 Registered entries (option keys, menu items, form specs/fields, sidebar sections/items, bottom fragments, per-frame callbacks and i18n dictionary entries) record the owning plugin through an internal core owner context set during `on_init_plugin`; the FFI registration primitives take no owner parameter. On unload, entries matching that owner are dropped; persisted aliases are user configuration and are not removed.
 
+## Saved instances (`savedInstance`, #208)
+
+Per-plugin persistent data lives under `<data root>/saved_instances/<plugin>/<key>` (the client honors `PORTABLE`/`TC_DATA_DIR`; the server uses `$TC_SRV_DATA_DIR` / `~/.terminal_chat/server`). Keys and plugin names are single path segments (ASCII letters, digits, `.`, `_`, `-`; `.`/`..`/separators rejected).
+
+`cli-core` hooks:
+
+| Hook | Signature | Purpose |
+| --- | --- | --- |
+| `set_saved_instance_base` | `fn(&String) -> Result` | Override the data root used for `saved_instances/`; empty resets to `tc_common::data_dir()`. `cli-standard` sets it to its local `base_dir()` during init so portable mode agrees |
+| `saved_instance_put` | `fn(&String, &String, &String) -> Result` | Write (overwrite) one key of a plugin |
+| `saved_instance_get` | `fn(&String, &String, Out<TaggedOption<String>>) -> Result` | Read one key; `None` when absent |
+| `saved_instance_delete` | `fn(&String, &String) -> Result` | Delete one key (missing is still success) |
+| `saved_instance_clear` | `fn(&String) -> Result` | Delete the whole `saved_instances/<plugin>/` folder |
+
+`srv-core` exports the same five hooks plus a session-lifecycle hook and a host-fired event:
+
+| Symbol | Signature | Purpose |
+| --- | --- | --- |
+| `register_session_callback` | `fn(SessionEventFn) -> Result` | Register a listener; `SessionEventFn = extern "C" fn(*const c_char, i32)` |
+| `tc_srv_session_event` | `extern "C" fn(*const c_char, i32) -> i32` | Fired by the `srv` host: `user@ip` plus `0` when a session opens, `1` when it closes |
+
+Lifetime rule: `plugin unload` (and `namespace unload`) keeps a plugin's saved instance; `plugin terminate` and `tcpm uninstall` unregister the plugin and clear its folder. Built-in consumers: `cli-standard` stores received messages (`received_messages`, last 500 lines) and macros (`macros`) — `cli-core` writes both under the `cli-standard` plugin; `srv-standard` stores server state and the unread backlog (`state`) plus the VFS index (`vfs_index`).
+
 ## Server hooks
 
 Server plugins resolve these symbols from `srv-core` (see `crates/srv-standard/src/lib.rs`):

@@ -1,8 +1,9 @@
 //! 客户端会话状态：一个 freq 是一个会话。
 //!
-//! `join_freq`/`create_freq` 成功后记录为当前会话；`background` 挂起当前
-//! freq（服务端 leave_freq + 本地放入后台列表）；`foreground` 恢复最近挂起的
-//! freq（重新 join_freq）；`sessions` 列出当前与后台会话。
+//! `join_freq`/`create_freq` 成功后记录为当前会话；`background` 只挂起当前
+//! freq（本地放入后台列表，不发 leave_freq——切换会话不算离开频点，服务端
+//! 保留成员关系与未读，#208）；`foreground` 恢复最近挂起的 freq（重新
+//! join_freq，已在频点时服务端只校正上下文）；`sessions` 列出当前与后台会话。
 
 use std::sync::{LazyLock, Mutex};
 

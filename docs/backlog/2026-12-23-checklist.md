@@ -93,6 +93,12 @@ Front-end terms used below: **REPL**, **TUI**, **GUI**. "UI mode" means TUI or G
 7. When the client disconnects with pending messages, the server keeps them in the
    savedInstance and pushes them on the next connect.
 
+> Implemented in #208: `tc-common` saved-instance helpers; `cli-core`/`srv-core` hooks;
+> `plugin terminate` (+ `tcpm uninstall`) clear the plugin folder while `unload` keeps it;
+> `cli-standard` saves received messages and macros; `srv-standard` saves state + backlog +
+> VFS index and replays the backlog on reconnect; closing/switching sessions never leaves a
+> frequency (only `offline`).
+
 ## D. Command input / editor options
 
 ### D.1 `PREFER_NAKED_COMMANDS`

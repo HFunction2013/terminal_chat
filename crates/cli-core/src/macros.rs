@@ -1,7 +1,8 @@
 //! 宏（macro）存储：多行命令按顺序执行。
 //!
-//! 持久化：按当前 workspace 存在 `~/.terminal_chat[/workspaces/<name>]/macros.txt`，
-//! 行格式 `name<TAB>base64(code)`；`reload_macros` 在切换 workspace 后重新加载。
+//! 持久化：保存到 savedInstance（`<data>/saved_instances/cli-standard/macros`，#208），
+//! 行格式 `name<TAB>base64(code)`；旧版 `<workspace>/macros.txt` 首次加载时自动迁入。
+//! `reload_macros` 重新从 savedInstance 加载。
 
 use ::safer_ffi::option::TaggedOption;
 use ::safer_ffi::prelude::*;
@@ -17,14 +18,14 @@ fn state_dir() -> PathBuf {
     tc_common::workspace_state_dir()
 }
 
-fn macro_file() -> PathBuf {
+const SAVED_PLUGIN: &str = "cli-standard";
+const SAVED_MACROS_KEY: &str = "macros";
+
+fn legacy_macro_file() -> PathBuf {
     state_dir().join("macros.txt")
 }
 
-fn load_into(map: &mut HashMap<String, String>) {
-    let Ok(content) = std::fs::read_to_string(macro_file()) else {
-        return;
-    };
+fn parse_into(map: &mut HashMap<String, String>, content: &str) {
     for line in content.lines() {
         let Some((name, encoded)) = line.split_once('\t') else {
             continue;
@@ -41,13 +42,28 @@ fn load_into(map: &mut HashMap<String, String>) {
     }
 }
 
+fn load_into(map: &mut HashMap<String, String>) {
+    if let Some(content) = crate::saved_instances::get_raw(SAVED_PLUGIN, SAVED_MACROS_KEY) {
+        parse_into(map, &content);
+        return;
+    }
+    // 旧版 workspace 宏文件迁移：读入后写入 savedInstance。
+    let Ok(content) = std::fs::read_to_string(legacy_macro_file()) else {
+        return;
+    };
+    parse_into(map, &content);
+    if !map.is_empty() {
+        save(map);
+    }
+}
+
 fn save(map: &HashMap<String, String>) {
     let mut content = String::new();
     for (k, v) in map {
         content
             .push_str(&format!("{k}\t{}\n", base64::engine::general_purpose::STANDARD.encode(v)));
     }
-    let _ = std::fs::write(macro_file(), content);
+    crate::saved_instances::put_raw(SAVED_PLUGIN, SAVED_MACROS_KEY, &content);
 }
 
 static MAP: LazyLock<Mutex<HashMap<String, String>>> = LazyLock::new(|| {

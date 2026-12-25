@@ -1087,6 +1087,100 @@ pub fn all() -> Vec<Scenario> {
             ),
         },
         Scenario {
+            issue: 208,
+            title: "savedInstance put/get/list/delete round-trip under saved_instances/",
+            kind: unit("tc-common", Lib, "saved_instance_tests::put_get_list_delete_round_trip"),
+        },
+        Scenario {
+            issue: 208,
+            title: "savedInstance clears only the target plugin folder",
+            kind: unit(
+                "tc-common",
+                Lib,
+                "saved_instance_tests::clear_removes_the_whole_plugin_folder",
+            ),
+        },
+        Scenario {
+            issue: 208,
+            title: "core savedInstance hooks round-trip and clear per plugin",
+            kind: unit(
+                "cli-core",
+                Lib,
+                "saved_instances::tests::hooks_round_trip_under_the_base_and_clear_only_that_plugin",
+            ),
+        },
+        Scenario {
+            issue: 208,
+            title: "received messages are saved to cli-standard savedInstance",
+            kind: unit(
+                "cli-core",
+                Lib,
+                "saved_instances::tests::received_messages_are_recorded_under_cli_standard_and_capped",
+            ),
+        },
+        Scenario {
+            issue: 208,
+            title: "closing a session marks the user offline but keeps freq membership",
+            kind: unit(
+                "srv-standard",
+                Lib,
+                "saved_state_tests::session_close_marks_offline_keeps_membership_and_notifies_others",
+            ),
+        },
+        Scenario {
+            issue: 208,
+            title: "offline notification backlog survives and keeps order",
+            kind: unit(
+                "srv-standard",
+                Lib,
+                "saved_state_tests::offline_backlog_is_kept_and_flush_preserves_order_on_failure",
+            ),
+        },
+        Scenario {
+            issue: 208,
+            title: "server state and backlog round-trip; restored users start offline",
+            kind: unit(
+                "srv-standard",
+                Lib,
+                "saved_state_tests::saved_state_round_trips_and_restores_users_offline",
+            ),
+        },
+        Scenario {
+            issue: 208,
+            title: "session lifecycle events reach registered callbacks",
+            kind: unit(
+                "srv-core",
+                Lib,
+                "sessions::tests::session_event_reaches_registered_callbacks",
+            ),
+        },
+        Scenario {
+            issue: 208,
+            title: "plugin terminate is declared in the std command tree",
+            kind: source("crates/plugins/cli-standard/commands.yaml", "name: terminate"),
+        },
+        Scenario {
+            issue: 208,
+            title: "background no longer sends leave_freq",
+            kind: source_absent(
+                "crates/plugins/cli-standard/src/commands/background.rs",
+                "rpc(\"leave_freq\"",
+            ),
+        },
+        Scenario {
+            issue: 208,
+            title: "macros are saved into cli-standard savedInstance",
+            kind: source("crates/cli-core/src/macros.rs", "SAVED_MACROS_KEY"),
+        },
+        Scenario {
+            issue: 208,
+            title: "plugin terminate clears the saved instance",
+            kind: source(
+                "crates/plugins/cli-standard/src/commands/plugin/terminate.rs",
+                "saved_instance_clear",
+            ),
+        },
+        Scenario {
             issue: 78,
             title: "license dialog shows flat text",
             kind: unit("cli", Bins, "tui::tests::builtin_license_opens_plain_dialog"),

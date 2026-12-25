@@ -567,6 +567,12 @@ ja = "オンライン"
 
 # ---- session ------------------------------------------------------------
 
+[srv.user.offline]
+en = "offline"
+zh = "离线"
+zh-tw = "離線"
+ja = "オフライン"
+
 [srv.session.pong]
 en = "pong from srv-standard (hi {user})"
 zh = "来自 srv-standard 的 pong（你好 {user}）"

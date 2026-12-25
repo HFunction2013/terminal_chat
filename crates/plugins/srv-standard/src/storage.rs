@@ -23,6 +23,8 @@ const HEARTBEAT_SECS: u64 = 24 * 3600;
 static GC_STOP: AtomicBool = AtomicBool::new(false);
 const CHUNKS_DIR: &str = "chunks";
 const INDEX_FILE: &str = "index.yaml";
+/// VFS 索引在 srv-standard savedInstance 中的 key（#208）；旧版 `index.yaml` 仍作兜底。
+const VFS_INDEX_KEY: &str = "vfs_index";
 
 /// 落盘索引结构：freq -> VFS 用户视图 + 上次 GC 时间戳。
 #[derive(Serialize, Deserialize, Default)]
@@ -89,15 +91,25 @@ pub(crate) fn save_index(vfs: &HashMap<String, VfsUser>, last_gc: u64) {
     let Ok(bytes) = serde_yaml::to_string(&idx) else {
         return;
     };
+    // 首选保存到 srv-standard savedInstance（`saved_instances/srv-standard/vfs_index`，#208）；
+    // core 不可用（单元测试）时退回旧版 `index.yaml`。
+    if crate::core_saved_put(VFS_INDEX_KEY, &bytes) {
+        return;
+    }
     let tmp = index_path().with_extension("yaml.tmp");
     if fs::write(&tmp, bytes).is_ok() {
         let _ = fs::rename(&tmp, index_path());
     }
 }
 
-/// 从索引文件加载 VFS 树与上次 GC 时间戳；文件缺失或解析失败返回空。
+/// 加载 VFS 树与上次 GC 时间戳：优先 savedInstance，缺失时读旧版 `index.yaml`；
+/// 文件缺失或解析失败返回空。
 pub(crate) fn load_index() -> (HashMap<String, VfsUser>, u64) {
-    let Ok(text) = fs::read_to_string(index_path()) else {
+    let text = match crate::core_saved_get(VFS_INDEX_KEY) {
+        Some(t) => Some(t),
+        None => fs::read_to_string(index_path()).ok(),
+    };
+    let Some(text) = text else {
         return (HashMap::new(), 0);
     };
     match serde_yaml::from_str::<IndexFile>(&text) {

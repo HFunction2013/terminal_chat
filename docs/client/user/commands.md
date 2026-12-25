@@ -14,7 +14,7 @@ Commands are grouped by usage scenario. Parameter names match the built-in help;
 | `ping` | Measure round-trip time to the server | — |
 | `whoami` | Show the current username | — |
 | `sessions` | Multi-session manager | `sessions list`; `sessions interact <SESSION_ID>` switch; `sessions kill <SESSION_ID>` close |
-| `background` (`bg`) | Park the current session in the background, return to the main console | — |
+| `background` (`bg`) | Park the current session in the background, return to the main console. This does **not** leave the frequency: you stay a member, are shown as offline to others, and keep receiving messages | — |
 | `foreground` (`fg`) | Bring back to foreground when there is a single session | — |
 
 `status` sets presence; `away` is kept as an alias so older scripts keep working. The round-trip probe used to be called `status`; it is now `ping`, because "status" reads as presence everywhere else.
@@ -139,7 +139,8 @@ Every moderation action also notifies the user it acts on: `op`, `deop`, `trop`,
 | --- | --- |
 | `plugin list` | List loaded plugins |
 | `plugin load <PLUGIN>` | Load plugin code; the namespace stays unmounted, so its commands are not routable / completable until `namespace load` |
-| `plugin unload <PLUGIN_NAME>` | Unload the plugin completely: run shutdown, remove its commands and all registered entries |
+| `plugin unload <PLUGIN_NAME>` | Unload the plugin completely: run shutdown, remove its commands and all registered entries. The plugin's saved data (`saved_instances/<plugin>/`) is kept, so loading it again restores its state |
+| `plugin terminate <PLUGIN_NAME>` | Unload the plugin **and** erase its saved data (`saved_instances/<plugin>/`). `tcpm uninstall` also clears it |
 | `namespace list` | List mounted namespaces (`command_name`) |
 | `namespace load <NAMESPACE>` | Mount a namespace: load its commands into the routing / command table; idempotent if already mounted |
 | `namespace unload <NAMESPACE_NAME>` | Detach a namespace: bare unprefixed command aliases and the active marker are removed; the namespace prefix (`std <command>`) and its prefix/subcommand completion stay available. Plugin code stays loaded |

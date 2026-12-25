@@ -17,6 +17,7 @@ hook_macro = { workspace = true }
 srv-core-types = { workspace = true }
 which_dylib = { workspace = true }
 process_path = "0.1"
+tc-common = { path = "../tc-common" }
 
 [lints]
 workspace = true

@@ -365,6 +365,8 @@ fn collect_push(frame: &protos::models::packet::Packet) {
     // 服务端通知格式为 `[kind:freq] ...`，这里保留 kind、去掉 `0.5] ` 前缀。
     let text = msg.text.split_once(']').map(|(_, rest)| rest.trim()).unwrap_or(msg.text.as_str());
     let display = format!("!! [{}] {}", msg.kind, text);
+    // 收到的消息/通知落盘到 savedInstance（QUIET 只静音显示，不丢记录，#208）。
+    crate::saved_instances::record_received(&display);
     if crate::global_settings::quiet_enabled() {
         return;
     }

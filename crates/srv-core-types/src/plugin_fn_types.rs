@@ -19,3 +19,8 @@ pub type ChannelHandlerFn = extern "C" fn(*const Packet) -> PacketResult;
 ///
 /// 签名：`set_channel_handler(channel_name, handler) -> Result`。
 pub type SetChannelHandlerFn = extern "C" fn(&safer_ffi::String, ChannelHandlerFn) -> Result;
+
+/// Session lifecycle listener registered through `register_session_callback`
+/// (#208). `user` is the full `user@ip` as a NUL-terminated C string; `event`
+/// is 0 when a client session opens and 1 when it closes.
+pub type SessionEventFn = extern "C" fn(*const std::os::raw::c_char, i32);

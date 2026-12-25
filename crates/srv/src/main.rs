@@ -309,6 +309,8 @@ fn handle_client(stream: TcpStream, symbols: SrvSymbols) {
         state: 0,
     };
     let _ = (symbols.add_session)(&session);
+    // 通知插件：会话已建立（srv-standard 据此复活 savedInstance 并补投离线通知）。
+    (symbols.session_event)(push_name.as_ptr(), 0);
     let mut count_buf = 0i32;
     let _ = (symbols.session_count)(Out::from(&mut count_buf));
     srv_log!(Level::Info, "[srv] session registered: {peer} (total={count_buf})");
@@ -386,6 +388,8 @@ fn handle_client(stream: TcpStream, symbols: SrvSymbols) {
     SESSION_USERS.lock().unwrap().remove(&peer);
     let removed = (symbols.remove_session)(&peer.clone().into());
     srv_log!(Level::Info, "[srv] session removed: {peer} removed={}", removed.code == 0);
+    // 通知插件：会话已关闭（srv-standard 据此把用户标记为离线并保留其未读）。
+    (symbols.session_event)(cleanup_name.as_ptr(), 1);
 }
 
 /// 用客户端公钥完成一次 ECDH 协商，返回（服务端临时公钥，双向会话密钥）。
@@ -417,11 +421,14 @@ struct SrvSymbols {
     session_count: SessionCountFn,
     pusher_register: PusherRegisterFn,
     pusher_unregister: PusherUnregisterFn,
+    session_event: SessionEventFn,
 }
 
 /// srv-core 提供的推送通道符号（C ABI 函数指针）。
 type PusherRegisterFn = extern "C" fn(*const std::os::raw::c_char, *mut c_void) -> i32;
 type PusherUnregisterFn = extern "C" fn(*const std::os::raw::c_char) -> i32;
+/// srv-core 会话生命周期事件符号（见 `sessions.rs` 的 `tc_srv_session_event`）。
+type SessionEventFn = extern "C" fn(*const std::os::raw::c_char, i32) -> i32;
 
 /// 告知对端为什么被拒，再断开。
 ///
@@ -470,6 +477,8 @@ fn main() -> Result<()> {
     let pusher_unregister: PusherUnregisterFn =
         *unsafe { get_srv_core().get(b"tc_srv_pusher_unregister") }
             .map_err(|e| anyhow!("Failed to find symbol 'tc_srv_pusher_unregister': {e}"))?;
+    let session_event: SessionEventFn = *unsafe { get_srv_core().get(b"tc_srv_session_event") }
+        .map_err(|e| anyhow!("Failed to find symbol 'tc_srv_session_event': {e}"))?;
 
     // 启动配置：`<data>/tcsrvinit.toml` 与 `./tcsrvinit.toml`（后者逐键覆盖前者）。
     let config = match init::load() {
@@ -531,6 +540,7 @@ fn main() -> Result<()> {
         session_count,
         pusher_register,
         pusher_unregister,
+        session_event,
     };
 
     // Graceful shutdown: Ctrl-C (plus SIGTERM/SIGHUP on Unix via the

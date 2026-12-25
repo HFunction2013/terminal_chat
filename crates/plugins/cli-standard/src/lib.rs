@@ -114,6 +114,12 @@ pub fn on_init_plugin(h_meta: HostMetadata) -> PluginResult {
     let lib = init_library(&h_meta.cli_core_path);
     // 把内置选项登记进宿主注册表；未注册的 key 在 set/setg 时会被拒绝。
     cli_core_macros::load_core_symbols!(lib, register_option, register_i18n_entry);
+    // savedInstance 基准目录跟随标准插件的本地数据目录（portable/TC_DATA_DIR 一致，#208）。
+    if let Ok(set_base) =
+        unsafe { lib.get::<cli_core_types::SetSavedInstanceBaseFn>(b"set_saved_instance_base\0") }
+    {
+        let _ = set_base(&local::base_dir().to_string_lossy().as_ref().to_string().into());
+    }
     for (key, description) in BUILTIN_OPTIONS {
         let _ =
             register_option(&safer_ffi::String::from(*key), &safer_ffi::String::from(*description));

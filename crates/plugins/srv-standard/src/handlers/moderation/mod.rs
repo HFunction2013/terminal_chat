@@ -634,10 +634,9 @@ pub(crate) fn handle_trop(
 mod tests {
     use super::*;
     use crate::NOTIFICATIONS;
-    use std::sync::Mutex;
 
-    /// Handlers mutate the process-wide `STATE`, so the tests share one lock.
-    static TEST_LOCK: Mutex<()> = Mutex::new(());
+    /// Handlers mutate the process-wide `STATE`, so the tests share the crate lock.
+    use crate::STATE_TEST_LOCK as TEST_LOCK;
 
     fn member(user: &str) -> crate::Member {
         crate::Member {

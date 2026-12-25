@@ -18,10 +18,16 @@ impl CommandExecutor for PluginCommand {
 
 pub mod list;
 pub mod load;
+pub mod terminate;
 pub mod unload;
 
 pub fn all_commands() -> Vec<Arc<dyn CommandExecutor>> {
-    vec![Arc::new(list::ListCommand), Arc::new(load::LoadCommand), Arc::new(unload::UnloadCommand)]
+    vec![
+        Arc::new(list::ListCommand),
+        Arc::new(load::LoadCommand),
+        Arc::new(unload::UnloadCommand),
+        Arc::new(terminate::TerminateCommand),
+    ]
 }
 
 pub fn dispatch(matches: &ArgMatches) -> Result<()> {

@@ -14,8 +14,10 @@ impl UninstallCommand {
     pub fn execute(&self, plugin: String, delete_local: bool) -> Result<()> {
         let lib = LIB.get().expect("`cli-core` not initialized");
         cli_core_macros::load_core_symbols!(lib, print_content);
-        cli_core_macros::load_core_symbols!(lib, unregister_plugin);
+        cli_core_macros::load_core_symbols!(lib, unregister_plugin, saved_instance_clear);
         let _ = unregister_plugin(&plugin.clone().into());
+        // 卸载删除插件（uninstall）连带清除该插件的 savedInstance（#208）。
+        let _ = saved_instance_clear(&plugin.clone().into());
         let mut installed = crate::local::read_installed();
         installed.retain(|n| n != &plugin);
         crate::local::write_installed(&installed)?;
