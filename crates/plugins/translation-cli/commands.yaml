@@ -7,6 +7,8 @@ commands:
         about: Print the dictionary directory
       - name: list
         about: List loaded dictionary files and their entry counts
+        aliases:
+          - ls
       - name: reload
         about: Reload dictionaries from disk and override built-in text
       - name: get

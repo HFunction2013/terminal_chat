@@ -222,6 +222,7 @@ mod gui;
 mod gui_view;
 mod history;
 mod host_api;
+mod prompt_keys;
 mod rc;
 mod tasks;
 #[cfg(feature = "enable-tui")]
@@ -1179,6 +1180,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let mut rl = Editor::<ClapHelper, _>::new()?;
     rl.set_helper(Some(helper));
+    // Ctrl+Z / Ctrl+Y undo & redo on the REPL prompt (#215); the TUI and GUI get
+    // theirs from their own text widgets.
+    let _prompt_undo = prompt_keys::install(&mut rl);
     // 命令历史落盘 `.tcclihistory`：启动时灌入 rustyline，提交时追加；TUI 与 GUI
     // 走同一个文件，三种前端的 `history` 输出一致（#192）。PORTABLE 决定目录归属，
     // HISTORY_FILE 显式指定路径（#198）。每次进入提示符前重算，`setg` 即时生效。

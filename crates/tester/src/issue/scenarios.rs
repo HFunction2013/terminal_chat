@@ -948,11 +948,31 @@ pub fn all() -> Vec<Scenario> {
         },
         Scenario {
             issue: 213,
-            title: "cli-first REPL path registers and fires terminal hooks",
+            title: "cli-first REPL dispatch runs the register_hook chain",
+            kind: unit("cli-core", Lib, "run_commands::tests::cli_first_dispatch_runs_hook_chain"),
+        },
+        Scenario {
+            issue: 215,
+            title: "Ctrl+Z / Ctrl+Y undo and redo in the TUI prompt",
+            kind: unit("cli", Bins, "tui::tests::ctrl_z_and_ctrl_y_undo_and_redo_the_input"),
+        },
+        Scenario {
+            issue: 215,
+            title: "Ctrl+Z / Ctrl+Y undo and redo in the GUI prompt",
+            kind: unit("cli", Bins, "gui::imp::tests::ctrl_z_and_ctrl_y_undo_and_redo_the_prompt"),
+        },
+        Scenario {
+            issue: 215,
+            title: "GUI shows the root completion popup without an anchor",
+            kind: unit("cli", Bins, "gui::imp::tests::root_completions_pop_without_an_anchor"),
+        },
+        Scenario {
+            issue: 215,
+            title: "command YAML aliases route to the real subcommand",
             kind: unit(
-                "cli-core",
+                "cli-standard",
                 Lib,
-                "terminal_hooks::tests::repl_reregistration_replaces_previous_hook_pair",
+                "alias_tests::yaml_aliases_route_to_the_real_subcommand",
             ),
         },
         Scenario {

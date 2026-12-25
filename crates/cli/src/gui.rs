@@ -1337,6 +1337,28 @@ mod imp {
             }
         }
 
+        /// Ctrl+Z / Ctrl+Y undo and redo in the prompt, like the TUI (#215).
+        /// egui's `TextEdit` owns the undo history; the test pins that the GUI
+        /// key handling does not swallow the two chords.
+        #[test]
+        fn ctrl_z_and_ctrl_y_undo_and_redo_the_prompt() {
+            let mut gui = gui();
+            let ctx = egui::Context::default();
+            // First frame: the prompt asks for focus.
+            let _ = ctx.run(raw_input(Vec::new()), |ctx| gui.frame(ctx));
+            let _ = ctx.run(raw_input(vec![egui::Event::Text("hi".into())]), |ctx| gui.frame(ctx));
+            let _ = ctx.run(raw_input(Vec::new()), |ctx| gui.frame(ctx));
+            assert_eq!(gui.app.input, "hi", "typed text landed in the prompt");
+
+            // egui maps Ctrl to `command` on non-mac; the platform event loop sets
+            // both flags, so the test uses COMMAND like a real key press.
+            press(&ctx, &mut gui, egui::Modifiers::COMMAND, egui::Key::Z);
+            assert_ne!(gui.app.input, "hi", "Ctrl+Z undid the typed text");
+
+            press(&ctx, &mut gui, egui::Modifiers::COMMAND, egui::Key::Y);
+            assert_eq!(gui.app.input, "hi", "Ctrl+Y redid the undone edit");
+        }
+
         /// The frame paints the four TUI regions: prompt row, status row, sidebar
         /// section header and the chat log lines.
         #[test]
@@ -1470,6 +1492,31 @@ mod imp {
             // The next keystroke lands after the trailing space.
             let _ = ctx.run(raw_input(vec![egui::Event::Text("x".into())]), |ctx| gui.frame(ctx));
             assert_eq!(gui.app.input, "connect x");
+        }
+
+        /// Root completions (first word of the command line) pop even before the
+        /// prompt reports an anchor, so the floater never silently disappears
+        /// (#215). The TUI shows the same list above the prompt row.
+        #[test]
+        fn root_completions_pop_without_an_anchor() {
+            let mut gui = gui();
+            gui.app.list_commands = Some(stub_list_commands);
+            gui.app.input = "co".into();
+            gui.suggestions_pos = None;
+            let ctx = egui::Context::default();
+            let _ = ctx.run(raw_input(Vec::new()), |ctx| gui.frame(ctx));
+            let output = ctx.run(raw_input(Vec::new()), |ctx| gui.frame(ctx));
+            let mut texts = Vec::new();
+            for clipped in output.shapes {
+                collect_text(&clipped.shape, &mut texts);
+            }
+            let all = texts.join(
+                "
+",
+            );
+            assert_eq!(gui.app.completions, vec!["connect".to_string(), "copyright".to_string()]);
+            assert!(all.contains("connect"), "first root candidate painted: {all}");
+            assert!(all.contains("copyright"), "second root candidate painted: {all}");
         }
 
         /// The configured look: black popups/menus/dialogs and bright text on

@@ -5685,6 +5685,64 @@ mod tests {
         assert_eq!(app.input, "hi");
     }
 
+    /// Ctrl+Z undoes the last edit in the prompt and Ctrl+Y redoes it (#215).
+    /// Both are edit-tui built-ins; the test pins that the TUI keeps handing
+    /// them to the buffer instead of swallowing them in `draw()`.
+    #[test]
+    fn ctrl_z_and_ctrl_y_undo_and_redo_the_input() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        set_session(None);
+        set_global(None);
+
+        let mut tui = Tui::new().unwrap();
+        tui.set_size(Size { width: 80, height: 24 });
+        let mut app = App::new();
+        let groups = builtin_groups();
+        draw(
+            &mut tui,
+            Some(Input::Resize(Size { width: 80, height: 24 })),
+            &mut app,
+            &STUB_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &STUB_RUN, &STUB_DRAIN, &groups);
+        }
+
+        draw(&mut tui, Some(Input::Text("hi")), &mut app, &STUB_RUN, &STUB_DRAIN, &groups);
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &STUB_RUN, &STUB_DRAIN, &groups);
+        }
+        assert_eq!(app.input, "hi");
+
+        draw(
+            &mut tui,
+            Some(Input::Keyboard(vk::Z | kbmod::CTRL)),
+            &mut app,
+            &STUB_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &STUB_RUN, &STUB_DRAIN, &groups);
+        }
+        assert_ne!(app.input, "hi", "Ctrl+Z must undo the typed text");
+
+        draw(
+            &mut tui,
+            Some(Input::Keyboard(vk::Y | kbmod::CTRL)),
+            &mut app,
+            &STUB_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &STUB_RUN, &STUB_DRAIN, &groups);
+        }
+        assert_eq!(app.input, "hi", "Ctrl+Y must redo the undone edit");
+    }
+
     #[test]
     fn command_dispatched_to_worker_runs_off_ui_thread() {
         let _guard = OPT_TEST_LOCK.lock().unwrap();

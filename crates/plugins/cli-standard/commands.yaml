@@ -149,6 +149,8 @@ commands:
     subcommands:
       - name: list
         about: List all running sessions
+        aliases:
+          - ls
       - name: interact
         about: Switch to target session
         args:
@@ -206,6 +208,8 @@ commands:
     subcommands:
       - name: list
         about: List all loaded plugins
+        aliases:
+          - ls
       - name: load
         about: Load plugin code (namespace stays unmounted)
         args:
@@ -216,6 +220,11 @@ commands:
             help: Plugin to load
       - name: unload
         about: Unload a plugin completely
+        aliases:
+          - uninstall
+          - remove
+          - rm
+          - del
         args:
           - name: plugin_name
             type: PLUGIN
@@ -227,6 +236,8 @@ commands:
     subcommands:
       - name: list
         about: List mounted namespaces
+        aliases:
+          - ls
       - name: load
         about: Mount a namespace and load its commands
         args:
@@ -302,6 +313,8 @@ commands:
             action: set_true
       - name: list
         about: List plugin with certain constraints.
+        aliases:
+          - ls
         subcommands:
           - name: installed
             about: show all installed plugins.
@@ -348,6 +361,11 @@ commands:
             action: set_true
       - name: uninstall
         about: Uninstall plugin
+        aliases:
+          - remove
+          - rm
+          - del
+          - delete
         args:
           - name: plugin
             type: PLUGIN
@@ -925,6 +943,8 @@ commands:
           Default: current workspace
         aliases:
           - del
+          - rm
+          - remove
         args:
           - name: workspace_name
             long: workspace
@@ -1026,6 +1046,10 @@ commands:
         subcommands:
           - name: remove
             about: Hide a UI component
+            aliases:
+              - rm
+              - del
+              - delete
             args:
               - name: component
                 value_name: COMPONENT

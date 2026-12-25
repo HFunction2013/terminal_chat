@@ -7,6 +7,8 @@ commands:
         about: Show the configured registry and where plugins are installed
       - name: list
         about: List plugins available from the registry
+        aliases:
+          - ls
         args:
           - name: query
             required: false
@@ -31,6 +33,10 @@ commands:
             help: Install into the connected server instead of this client
       - name: remove
         about: Remove an installed plugin
+        aliases:
+          - rm
+          - del
+          - delete
         args:
           - name: name
             required: true

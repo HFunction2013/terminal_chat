@@ -56,7 +56,7 @@ means the core path exists but a follow-up remains tracked in its issue.
 | 68 | #212 | backlog | i18n: fill missing ja-jp Ban strings; release builds show localized `this frontend is not enabled` via `_internal`, debug keeps the dev hint |
 | 69 | #213 | implemented | Server startup build info mirrors the cli format (`welcome_text`/`build_info_text`, registered as a cli-core `built` build dep); cli-first REPL hook pair test (`terminal_hooks::tests::repl_reregistration_replaces_previous_hook_pair`); front-end ownership boundary documented in `docs/client/contributor/architecture.md` §1.1 (shared registration/state in cli-core, TUI/GUI toolkit code in their own host modules) |
 | 70 | #214 | backlog | Release: verify pre-release marking; package referenced `docs/images` into archives; executable app icon (asset pending) |
-| 71 | #215 | backlog | Undo/redo `Ctrl+Z`/`Ctrl+Y` in all front ends; GUI root completion popup like TUI; `remove` aliases `rm/delete/del`, `list` alias `ls` |
+| 71 | #215 | implemented | Undo/redo `Ctrl+Z`/`Ctrl+Y` in all three front ends (TUI/GUI native, REPL one-step redo around rustyline's undo); GUI shows the root completion popup with or without a prompt anchor; `ls` on every `list`, removal verbs on `plugin unload` / `tcpm uninstall` / `workspace delete` / `ui component remove` |
 
 Items #150, #169, #170, #177, #178, #180, #181, #184, #185, #192–#205 are closed with a
 summary comment. The 2026-12-23 sweep (#206–#215) is tracked as open backlog in the

@@ -21,6 +21,7 @@ After entering the TUI (`cargo run -p cli -- --tui`), the interface is split int
 | `Esc` | Close the current popup / overlay |
 | `F10` | Open the top menu |
 | `Alt+mnemonic` | Open the matching menu (the underlined letter marked on the menu item) |
+| `Ctrl+Z` / `Ctrl+Y` | Undo / redo the last edit in the input box |
 | `Ctrl+C` | Interrupt a running background command; does not exit when no command is running |
 | `Ctrl+Q` | Exit the TUI |
 | `PgUp` | Scroll the chat log up one page |
@@ -50,6 +51,7 @@ Parameterized commands open a parameter form when you are not in command-line pr
 Launch without `--tui` for the REPL command line:
 
 - `↑` / `↓`: recall command history (also `history` to list it, `history <N>` for the last N entries, `history search <keyword>` to filter, `history clear` to wipe it).
+- `Ctrl+Z` / `Ctrl+Y`: undo / redo the last edit of the line you are typing. Undo is multi-level; redo restores one undone step at a time (the line as it was right before that undo).
 - `Tab`: trigger completion for commands, subcommands, and arguments (member names, plugin names, namespaces, remote paths, etc.; candidates come from the current sidebar snapshot and registered options).
 - Press Enter after typing a command to run it; commands run one at a time, and the prompt comes back when the running command finishes, so its output never interleaves with the line you are typing.
 - Keys typed while a command is still running are not lost: they are queued, complete lines are echoed as `tc> …` and run as soon as the command finishes, and a half-typed line is pre-filled into the next prompt for editing (Backspace and Ctrl+U work while typing ahead; Ctrl+C still interrupts the running command).

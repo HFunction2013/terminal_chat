@@ -214,6 +214,48 @@ pub fn is_connected() -> i32 {
 }
 
 #[cfg(test)]
+mod alias_tests {
+    /// Short aliases from `commands.yaml` must survive the per-run tree rebuild
+    /// and route to the real subcommand (#215): `ls` for every `list`, and
+    /// `rm`/`del`/`delete` for destructive commands.
+    #[test]
+    fn yaml_aliases_route_to_the_real_subcommand() {
+        let cmd = crate::cmd_i18n::localize_commands((*crate::command::CMD).clone());
+        fn deepest(matches: &clap::ArgMatches) -> Option<String> {
+            match matches.subcommand() {
+                Some((name, next)) => deepest(next).or(Some(name.to_string())),
+                None => None,
+            }
+        }
+        let sub = |args: &[&str]| -> Option<String> {
+            let matches = cmd.clone().try_get_matches_from(args).ok()?;
+            deepest(&matches)
+        };
+        assert_eq!(sub(&["tccli", "sessions", "ls"]).as_deref(), Some("list"));
+        assert_eq!(sub(&["tccli", "plugin", "ls"]).as_deref(), Some("list"));
+        assert_eq!(sub(&["tccli", "namespace", "ls"]).as_deref(), Some("list"));
+        assert_eq!(sub(&["tccli", "tcpm", "ls"]).as_deref(), Some("list"));
+        // `plugin unload` answers to the removal verbs; `tcpm uninstall` keeps its own.
+        for alias in ["uninstall", "remove", "rm", "del"] {
+            assert_eq!(
+                sub(&["tccli", "plugin", alias, "some-plugin"]).as_deref(),
+                Some("unload"),
+                "`plugin {alias}` routes to `plugin unload`"
+            );
+        }
+        assert_eq!(
+            sub(&["tccli", "tcpm", "rm", "some-plugin"]).as_deref(),
+            Some("uninstall"),
+            "`tcpm rm` routes to `tcpm uninstall`"
+        );
+        // `workspace delete` gained `rm`/`remove`; the parent keeps it unambiguous.
+        assert_eq!(sub(&["tccli", "workspace", "rm", "-w", "work"]).as_deref(), Some("delete"));
+        assert_eq!(sub(&["tccli", "workspace", "remove", "-w", "work"]).as_deref(), Some("delete"));
+        assert_eq!(sub(&["tccli", "ui", "component", "rm", "sidebar"]).as_deref(), Some("remove"));
+    }
+}
+
+#[cfg(test)]
 mod i18n_tests {
     use super::i18n::{Lang, t_lang};
 

@@ -139,6 +139,8 @@ Commands are grouped by usage scenario. Parameter names match the built-in help;
 | `unload plugin <PLUGIN_NAME>` | **Deprecated.** Use `plugin unload`. Unload one plugin by name |
 | `unload namespace <NAMESPACE_NAME>` | **Deprecated.** Use `namespace unload`. Resolve by `command_name` |
 
+Short aliases for the list/removal verbs: `sessions ls`, `plugin ls`, `namespace ls`, `workspace ls` and `tcpm ls` all mean `list`; `plugin uninstall` / `plugin rm` / `plugin del` / `plugin remove` all mean `plugin unload`; `tcpm rm` / `tcpm del` / `tcpm delete` mean `tcpm uninstall`; `workspace rm` / `workspace remove` mean `workspace delete`; `ui component rm` / `del` mean `ui component remove`. Aliases only affect routing — completion and `help` keep listing the real names.
+
 The sidebar lists loaded plugins. A mounted namespace is shown with a trailing `*` (e.g. `std*`); a loaded-but-unmounted plugin shows its namespace without `*`. `cli-standard` itself is not mounted implicitly: the default `~/.tcclirc` contains `namespace load std`, and a project `./.tcclirc` can add more. Remove that line and `std` stays unmounted until you mount it yourself.
 
 ### `tcpm` package manager
