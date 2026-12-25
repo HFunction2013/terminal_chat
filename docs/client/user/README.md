@@ -4,7 +4,7 @@ This guide is for everyday users. After reading it you should be able to connect
 
 ## Basic concepts
 
-- **Client**: the program running on your machine. It has three front-ends — a command-line **REPL** in the terminal, a full-screen **TUI**, and an optional desktop **GUI** window (`--gui`, see [gui.md](gui.md)). They share the same commands and options; only the interaction style differs.
+- **Client**: the program running on your machine. It has three front-ends — a command-line **REPL** in the terminal, a full-screen **TUI**, and an optional desktop **GUI** window (`--gui`, see [gui.md](gui.md)). They share the same commands and options; only the interaction style differs. A release build that was compiled without a front-end answers `this frontend is not enabled: <name>` in your language; a debug build still names the cargo feature to rebuild with.
 - **Server**: the backend program that relays messages and maintains frequencies and online users; it listens on port `50051` by default.
 - **Frequency / freq**: a chat and call channel, similar to a chat room. After joining one you can see the members in that frequency and speak. A frequency can have a password, a member cap, and moderators.
 - **User identity**: your full identity in the system is `username@IP` (for example `hfxd@127.0.0.1`). Commands that take a user argument (kick, mute, private message, etc.) usually expect this full identity.

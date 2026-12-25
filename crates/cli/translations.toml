@@ -350,3 +350,9 @@ en = "Follow latest"
 zh = "回到最新"
 zh-tw = "回到最新"
 ja = "最新へ"
+
+[cli.frontend.disabled]
+en = "this frontend is not enabled: {frontend}"
+zh = "此前端未启用：{frontend}"
+zh-tw = "此前端未啟用：{frontend}"
+ja = "このフロントエンドは有効になっていません：{frontend}"

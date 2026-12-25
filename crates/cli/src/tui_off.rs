@@ -29,5 +29,6 @@ impl Wiring {
 #[allow(clippy::too_many_arguments, unused_variables)]
 pub fn run(wiring: &Wiring, auto_connect: bool) -> anyhow::Result<()> {
     let _ = (wiring, auto_connect);
-    anyhow::bail!("this build has no TUI support (compiled with `--no-default-features`)")
+    // Release builds say it plainly and localized; debug keeps the hint (#212).
+    anyhow::bail!("{}", crate::frontend_msg::disabled("tui"))
 }

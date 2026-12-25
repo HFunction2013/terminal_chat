@@ -216,6 +216,7 @@ fn install_ctrlc_handler() {
 mod i18n {
     include!(concat!(env!("OUT_DIR"), "/i18n_cli.rs"));
 }
+mod frontend_msg;
 #[cfg(feature = "enable-gui")]
 mod gui;
 #[cfg(feature = "enable-tui")]
@@ -1059,7 +1060,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         #[cfg(not(feature = "enable-gui"))]
         {
-            eprintln!("GUI support is not compiled in; rebuild with `--features enable-gui`");
+            // Release builds say it plainly and localized; debug keeps the hint (#212).
+            eprintln!("{}", frontend_msg::disabled("gui"));
             std::process::exit(1);
         }
     }

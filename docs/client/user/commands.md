@@ -38,6 +38,8 @@ Commands are grouped by usage scenario. Parameter names match the built-in help;
 | `unban <USER>` | Lift a ban | — |
 | `mute <USER>` | Mute a user | `set QUIET true` silences everyone except moderators |
 | `unmute <USER>` | Unmute a user | — |
+
+Every moderation action also notifies the user it acts on: `op`, `deop`, `trop`, `kick`, `ban`, `unban`, `mute` and `unmute` push a `[op:…]` / `[deop:…]` / `[trop:…]` / `[kick:…]` / `[ban:…]` / `[unban:…]` / `[mute:…]` / `[unmute:…]` notice to the target on top of the reply the operator gets. `QUIET` is a local option that silences your own incoming pushes; it has no remote target, so there is nothing to notify.
 | `disband` | Disband the current frequency | `-f/--force` disbands forcibly with members present |
 
 ## Messages & calls

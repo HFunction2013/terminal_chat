@@ -623,6 +623,36 @@ zh = "[mute:{freq}] 你被 {who} 禁言"
 zh-tw = "[mute:{freq}] 你被 {who} 禁言"
 ja = "[mute:{freq}] {who} にミュートされました"
 
+[srv.notify.unbanned]
+en = "[unban:{freq}] you were unbanned by {who}"
+zh = "[unban:{freq}] 你被 {who} 解封"
+zh-tw = "[unban:{freq}] 你被 {who} 解封"
+ja = "[unban:{freq}] {who} によって BAN が解除されました"
+
+[srv.notify.unmuted]
+en = "[unmute:{freq}] you were unmuted by {who}"
+zh = "[unmute:{freq}] 你被 {who} 解除禁言"
+zh-tw = "[unmute:{freq}] 你被 {who} 解除禁言"
+ja = "[unmute:{freq}] {who} によってミュートが解除されました"
+
+[srv.notify.opped]
+en = "[op:{freq}] you were made moderator by {who}"
+zh = "[op:{freq}] 你被 {who} 设为管理员"
+zh-tw = "[op:{freq}] 你被 {who} 設為管理員"
+ja = "[op:{freq}] {who} によってモデレーターに任命されました"
+
+[srv.notify.deopped]
+en = "[deop:{freq}] you were removed from moderators by {who}"
+zh = "[deop:{freq}] 你被 {who} 取消管理员"
+zh-tw = "[deop:{freq}] 你被 {who} 取消管理員"
+ja = "[deop:{freq}] {who} によってモデレーターを解除されました"
+
+[srv.notify.tropped]
+en = "[trop:{freq}] {who} transferred the creator role to you"
+zh = "[trop:{freq}] {who} 把创建者身份转给了你"
+zh-tw = "[trop:{freq}] {who} 把建立者身分轉給了你"
+ja = "[trop:{freq}] {who} がチャンネル作成者の権限をあなたに譲渡しました"
+
 [srv.notify.presence]
 en = "[presence:{freq}] {who} is {label}"
 zh = "[presence:{freq}] {who} {label}"

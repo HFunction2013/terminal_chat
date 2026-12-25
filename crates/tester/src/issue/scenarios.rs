@@ -967,6 +967,25 @@ pub fn all() -> Vec<Scenario> {
             kind: unit("cli", Bins, "gui::imp::tests::root_completions_pop_without_an_anchor"),
         },
         Scenario {
+            issue: 211,
+            title: "moderation actions notify the operated-on target",
+            kind: unit(
+                "srv-standard",
+                Lib,
+                "handlers::moderation::tests::moderation_actions_notify_the_operated_target",
+            ),
+        },
+        Scenario {
+            issue: 212,
+            title: "a disabled front-end reports it in plain localized text",
+            kind: unit("cli", Bins, "frontend_msg::tests::debug_builds_name_the_cargo_feature"),
+        },
+        Scenario {
+            issue: 212,
+            title: "the disabled-front-end text goes through the host dictionary",
+            kind: source("crates/cli/src/frontend_msg.rs", "cli.frontend.disabled"),
+        },
+        Scenario {
             issue: 210,
             title: "status bar drops the sound/quiet segment",
             kind: unit(

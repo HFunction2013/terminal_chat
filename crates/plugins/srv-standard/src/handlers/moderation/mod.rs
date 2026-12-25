@@ -204,6 +204,13 @@ pub(crate) fn handle_unban(
     }
     let room = state.freqs.get_mut(&freq).expect("checked above");
     if room.banned.remove(&target) {
+        notify(
+            &target,
+            crate::i18n::t("srv.notify.unbanned")
+                .replace("{freq}", &freq)
+                .replace("{who}", &display_user(&state, &freq, &sender))
+                .to_string(),
+        );
         UnbanResponse {
             result: R::UnbanSuccess as i32,
             message: crate::i18n::t("srv.mod.unbanned")
@@ -359,6 +366,13 @@ pub(crate) fn handle_unmute(
         };
     }
     member.muted_until = 0;
+    notify(
+        &target,
+        crate::i18n::t("srv.notify.unmuted")
+            .replace("{freq}", &freq)
+            .replace("{who}", &display_user(&state, &freq, &sender))
+            .to_string(),
+    );
     UnmuteResponse {
         result: R::UnmuteSuccess as i32,
         message: crate::i18n::t("srv.mod.unmuted")
@@ -434,6 +448,14 @@ pub(crate) fn handle_op(
     }
     member.is_moderator = true;
     println!("[srv-standard] {freq}: {} opped {}", user_part(&sender), user_part(&target));
+    // #211: 被操作者也要收到通知（不只是返回给操作者的 message）。
+    notify(
+        &target,
+        crate::i18n::t("srv.notify.opped")
+            .replace("{freq}", &freq)
+            .replace("{who}", &display_user(&state, &freq, &sender))
+            .to_string(),
+    );
     OpResponse {
         result: R::OpSuccess as i32,
         message: crate::i18n::t("srv.mod.opped")
@@ -513,6 +535,13 @@ pub(crate) fn handle_deop(
         };
     }
     member.is_moderator = false;
+    notify(
+        &target,
+        crate::i18n::t("srv.notify.deopped")
+            .replace("{freq}", &freq)
+            .replace("{who}", &display_user(&state, &freq, &sender))
+            .to_string(),
+    );
     DeopResponse {
         result: R::DeopSuccess as i32,
         message: crate::i18n::t("srv.mod.deopped")
@@ -585,11 +614,125 @@ pub(crate) fn handle_trop(
         m.is_moderator = true;
     }
     println!("[srv-standard] {freq}: creator transferred to {}", user_part(&target));
+    notify(
+        &target,
+        crate::i18n::t("srv.notify.tropped")
+            .replace("{freq}", &freq)
+            .replace("{who}", &display_user(&state, &freq, &sender))
+            .to_string(),
+    );
     TropResponse {
         result: R::TropSuccess as i32,
         message: crate::i18n::t("srv.mod.trop_success")
             .replace("{target}", &target)
             .replace("{freq}", &freq)
             .to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::NOTIFICATIONS;
+    use std::sync::Mutex;
+
+    /// Handlers mutate the process-wide `STATE`, so the tests share one lock.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn member(user: &str) -> crate::Member {
+        crate::Member {
+            user: user.to_string(),
+            nickname: user.split('@').next().unwrap_or(user).to_string(),
+            is_moderator: false,
+            away: String::new(),
+            muted_until: 0,
+            joined_at: 0,
+        }
+    }
+
+    /// Seeds freq `f1` with alice as creator and bob/carol as plain members.
+    fn seed() {
+        let mut state = STATE.lock().unwrap();
+        state.freqs.clear();
+        state.users.clear();
+        let mut members = HashMap::new();
+        for user in ["alice@1", "bob@2", "carol@3"] {
+            members.insert(user.to_string(), member(user));
+        }
+        state.freqs.insert(
+            "f1".to_string(),
+            crate::FreqRoom {
+                name: "f1".to_string(),
+                password: None,
+                max_members: 0,
+                creator: "alice@1".to_string(),
+                members,
+                banned: HashSet::new(),
+                no_mod: false,
+                created_at: 0,
+            },
+        );
+        NOTIFICATIONS.lock().unwrap().clear();
+    }
+
+    fn queued(target: &str) -> Vec<String> {
+        NOTIFICATIONS.lock().unwrap().get(target).cloned().unwrap_or_default()
+    }
+
+    /// #211: every moderation action must also reach the operated-on user, not
+    /// just return a message to the operator.
+    #[test]
+    fn moderation_actions_notify_the_operated_target() {
+        use protos::frequency::mod_ops::{
+            DeopRequest, MuteRequest, OpRequest, TropRequest, UnbanRequest, UnmuteRequest,
+        };
+        let _guard = TEST_LOCK.lock().unwrap();
+        seed();
+
+        let op = handle_op(
+            "alice@1".to_string(),
+            OpRequest { user: "bob".to_string(), freq: "f1".to_string() },
+        );
+        assert!(queued("bob@2").iter().any(|n| n.starts_with("[op:f1]")), "{op:?}");
+
+        let deop = handle_deop(
+            "alice@1".to_string(),
+            DeopRequest { user: "bob".to_string(), freq: "f1".to_string() },
+        );
+        assert!(queued("bob@2").iter().any(|n| n.starts_with("[deop:f1]")), "{deop:?}");
+
+        let trop = handle_trop(
+            "alice@1".to_string(),
+            TropRequest { user: "carol".to_string(), freq: "f1".to_string() },
+        );
+        assert!(queued("carol@3").iter().any(|n| n.starts_with("[trop:f1]")), "{trop:?}");
+
+        let mute = handle_mute(
+            "carol@3".to_string(),
+            MuteRequest { user: "bob".to_string(), freq: "f1".to_string(), duration: None },
+        );
+        assert!(queued("bob@2").iter().any(|n| n.starts_with("[mute:f1]")), "{mute:?}");
+
+        let unmute = handle_unmute(
+            "carol@3".to_string(),
+            UnmuteRequest { user: "bob".to_string(), freq: "f1".to_string() },
+        );
+        assert!(queued("bob@2").iter().any(|n| n.starts_with("[unmute:f1]")), "{unmute:?}");
+
+        // `unban` only notifies when the user really was banned.
+        let unban = handle_unban(
+            "carol@3".to_string(),
+            UnbanRequest { user: "bob".to_string(), freq: "f1".to_string() },
+        );
+        assert!(
+            !queued("bob@2").iter().any(|n| n.starts_with("[unban:f1]")),
+            "a no-op unban must not notify anyone: {unban:?}"
+        );
+        crate::STATE.lock().unwrap().freqs.get_mut("f1").unwrap().banned.insert("bob@2".into());
+        let unban = handle_unban(
+            "carol@3".to_string(),
+            UnbanRequest { user: "bob".to_string(), freq: "f1".to_string() },
+        );
+        assert!(queued("bob@2").iter().any(|n| n.starts_with("[unban:f1]")), "{unban:?}");
     }
 }
