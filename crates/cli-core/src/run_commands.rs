@@ -177,3 +177,55 @@ fn run_command(args: &safer_ffi::Vec<safer_ffi::String>) -> Result {
     let _guard = CommandGuard;
     lib_run_command(&args)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static BEFORE: AtomicUsize = AtomicUsize::new(0);
+    static ON: AtomicUsize = AtomicUsize::new(0);
+    static AFTER: AtomicUsize = AtomicUsize::new(0);
+    static LAST_LEN: AtomicUsize = AtomicUsize::new(0);
+
+    // The hooks the `register_hook` macro builds around `run_command` — the same
+    // chain the cli-first (REPL) dispatch goes through, since the REPL submits
+    // every line to this export.
+    unsafe extern "C" fn before(args: *mut safer_ffi::Vec<safer_ffi::String>) -> bool {
+        BEFORE.fetch_add(1, Ordering::SeqCst);
+        // A before hook may rewrite the cloned arguments in place.
+        LAST_LEN.store(unsafe { (&(*args)).len() }, Ordering::SeqCst);
+        false
+    }
+
+    unsafe extern "C" fn on(_args: *const safer_ffi::Vec<safer_ffi::String>) -> bool {
+        ON.fetch_add(1, Ordering::SeqCst);
+        false
+    }
+
+    unsafe extern "C" fn after(_args: *const safer_ffi::Vec<safer_ffi::String>) -> bool {
+        AFTER.fetch_add(1, Ordering::SeqCst);
+        false
+    }
+
+    #[test]
+    fn cli_first_dispatch_runs_hook_chain() {
+        BEFORE.store(0, Ordering::SeqCst);
+        ON.store(0, Ordering::SeqCst);
+        AFTER.store(0, Ordering::SeqCst);
+        register_before_run_command(before);
+        register_on_run_command(on);
+        register_after_run_command(after);
+
+        let args: safer_ffi::Vec<safer_ffi::String> = vec!["no_such_command_213".into()].into();
+        let result = unsafe { run_command(&args) };
+        clear_run_command_hooks();
+
+        // An unknown command still walks the chain: Before → On → impl → After.
+        assert_eq!(result.code, 103);
+        assert_eq!(BEFORE.load(Ordering::SeqCst), 1);
+        assert_eq!(ON.load(Ordering::SeqCst), 1);
+        assert_eq!(AFTER.load(Ordering::SeqCst), 1);
+        assert_eq!(LAST_LEN.load(Ordering::SeqCst), 1);
+    }
+}
