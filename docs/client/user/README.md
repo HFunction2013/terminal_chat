@@ -10,7 +10,8 @@ This guide is for everyday users. After reading it you should be able to connect
 - **User identity**: your full identity in the system is `username@IP` (for example `hfxd@127.0.0.1`). Commands that take a user argument (kick, mute, private message, etc.) usually expect this full identity.
 - **Session**: a connection to the server. You can park the current session in the background (`background`) and open a new one, then switch between them with `sessions`.
 - **Plugin** and **namespace**: commands and features are organized by plugin; each plugin exposes one namespace, its `command_name`. `plugin list` shows loaded plugins; `namespace list` shows loaded namespaces. You normally type a command directly (e.g. `connect`); core resolves it to the owning plugin through the loaded global command table. A namespace prefix (e.g. `std connect`) explicitly selects that plugin.
-- **Option**: a behavioral setting. Options split into **global options** (`setg`/`getg`, kept across sessions) and **session options** (`set`/`get`, valid only for the current connection). Common built-in options are listed below.
+- **Option**: a behavioral setting. Options split into **global options** (`setg`/`getg`, kept across sessions) and **session options** (`set`/`get`, valid only for the current connection). Common built-in options are listed below. A command line may also start with temporary `KEY=value` overrides (e.g. `EDITOR=notepad -editor`), several at once: they apply to that one command only and are restored afterwards; unknown keys are rejected.
+- **Input routing**: with the default `PREFER_NAKED_COMMANDS false`, whatever you type without a leading `-` is a literal message to the whole current frequency; put `-` in front to run a command (`-ls`, `-exit`). With `PREFER_NAKED_COMMANDS true` the classic rule applies: bare input is a command, `-` marks a literal message.
 - **Workspace**: an isolated set of aliases, macros, and local configuration. Use the `workspace` command to create, switch, import, and export one.
 
 ### Common built-in options
@@ -23,6 +24,8 @@ This guide is for everyday users. After reading it you should be able to connect
 | `QUIET` | Set to `true` to silence background pushes and reduce screen noise |
 | `PREFER_COMMAND_LINE` | Set to `true` so parameterized commands go straight to the terminal input instead of opening a parameter form |
 | `EDITOR` | External editor invoked when composing long messages/macros |
+| `PREFER_NAKED_COMMANDS` | Default `false`: bare input is a literal message sent to the whole current frequency, and a leading `-` marks a command (`-exit`, `-help`, `-ls`). Set to `true` for the classic behavior: bare input runs a command and a leading `-` is the literal message |
+| `PREFER_EXTERNAL_EDITOR` | Default `false`: in the TUI/GUI, `msg`, `reply` and `schedule_msg` without a message body open a scrollable multi-line form (`Enter` inserts a newline, `Ctrl+Enter` submits, `Esc` cancels). Set to `true` to open the external `EDITOR` instead. The REPL has no form and always uses the editor |
 | `TIMESTAMP` | Status-bar timestamp format: `human` (default, `2026-12-23 21:04:05`) or `raw` (epoch seconds). `clock` toggles it, and clicking the status bar does the same |
 | `LANGUAGE` | Client interface language: `en-us` (English), `zh-cn` (Simplified Chinese), `zh-tw` (Traditional Chinese) or `ja-jp` (Japanese); set with `setg LANGUAGE ja-jp`. Takes effect without restarting the TUI |
 | `HISTORY_FILE` | Path of the command history file, overriding the default `.tcclihistory` location (`setg HISTORY_FILE ~/my.history`); takes effect immediately in the REPL, TUI and GUI. `$TC_HISTORY_FILE` still takes precedence |

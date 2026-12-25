@@ -1019,6 +1019,65 @@ pub fn all() -> Vec<Scenario> {
             ),
         },
         Scenario {
+            issue: 209,
+            title: "inline option=value applies temporarily and is restored",
+            kind: unit(
+                "cli-core",
+                Lib,
+                "run_commands::tests::inline_options_apply_temporarily_and_restore",
+            ),
+        },
+        Scenario {
+            issue: 209,
+            title: "unknown inline option is rejected",
+            kind: unit(
+                "cli-core",
+                Lib,
+                "run_commands::tests::run_command_rejects_unknown_inline_option",
+            ),
+        },
+        Scenario {
+            issue: 209,
+            title: "bare input routing follows PREFER_NAKED_COMMANDS",
+            kind: unit(
+                "cli",
+                Bins,
+                "input_route::tests::plain_input_is_a_message_when_naked_commands_are_off",
+            ),
+        },
+        Scenario {
+            issue: 209,
+            title: "TUI submit routes bare input to message or command",
+            kind: unit(
+                "cli",
+                Bins,
+                "tui::tests::bare_input_is_a_literal_message_when_naked_commands_are_off",
+            ),
+        },
+        Scenario {
+            issue: 209,
+            title: "inline option prefix keeps builtin detection",
+            kind: unit("cli", Bins, "tui::tests::inline_option_prefix_keeps_builtin_detection"),
+        },
+        Scenario {
+            issue: 209,
+            title: "msg without text opens a multi-line form",
+            kind: unit(
+                "cli",
+                Bins,
+                "tui::tests::msg_without_text_opens_multiline_form_unless_external_editor_is_preferred",
+            ),
+        },
+        Scenario {
+            issue: 209,
+            title: "multi-line form inserts newlines and submits on Ctrl+Enter",
+            kind: unit(
+                "cli",
+                Bins,
+                "tui::tests::multiline_form_field_inserts_newlines_and_ctrl_enter_submits",
+            ),
+        },
+        Scenario {
             issue: 215,
             title: "command YAML aliases route to the real subcommand",
             kind: unit(

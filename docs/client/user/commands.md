@@ -46,8 +46,8 @@ Every moderation action also notifies the user it acts on: `op`, `deop`, `trop`,
 
 | Command | Purpose | Main parameters / examples |
 | --- | --- | --- |
-| `msg` | Send a message | `msg [-m message] [USERS...]`; without users, sends to the whole frequency; without a body, opens the editor |
-| `reply` | Quickly reply to the last private message / call from you | `reply [-m message]` |
+| `msg` | Send a message | `msg [-m message] [USERS...]`; without users, sends to the whole frequency; without a body, opens the multi-line form in the TUI/GUI (or the editor when `PREFER_EXTERNAL_EDITOR` is on or in the REPL) |
+| `reply` | Quickly reply to the last private message / call from you | `reply [-m message]`; without a body, opens the same form/editor as `msg` |
 | `call <USER>` | Call a user | — |
 | `ignore <USER>` | Ignore a user's messages | — |
 | `unignore <USER>` | Stop ignoring a user | — |
@@ -96,6 +96,12 @@ Every moderation action also notifies the user it acts on: `op`, `deop`, `trop`,
 | `shell` (`sh`) `<COMMAND...>` | Run a local shell command on this machine (not remote). stdout/stderr are captured and echoed to the output area by default; a `[finish]` line reports elapsed time and return value | `--tui` inherit the terminal to run an interactive TUI program |
 | `editor [FILE]` | Open the editor | `-e/--editor <EDITOR>` choose the editor |
 | `route` | Trace the route to the server | — |
+
+## Input routing and temporary options
+
+- Bare input (no leading `-`) is a literal message sent to the whole current frequency while `PREFER_NAKED_COMMANDS` is `false` (default); a leading `-` marks a command, e.g. `-ls`, `-reply hi`, `-exit`. With `setg PREFER_NAKED_COMMANDS true` bare input is a command again and a leading `-` is the literal message.
+- A line may start with one or more temporary `KEY=value` overrides (`QUIET=no -ls`): keys are `[A-Za-z_][A-Za-z0-9_]*` (upper-cased), only registered option keys are accepted, the override applies to that one command and is restored afterwards; an unknown key or a prefix with no command after it is an error.
+- `msg` / `reply` / `schedule_msg` without message text open a multi-line form in the TUI/GUI when `PREFER_EXTERNAL_EDITOR` is `false`, or the external editor when it is `true` (always the editor in the REPL).
 
 ## Configuration options
 

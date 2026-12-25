@@ -5,6 +5,8 @@
 //! cargo feature to turn on.
 
 /// Wording for a disabled front-end; `name` is `tui` or `gui`.
+// Both front-ends compiled in means no caller reaches this helper.
+#[cfg_attr(feature = "enable-gui", allow(dead_code))]
 pub fn disabled(name: &str) -> String {
     #[cfg(debug_assertions)]
     {

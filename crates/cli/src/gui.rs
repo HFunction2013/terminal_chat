@@ -1051,6 +1051,7 @@ mod imp {
                 _ => return,
             };
             let cands = self.app.completions.clone();
+            let external_editor = self.app.external_editor;
             let mut advance = false;
             let mut cancel = false;
             let mut picked: Option<usize> = None;
@@ -1063,17 +1064,35 @@ mod imp {
                     let field = &form.spec.fields[form.focus];
                     let label = field.label.clone();
                     let secret = field.secret;
+                    let multiline =
+                        field.kind == crate::tui::FieldKind::Multiline && !external_editor;
                     let counter = format!("{}/{}", form.focus + 1, form.spec.fields.len());
                     ui.horizontal(|ui| {
                         ui.label(egui::RichText::new(label).monospace());
                         ui.label(egui::RichText::new(counter).monospace().weak());
                     });
-                    let resp = ui.add(
-                        egui::TextEdit::singleline(&mut form.values[form.focus])
-                            .font(egui::TextStyle::Monospace)
-                            .password(secret)
-                            .desired_width(320.0),
-                    );
+                    let resp = if multiline {
+                        // #209 D.3: multi-line text carries its own scroll area; Enter
+                        // inserts a newline, the Next / Submit button advances.
+                        egui::ScrollArea::vertical()
+                            .max_height(160.0)
+                            .show(ui, |ui| {
+                                ui.add(
+                                    egui::TextEdit::multiline(&mut form.values[form.focus])
+                                        .font(egui::TextStyle::Monospace)
+                                        .desired_rows(4)
+                                        .desired_width(320.0),
+                                )
+                            })
+                            .inner
+                    } else {
+                        ui.add(
+                            egui::TextEdit::singleline(&mut form.values[form.focus])
+                                .font(egui::TextStyle::Monospace)
+                                .password(secret)
+                                .desired_width(320.0),
+                        )
+                    };
                     resp.request_focus();
                     if !cands.is_empty() {
                         egui::Frame::group(ui.style()).show(ui, |ui| {

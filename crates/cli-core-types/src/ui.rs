@@ -28,4 +28,6 @@ pub mod ui_field_kind {
     pub const NO_COMPLETION: i32 = 8;
     /// 一整条命令：候选为全部顶层命令名（用于 `alias`、`shell` 之类接受命令的参数）。
     pub const COMMAND: i32 = 10;
+    /// 多行文本：宿主以带滚动条的多行输入框渲染，Enter 换行（#209 D.3）。
+    pub const MULTILINE: i32 = 11;
 }

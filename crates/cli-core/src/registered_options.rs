@@ -56,6 +56,25 @@ fn builtin_seeds() -> HashMap<String, Entry> {
             description: "Prefer command-line entry over parameter forms".to_string(),
         },
     );
+    map.insert(
+        "PREFER_NAKED_COMMANDS".to_string(),
+        Entry {
+            owner: String::new(),
+            kind: ValueKind::YesNo,
+            values: Vec::new(),
+            description: "Treat bare input as a command; '-' marks a literal message".to_string(),
+        },
+    );
+    map.insert(
+        "PREFER_EXTERNAL_EDITOR".to_string(),
+        Entry {
+            owner: String::new(),
+            kind: ValueKind::YesNo,
+            values: Vec::new(),
+            description: "Use the external editor instead of a scrollable multi-line form"
+                .to_string(),
+        },
+    );
     map
 }
 
@@ -153,6 +172,11 @@ pub(crate) fn unregister_by_owner(owner: &str) {
 /// 清空全部已注册选项（清空插件时调用）。
 pub(crate) fn clear_all() {
     *REGISTRY.lock().unwrap() = builtin_seeds();
+}
+
+/// 内部判定（不经 FFI）：选项 key 是否已登记。行内 `option=value` 前缀校验用。
+pub(crate) fn is_registered(key: &str) -> bool {
+    REGISTRY.lock().unwrap().contains_key(&normalize(key))
 }
 
 /// 判断选项 key 是否已注册（成功=已注册，错误=未注册）。

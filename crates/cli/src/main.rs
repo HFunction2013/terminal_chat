@@ -223,6 +223,7 @@ mod gui;
 mod gui_view;
 mod history;
 mod host_api;
+mod input_route;
 mod prompt_keys;
 mod rc;
 mod tasks;
@@ -1298,6 +1299,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // 命令执行期间键入的内容（#196）：完成的行在这里排队，半行留给下一次提示符预填。
     let mut pending = typeahead::PendingInput::default();
+    // 全局选项读取（#209 输入路由：PREFER_NAKED_COMMANDS）。
+    let get_global_opt: Option<Symbol<tui::GetOptionFn>> =
+        unsafe { get_cli_core().get(b"get_global_option").ok() };
     loop {
         // 检查到期的本地调度任务（schedule / schedule_msg）
         let _ = tasks::check_and_run(&run_command);
@@ -1365,107 +1369,126 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if !io::stdout().is_terminal() && !pre_echoed {
             println!("{}", repl_echo_line(input));
         }
-        match input {
-            "exit" | "quit" | "q" => {
-                println!("{}", crate::tr("repl.bye"));
-                break;
-            }
-            "clear" => {
-                let _ = rl.clear_screen();
-                continue;
-            }
-            "copyright" => {
-                print_copyright();
-                continue;
-            }
-            "license" => {
-                print_license();
-                continue;
-            }
-            "version" => {
-                welcome(false);
-                continue;
-            }
-            "build_info" => {
-                build_info();
-                continue;
-            }
-            "about" => {
-                println!("{}", welcome_text(false));
-                println!();
-                println!("{}", build_info_text());
-                continue;
-            }
-            "help" => {
-                for line in builtin_help_lines() {
-                    println!("{line}");
+        // #209：按 PREFER_NAKED_COMMANDS 决定这一行是命令还是字面消息。
+        let prefer_naked = get_global_opt
+            .as_deref()
+            .map(|g| tui::is_truthy(&tui::opt_get_effective(None, g, "PREFER_NAKED_COMMANDS")))
+            .unwrap_or(false);
+        let (literal_message, command_line) = match input_route::route_input(input, prefer_naked) {
+            Some(input_route::Routed::Message(text)) => (true, text),
+            Some(input_route::Routed::Command(cmd)) => (false, cmd),
+            None => continue,
+        };
+        if !literal_message {
+            match command_line.as_str() {
+                "exit" | "quit" | "q" => {
+                    println!("{}", crate::tr("repl.bye"));
+                    break;
                 }
-                continue;
-            }
-            _ if input == "history" || input.starts_with("history ") => {
-                // 参数按 shell 规则切词，关键字可带空格（`history search msg hi`，#197）。
-                let tokens: Vec<String> = shell_words::split(input)
-                    .unwrap_or_else(|_| input.split_whitespace().map(String::from).collect());
-                match crate::history::parse_query(&tokens[1..]) {
-                    Some(crate::history::Query::Clear) => {
-                        // `history clear` 同时抹掉内存（rustyline）与文件，二者不能只清一边。
-                        crate::history::clear(&history_file);
-                        rl.clear_history()?;
-                        println!("{}", crate::tr("history.cleared"));
+                "clear" => {
+                    let _ = rl.clear_screen();
+                    continue;
+                }
+                "copyright" => {
+                    print_copyright();
+                    continue;
+                }
+                "license" => {
+                    print_license();
+                    continue;
+                }
+                "version" => {
+                    welcome(false);
+                    continue;
+                }
+                "build_info" => {
+                    build_info();
+                    continue;
+                }
+                "about" => {
+                    println!("{}", welcome_text(false));
+                    println!();
+                    println!("{}", build_info_text());
+                    continue;
+                }
+                "help" => {
+                    for line in builtin_help_lines() {
+                        println!("{line}");
                     }
-                    Some(query) => {
-                        let lines = crate::history::load(&history_file);
-                        let rows = crate::history::rows(&lines, &query);
-                        if !rows.is_empty() {
-                            for row in rows {
-                                println!("{row}");
-                            }
-                        } else if lines.is_empty() {
-                            println!("{}", crate::tr("history.empty"));
-                        } else {
-                            println!("{}", crate::tr("history.no_match"));
+                    continue;
+                }
+                _ if command_line == "history" || command_line.starts_with("history ") => {
+                    // 参数按 shell 规则切词，关键字可带空格（`history search msg hi`，#197）。
+                    let tokens: Vec<String> =
+                        shell_words::split(&command_line).unwrap_or_else(|_| {
+                            command_line.split_whitespace().map(String::from).collect()
+                        });
+                    match crate::history::parse_query(&tokens[1..]) {
+                        Some(crate::history::Query::Clear) => {
+                            // `history clear` 同时抹掉内存（rustyline）与文件，二者不能只清一边。
+                            crate::history::clear(&history_file);
+                            rl.clear_history()?;
+                            println!("{}", crate::tr("history.cleared"));
                         }
+                        Some(query) => {
+                            let lines = crate::history::load(&history_file);
+                            let rows = crate::history::rows(&lines, &query);
+                            if !rows.is_empty() {
+                                for row in rows {
+                                    println!("{row}");
+                                }
+                            } else if lines.is_empty() {
+                                println!("{}", crate::tr("history.empty"));
+                            } else {
+                                println!("{}", crate::tr("history.no_match"));
+                            }
+                        }
+                        None => eprintln!("{}", crate::tr("history.usage")),
                     }
-                    None => eprintln!("{}", crate::tr("history.usage")),
+                    continue;
                 }
-                continue;
-            }
-            "coffee" => {
-                println!(
-                    r"                  ( (
+                "coffee" => {
+                    println!(
+                        r"                  ( (
                    ) )
                  ........
                  |      |]
                  \      /
                   `----'
 Because everyone deserves a good cup of coffee."
-                );
-                continue;
-            }
-            "banner" => {
-                print_banner(&colored);
-                continue;
-            }
-            "train" => {
-                let _ = sl::run_sl();
-                rl.clear_screen()?;
-                continue;
-            }
-            "saying" => {
-                match saying_text() {
-                    Some(msg) => println!("{msg}"),
-                    None => eprintln!("{}", crate::tr("repl.saying_error")),
+                    );
+                    continue;
                 }
-                continue;
+                "banner" => {
+                    print_banner(&colored);
+                    continue;
+                }
+                "train" => {
+                    let _ = sl::run_sl();
+                    rl.clear_screen()?;
+                    continue;
+                }
+                "saying" => {
+                    match saying_text() {
+                        Some(msg) => println!("{msg}"),
+                        None => eprintln!("{}", crate::tr("repl.saying_error")),
+                    }
+                    continue;
+                }
+                _ => {}
             }
-            _ => {}
         }
 
-        let args = match shell_words::split(input) {
-            Ok(args) => args,
-            Err(e) => {
-                eprintln!("Parse error: {e}");
-                continue;
+        let args = if literal_message {
+            // 字面消息：交给初始插件（cli-standard）的默认动作——发到当前频点全体。
+            input_route::message_argv(command_line)
+        } else {
+            match shell_words::split(&command_line) {
+                Ok(args) => args,
+                Err(e) => {
+                    eprintln!("Parse error: {e}");
+                    continue;
+                }
             }
         };
 

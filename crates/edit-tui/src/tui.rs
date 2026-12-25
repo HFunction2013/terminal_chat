@@ -183,6 +183,10 @@ struct CachedTextBuffer {
 enum TextBufferPayload<'a> {
     Editline(&'a mut dyn WriteableDocument),
     EditlinePassword(&'a mut dyn WriteableDocument),
+    /// Multi-line form input: Enter inserts a newline, a scrollbar appears when
+    /// the text overflows, and Esc / Tab / Ctrl+Enter are left for the host
+    /// dialog to consume.
+    EditlineMultiline(&'a mut dyn WriteableDocument),
     Textarea(RcTextBuffer),
 }
 
@@ -2270,6 +2274,17 @@ impl<'a> Context<'a, '_> {
         self.textarea_internal(classname, TextBufferPayload::EditlinePassword(text))
     }
 
+    /// Like [`Context::editline`], but multi-line: Enter inserts a newline and
+    /// the field scrolls (with a scrollbar) when it outgrows its box. Esc, Tab
+    /// and Ctrl+Enter are not consumed so the host dialog can use them.
+    pub fn editline_multiline(
+        &mut self,
+        classname: &'static str,
+        text: &mut dyn WriteableDocument,
+    ) -> bool {
+        self.textarea_internal(classname, TextBufferPayload::EditlineMultiline(text))
+    }
+
     /// Creates a text area.
     pub fn textarea(&mut self, classname: &'static str, tb: RcTextBuffer) {
         self.textarea_internal(classname, TextBufferPayload::Textarea(tb));
@@ -2283,8 +2298,9 @@ impl<'a> Context<'a, '_> {
         let node = &mut *node;
         let single_line = match &payload {
             TextBufferPayload::Editline(_) | TextBufferPayload::EditlinePassword(_) => true,
-            TextBufferPayload::Textarea(_) => false,
+            TextBufferPayload::EditlineMultiline(_) | TextBufferPayload::Textarea(_) => false,
         };
+        let multiline_field = matches!(payload, TextBufferPayload::EditlineMultiline(_));
 
         let buffer = {
             let buffers = &mut self.tui.cached_text_buffers;
@@ -2303,7 +2319,8 @@ impl<'a> Context<'a, '_> {
                         node_id: node.id,
                         editor: match &payload {
                             TextBufferPayload::Editline(_)
-                            | TextBufferPayload::EditlinePassword(_) => {
+                            | TextBufferPayload::EditlinePassword(_)
+                            | TextBufferPayload::EditlineMultiline(_) => {
                                 TextBuffer::new_rc(true).unwrap()
                             }
                             TextBufferPayload::Textarea(tb) => tb.clone(),
@@ -2328,6 +2345,7 @@ impl<'a> Context<'a, '_> {
             thumb_height: 0,
             preferred_column: 0,
             single_line,
+            multiline_field,
             has_focus: self.tui.is_node_focused(node.id),
         });
 
@@ -2337,8 +2355,9 @@ impl<'a> Context<'a, '_> {
         };
 
         let is_password = matches!(payload, TextBufferPayload::EditlinePassword(_));
-        if let TextBufferPayload::Editline(text) | TextBufferPayload::EditlinePassword(text) =
-            &payload
+        if let TextBufferPayload::Editline(text)
+        | TextBufferPayload::EditlinePassword(text)
+        | TextBufferPayload::EditlineMultiline(text) = &payload
         {
             let mut tb = content.buffer.borrow_mut();
             tb.copy_from_str(*text);
@@ -2382,8 +2401,9 @@ impl<'a> Context<'a, '_> {
             let mut tb = content.buffer.borrow_mut();
             dirty = tb.is_dirty();
             if dirty
-                && let TextBufferPayload::Editline(text) | TextBufferPayload::EditlinePassword(text) =
-                    payload
+                && let TextBufferPayload::Editline(text)
+                | TextBufferPayload::EditlinePassword(text)
+                | TextBufferPayload::EditlineMultiline(text) = payload
             {
                 tb.save_as_string(text);
             }
@@ -2391,7 +2411,7 @@ impl<'a> Context<'a, '_> {
 
         self.textarea_adjust_scroll_offset(content);
 
-        if single_line {
+        if single_line || multiline_field {
             node.attributes.fg = self.indexed(IndexedColor::Foreground);
             node.attributes.bg = self.indexed(IndexedColor::Background);
             if !content.has_focus {
@@ -2592,8 +2612,8 @@ impl<'a> Context<'a, '_> {
                     }
                 }
                 vk::TAB => {
-                    if single_line {
-                        // If this is just a simple input field, don't consume Tab (= early return).
+                    if single_line || tc.multiline_field {
+                        // Simple input fields and dialog multi-line fields leave Tab to the host.
                         return false;
                     }
                     tb.indent_change(if modifiers == kbmod::SHIFT { -1 } else { 1 });
@@ -2603,14 +2623,17 @@ impl<'a> Context<'a, '_> {
                         // If this is just a simple input field, don't consume Enter (= early return).
                         return false;
                     }
+                    if tc.multiline_field && modifiers.contains(kbmod::CTRL) {
+                        // Ctrl+Enter is the dialog's "next / submit" key for multi-line fields.
+                        return false;
+                    }
                     write = b"\n";
                 }
                 vk::ESCAPE => {
                     // If there was a selection, clear it and show the cursor (= fallthrough).
                     if !tb.clear_selection() {
-                        if single_line {
-                            // If this is just a simple input field, don't consume the escape key
-                            // (early return) and don't show the cursor (= return false).
+                        if single_line || tc.multiline_field {
+                            // Input fields leave Esc to the host (dialog cancel).
                             return false;
                         }
 
@@ -3959,6 +3982,9 @@ struct TextareaContent<'a> {
     preferred_column: CoordType,
 
     single_line: bool,
+    /// True for `editline_multiline` form fields: Enter inserts a newline and
+    /// Esc / Tab / Ctrl+Enter are left unconsumed for the host dialog.
+    multiline_field: bool,
     has_focus: bool,
 }
 

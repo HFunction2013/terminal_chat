@@ -44,11 +44,87 @@ fn expand_aliases(args: &mut Vec<safer_ffi::String>) {
     }
 }
 
+/// 行内 `option=value` 前缀是否合法键名：`[A-Za-z_][A-Za-z0-9_]*`。
+fn is_option_key(token: &str) -> bool {
+    let mut chars = token.chars();
+    match chars.next() {
+        Some(c) if c.is_ascii_alphabetic() || c == '_' => {}
+        _ => return false,
+    }
+    chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// 把命令行开头的 `KEY=value` 前缀逐个拆出（shell 风格，可同时多个），
+/// 返回（归一化大写 key 的覆盖列表, 余下 argv）。key 归一化后必须已登记。
+fn split_inline_options(args: &[String]) -> (Vec<(String, String)>, Vec<String>) {
+    let mut overrides = Vec::new();
+    let mut rest = 0;
+    for (i, tok) in args.iter().enumerate() {
+        let Some((key, value)) = tok.split_once('=') else { break };
+        if !is_option_key(key) {
+            break;
+        }
+        overrides.push((key.to_ascii_uppercase(), value.to_string()));
+        rest = i + 1;
+    }
+    (overrides, args[rest..].to_vec())
+}
+
+/// 行内选项的作用域守卫：进入时写入临时值，离开（含出错返回）时按原值还原。
+struct InlineOptionGuard {
+    saved: Vec<(String, Option<String>)>,
+}
+
+impl InlineOptionGuard {
+    fn apply(overrides: &[(String, String)]) -> std::result::Result<Self, String> {
+        for (key, _) in overrides {
+            if !crate::registered_options::is_registered(key) {
+                return Err(format!("unknown option `{key}`"));
+            }
+        }
+        let mut saved = Vec::with_capacity(overrides.len());
+        for (key, value) in overrides {
+            let old = crate::global_settings::put_raw_option(key, value);
+            saved.push((key.clone(), old));
+        }
+        Ok(Self { saved })
+    }
+}
+
+impl Drop for InlineOptionGuard {
+    fn drop(&mut self) {
+        for (key, old) in self.saved.drain(..) {
+            match old {
+                Some(v) => {
+                    crate::global_settings::put_raw_option(&key, &v);
+                }
+                None => {
+                    crate::global_settings::remove_raw_option(&key);
+                }
+            }
+        }
+    }
+}
+
 #[register_hook]
 fn run_command(args: &safer_ffi::Vec<safer_ffi::String>) -> Result {
     let mut args = args.clone();
+    // 行内 `option=value` 前缀（#209）：临时覆盖全局选项，仅对本条命令生效，
+    // 命令结束（含提前返回）后还原。
+    let raw: Vec<String> = args.iter().map(|s| s.to_string()).collect();
+    let (overrides, rest) = split_inline_options(&raw);
+    let _inline_guard = match InlineOptionGuard::apply(&overrides) {
+        Ok(guard) => guard,
+        Err(message) => return Result { code: 105, message: message.into() },
+    };
+    if rest.is_empty() {
+        return Result {
+            code: 103,
+            message: "no command given after option prefix".to_string().into(),
+        };
+    }
     // 先做别名展开，再判断命令名是否已注册（否则 `ll` 这类别名会被加 std 前缀）。
-    let mut args_vec: Vec<safer_ffi::String> = args.iter().cloned().collect();
+    let mut args_vec: Vec<safer_ffi::String> = rest.into_iter().map(Into::into).collect();
     expand_aliases(&mut args_vec);
     args = safer_ffi::Vec::from(args_vec);
 
@@ -227,5 +303,68 @@ mod tests {
         assert_eq!(ON.load(Ordering::SeqCst), 1);
         assert_eq!(AFTER.load(Ordering::SeqCst), 1);
         assert_eq!(LAST_LEN.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn inline_options_apply_temporarily_and_restore() {
+        crate::global_settings::put_raw_option("LANGUAGE", "en-us");
+        {
+            let guard = InlineOptionGuard::apply(&[
+                ("LANGUAGE".to_string(), "zh-cn".to_string()),
+                ("PREFER_COMMAND_LINE".to_string(), "yes".to_string()),
+            ])
+            .expect("registered options");
+            assert_eq!(crate::global_settings::raw_option("LANGUAGE").as_deref(), Some("zh-cn"));
+            assert_eq!(
+                crate::global_settings::raw_option("PREFER_COMMAND_LINE").as_deref(),
+                Some("yes")
+            );
+            drop(guard);
+        }
+        // Restored to the previous value; a key that had no value is removed again.
+        assert_eq!(crate::global_settings::raw_option("LANGUAGE").as_deref(), Some("en-us"));
+        assert_eq!(crate::global_settings::raw_option("PREFER_COMMAND_LINE"), None);
+    }
+
+    #[test]
+    fn inline_option_prefix_is_stripped_from_the_command() {
+        let raw: Vec<String> =
+            vec!["EDITOR=notepad".into(), "QUIET=no".into(), "editor".into(), "a.txt".into()];
+        let (overrides, rest) = split_inline_options(&raw);
+        assert_eq!(
+            overrides,
+            vec![
+                ("EDITOR".to_string(), "notepad".to_string()),
+                ("QUIET".to_string(), "no".to_string())
+            ]
+        );
+        assert_eq!(rest, vec!["editor".to_string(), "a.txt".to_string()]);
+    }
+
+    #[test]
+    fn run_command_rejects_unknown_inline_option() {
+        let args: safer_ffi::Vec<safer_ffi::String> =
+            vec!["NOT_A_REAL_OPTION_209=x".into(), "no_such_command_209".into()].into();
+        let result = unsafe { run_command(&args) };
+        assert_eq!(result.code, 105);
+        assert!(result.message.contains("NOT_A_REAL_OPTION_209"), "{}", result.message);
+    }
+
+    #[test]
+    fn run_command_needs_a_command_after_inline_options() {
+        let args: safer_ffi::Vec<safer_ffi::String> = vec!["LANGUAGE=zh-cn".into()].into();
+        let result = unsafe { run_command(&args) };
+        assert_eq!(result.code, 103);
+    }
+
+    #[test]
+    fn run_command_restores_inline_option_after_failure() {
+        crate::global_settings::put_raw_option("LANGUAGE", "en-us");
+        let args: safer_ffi::Vec<safer_ffi::String> =
+            vec!["LANGUAGE=zh-cn".into(), "no_such_command_209".into()].into();
+        let result = unsafe { run_command(&args) };
+        assert_eq!(result.code, 103);
+        assert_eq!(crate::global_settings::raw_option("LANGUAGE").as_deref(), Some("en-us"));
+        crate::global_settings::remove_raw_option("LANGUAGE");
     }
 }

@@ -35,7 +35,7 @@ Conventions used by every hook:
 | `get_registered_options` | `fn(Out<Vec<String>>) -> Result` | List all registered option keys (for completion) |
 | `get_option_values` | `fn(&String, Out<Vec<String>>) -> Result` | Static value candidates for a registered key: language codes, `yes`/`no`, or the declared list; empty for free-form options |
 
-Built-in seeds: `LANGUAGE` → language codes (`en-us`, `zh-cn`, `zh-tw`, `ja-jp`); `PREFER_COMMAND_LINE` → `yes`/`no`. Free-form options such as `SERVER` stay free text and return no static candidates.
+Built-in seeds: `LANGUAGE` → language codes (`en-us`, `zh-cn`, `zh-tw`, `ja-jp`); `PREFER_COMMAND_LINE`, `PREFER_NAKED_COMMANDS`, `PREFER_EXTERNAL_EDITOR` → `yes`/`no`. Free-form options such as `SERVER` stay free text and return no static candidates.
 
 Unguarded keys are rejected by `set`/`setg`, so a plugin that introduces its own settings must register them here.
 
@@ -85,6 +85,7 @@ Field completion kinds (`cli_core_types::ui::ui_field_kind`):
 | `PLUGIN` | 6 | Loaded plugin names |
 | `NAMESPACE` | 7 | Loaded namespaces |
 | `NO_COMPLETION` | 8 | No completion |
+| `MULTILINE` | 11 | No completion; the form dialog renders a scrollable multi-line text box where Enter inserts a newline and Ctrl+Enter submits |
 
 `secret != 0` masks input (password field); `required != 0` marks a mandatory field.
 

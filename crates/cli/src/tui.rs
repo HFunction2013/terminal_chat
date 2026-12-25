@@ -220,6 +220,8 @@ pub(crate) enum FieldKind {
     Namespace,
     /// 一整条命令：候选为全部顶层命令名（`alias`、`shell` 等接受命令的参数）。
     Command,
+    /// 多行文本（表单字段）：带滚动条的多行输入框，Enter 换行，Ctrl+Enter 提交/下一步（#209）。
+    Multiline,
     /// 插件自定义概念：core 内置类型表未覆盖，经 `complete_arg` 回调向归属插件取候选。
     Custom,
     /// 该位置没有可补全的来源：不弹出任何候选。
@@ -306,6 +308,7 @@ fn reg_field_kind(kind: i32) -> FieldKind {
         k::NAMESPACE => FieldKind::Namespace,
         k::NO_COMPLETION => FieldKind::NoCompletion,
         k::COMMAND => FieldKind::Command,
+        k::MULTILINE => FieldKind::Multiline,
         _ => FieldKind::Plain,
     }
 }
@@ -512,6 +515,10 @@ pub(crate) struct App {
     pub(crate) server: String,
     /// 优先命令行：`PREFER_COMMAND_LINE` 为真值时，表单动作退回输入框预填。
     pub(crate) prefer_cli: bool,
+    /// 裸输入当命令（`PREFER_NAKED_COMMANDS`）；关闭时裸输入是字面消息，`-` 开头才是命令。
+    pub(crate) naked_commands: bool,
+    /// 多行文本优先外部编辑器（`PREFER_EXTERNAL_EDITOR`）；关闭时走可滚动多行表单。
+    pub(crate) external_editor: bool,
     /// 后台命令 worker；`None` 时退回同步执行（测试桩 / 回退路径）。
     pub(crate) worker: Option<CommandWorker>,
     /// 累积当前后台命令的实时输出文本，命令完成后供成员列表回填。
@@ -588,6 +595,8 @@ impl App {
             username: String::new(),
             server: String::new(),
             prefer_cli: false,
+            naked_commands: false,
+            external_editor: false,
             worker: None,
             worker_output: String::new(),
             silent_refresh: false,
@@ -1143,7 +1152,7 @@ impl App {
                 self.command_names.iter().filter(|c| c.starts_with(&ctx.prefix)).cloned().collect()
             }
             FieldKind::Custom => self.custom_candidates(&ctx),
-            FieldKind::NoCompletion => Vec::new(),
+            FieldKind::Multiline | FieldKind::NoCompletion => Vec::new(),
         };
         // 仅当候选集合实际变化时才回到首项并退出选择态；重绘帧保留当前
         // 高亮与视口位置，否则方向键移动高亮后下一帧会被刷回顶部。
@@ -1758,6 +1767,16 @@ impl App {
             w.get_session.as_ref(),
             &w.get_option,
             "PREFER_COMMAND_LINE",
+        ));
+        self.naked_commands = is_truthy(&opt_get_effective(
+            w.get_session.as_ref(),
+            &w.get_option,
+            "PREFER_NAKED_COMMANDS",
+        ));
+        self.external_editor = is_truthy(&opt_get_effective(
+            w.get_session.as_ref(),
+            &w.get_option,
+            "PREFER_EXTERNAL_EDITOR",
         ));
         self.refresh_registered_options();
         self.refresh_command_names();
@@ -2658,18 +2677,24 @@ fn draw_dialog(
         return;
     }
 
-    let (title, prompt, secret) = match app.dialog.as_ref().unwrap() {
+    let (title, prompt, secret, multiline) = match app.dialog.as_ref().unwrap() {
         Dialog::Connect { stage, .. } => match stage {
             DialogStage::AskServer => {
-                (crate::tr("dialog.connect"), crate::tr("dialog.connect_server"), false)
+                (crate::tr("dialog.connect"), crate::tr("dialog.connect_server"), false, false)
             }
             DialogStage::AskUser => {
-                (crate::tr("dialog.nickname"), crate::tr("dialog.nickname"), false)
+                (crate::tr("dialog.nickname"), crate::tr("dialog.nickname"), false, false)
             }
         },
         Dialog::Form(form) => {
             let field = &form.spec.fields[form.focus];
-            (form.spec.title.as_str(), field.label.as_str(), field.secret)
+            (
+                form.spec.title.as_str(),
+                field.label.as_str(),
+                field.secret,
+                // PREFER_EXTERNAL_EDITOR 开启时保持旧观感（单行输入），关闭时才用多行框。
+                field.kind == FieldKind::Multiline && !app.external_editor,
+            )
         }
         Dialog::Confirm { .. } => unreachable!("confirm dialog rendered above"),
         Dialog::Info { .. } => unreachable!("info dialog rendered above"),
@@ -2684,7 +2709,10 @@ fn draw_dialog(
 
     let advance = match app.dialog_buffer() {
         Some(buf) => {
-            if secret {
+            if multiline {
+                // 多行字段：Enter 换行，Ctrl+Enter 进入下一步 / 提交（#209 D.3）。
+                ctx.editline_multiline("dlg-input", buf);
+            } else if secret {
                 ctx.editline_password("dlg-input", buf);
             } else {
                 ctx.editline("dlg-input", buf);
@@ -2697,18 +2725,22 @@ fn draw_dialog(
             }
             let focused = ctx.is_focused();
             app.refresh_completions();
-            if focused {
-                if ctx.consume_shortcut(vk::UP) {
-                    app.cycle_completion(-1);
-                } else if ctx.consume_shortcut(vk::DOWN) {
-                    app.cycle_completion(1);
-                } else if ctx.consume_shortcut(vk::TAB) {
-                    if !app.completions.is_empty() {
-                        app.accept_completion();
+            if multiline {
+                focused && ctx.consume_shortcut(kbmod::CTRL | vk::RETURN)
+            } else {
+                if focused {
+                    if ctx.consume_shortcut(vk::UP) {
+                        app.cycle_completion(-1);
+                    } else if ctx.consume_shortcut(vk::DOWN) {
+                        app.cycle_completion(1);
+                    } else if ctx.consume_shortcut(vk::TAB) {
+                        if !app.completions.is_empty() {
+                            app.accept_completion();
+                        }
                     }
                 }
+                focused && ctx.consume_shortcut(vk::RETURN)
             }
-            focused && ctx.consume_shortcut(vk::RETURN)
         }
         None => false,
     };
@@ -2758,18 +2790,22 @@ fn execute_or_dialog(
     output_drain: &OutputDrainFn,
     argv: &[String],
 ) {
+    // #209 行内选项前缀（`EDITOR=notepad editor`）：宿主只按去掉前缀后的有效
+    // argv 做内置命令 / 表单 / 确认判断；临时覆盖的生效与还原在 cli-core。
+    let (_, effective) = crate::input_route::split_inline_options(argv);
+    let argv_eff = &effective;
     // 宿主内置命令（退出 / 清屏 / 版本信息等）在本地拦截，不进插件 FFI；
     // 否则 cli-core 会给未注册命令加 `std` 前缀，clap 匹配不到子命令而报错。
-    if try_builtin(app, argv) {
+    if try_builtin(app, argv_eff) {
         return;
     }
-    let wants_connect = argv.first().map(|s| s == "connect").unwrap_or(false);
+    let wants_connect = argv_eff.first().map(|s| s == "connect").unwrap_or(false);
     if wants_connect && (app.server.is_empty() || app.username.is_empty()) {
         app.open_connect_dialog();
         return;
     }
     // 需连接的云端命令：未连接时直接提示，不发 RPC、不弹表单。
-    let cmd = argv.first().map(|s| s.as_str()).unwrap_or("");
+    let cmd = argv_eff.first().map(|s| s.as_str()).unwrap_or("");
     if needs_connection(cmd) && !app.connected() {
         app.push_line(crate::tr("tui.not_connected").to_string(), LineKind::Result);
         return;
@@ -2777,10 +2813,20 @@ fn execute_or_dialog(
     // 带参命令在命令行偏好关闭、且未带任何参数时，打开参数表单收集；
     // 已敲参数则按原样执行。命令行偏好开启时保持直接走命令行（见 #51 反向口径）。
     if !app.prefer_cli
-        && argv.len() <= 1
-        && let Some(spec) = registry_form_spec(argv, app.get_form_spec.as_ref())
+        && argv_eff.len() <= 1
+        && let Some(spec) = registry_form_spec(argv_eff, app.get_form_spec.as_ref())
     {
         app.open_form(&spec);
+        return;
+    }
+    // #209 D.3：多行文本优先外部编辑器（PREFER_EXTERNAL_EDITOR）关闭时，未带正文的
+    // `msg` / `reply` 改走带滚动条的多行输入表单，而不是由插件拉起外部编辑器。
+    if !app.external_editor
+        && needs_message_form(argv_eff)
+        && let Some(spec) = registry_form_spec(argv_eff, app.get_form_spec.as_ref())
+    {
+        app.open_form(&spec);
+        prefill_message_users(app, argv_eff);
         return;
     }
     // 危险操作与 feedback 采集：先弹二次确认框，确认后再执行。
@@ -2790,6 +2836,45 @@ fn execute_or_dialog(
         return;
     }
     run_argv(app, run_command, output_drain, argv, false, false);
+}
+
+/// `msg` / `reply` 是否缺正文：缺正文时插件会回退到外部编辑器，宿主改弹多行表单。
+fn needs_message_form(argv: &[String]) -> bool {
+    let cmd = argv.first().map(|s| s.as_str()).unwrap_or("");
+    if !matches!(cmd, "msg" | "reply") {
+        return false;
+    }
+    let mut iter = argv.iter().skip(1);
+    while let Some(tok) = iter.next() {
+        match tok.as_str() {
+            "-m" | "--message" => {
+                return iter.next().map(|v| v.trim().is_empty()).unwrap_or(true);
+            }
+            _ => {
+                if let Some(v) = tok.strip_prefix("--message=").or_else(|| tok.strip_prefix("-m="))
+                {
+                    return v.trim().is_empty();
+                }
+            }
+        }
+    }
+    true
+}
+
+/// `msg <users...>` 走多行正文表单时，把已敲的收件人回填到第一个（users）字段。
+fn prefill_message_users(app: &mut App, argv: &[String]) {
+    if argv.first().map(|s| s.as_str()) != Some("msg") {
+        return;
+    }
+    let Some(Dialog::Form(form)) = app.dialog.as_mut() else { return };
+    if form.spec.fields.len() < 2 {
+        return;
+    }
+    let users: Vec<&str> =
+        argv.iter().skip(1).filter(|a| !a.starts_with('-')).map(String::as_str).collect();
+    if !users.is_empty() {
+        form.values[0] = users.join(" ");
+    }
 }
 
 /// REPL 同款内置命令在 TUI 内的本地分发。
@@ -3250,7 +3335,15 @@ pub(crate) fn submit(app: &mut App, run_command: &RunCommandFn, output_drain: &O
             crate::history::append(&path, &cmd);
         }
     }
-    let argv: Vec<String> = shell_words::split(&cmd).unwrap_or_else(|_| vec![cmd.clone()]);
+    // #209：按 PREFER_NAKED_COMMANDS 决定输入是命令还是字面消息；字面消息走
+    // 当前 View（暂为 cli-standard 的 main 布局）的默认动作——发到当前频点全体。
+    let argv: Vec<String> = match crate::input_route::route_input(&cmd, app.naked_commands) {
+        Some(crate::input_route::Routed::Message(text)) => crate::input_route::message_argv(text),
+        Some(crate::input_route::Routed::Command(line)) => {
+            shell_words::split(&line).unwrap_or_else(|_| vec![line.clone()])
+        }
+        None => return,
+    };
     execute_or_dialog(app, run_command, output_drain, &argv);
 }
 
@@ -3359,7 +3452,8 @@ fn run_argv_sync(
 /// 判断命令是否为回填型后台刷新：结果已由对应侧栏栏目展示，不在输出区重复回显
 /// 命令行、实时输出或结果消息（输出仍累积到 `worker_output` 供快照回填）。
 fn is_silent_refresh(argv: &[String]) -> bool {
-    let mut parts = argv.iter().map(|s| s.as_str());
+    let (_, eff) = crate::input_route::split_inline_options(argv);
+    let mut parts = eff.iter().map(|s| s.as_str());
     match parts.next() {
         Some("show") => matches!(parts.next(), Some("active_users") | Some("plugins")),
         Some("plugin") => parts.next() == Some("list"),
@@ -3372,6 +3466,8 @@ fn is_silent_refresh(argv: &[String]) -> bool {
 /// `success` 为命令返回码是否为 0；成员 / 会话等 roster 拉取仅在成功时触发，
 /// 插件 / 命名空间变更则不论成败都重拉快照。
 fn apply_member_side_effects(app: &mut App, argv: &[String], drained_text: &str, success: bool) {
+    let (_, effective) = crate::input_route::split_inline_options(argv);
+    let argv = &effective;
     let cmd = argv.first().map(|s| s.as_str()).unwrap_or("");
     // `freq_info` / `show active_users` 返回成员列表，回填侧栏。
     if argv.iter().any(|a| a == "freq_info" || a == "active_users") {
@@ -4231,6 +4327,7 @@ mod tests {
     fn history_command_lists_past_commands() {
         let path = temp_history("list");
         let mut app = App::new();
+        app.naked_commands = true;
         app.history_path = Some(path.clone());
         app.input = "connect".into();
         submit(&mut app, &STUB_RUN, &STUB_DRAIN);
@@ -4250,6 +4347,7 @@ mod tests {
     fn history_clear_forgets_memory_and_file() {
         let path = temp_history("clear");
         let mut app = App::new();
+        app.naked_commands = true;
         app.history_path = Some(path.clone());
         app.input = "connect".into();
         submit(&mut app, &STUB_RUN, &STUB_DRAIN);
@@ -4267,6 +4365,7 @@ mod tests {
     fn history_command_reports_an_empty_file() {
         let path = temp_history("empty");
         let mut app = App::new();
+        app.naked_commands = true;
         app.history_path = Some(path.clone());
         app.input = "history".into();
         submit(&mut app, &STUB_RUN, &STUB_DRAIN);
@@ -4279,6 +4378,7 @@ mod tests {
     fn history_tail_and_search_filter_the_listing() {
         let path = temp_history("filter");
         let mut app = App::new();
+        app.naked_commands = true;
         app.history_path = Some(path.clone());
         for cmd in ["connect", "msg hello", "ls", "msg hi"] {
             app.input = cmd.into();
@@ -4337,6 +4437,7 @@ mod tests {
         *FILES.lock().unwrap() = Some(custom.to_string_lossy().into_owned());
 
         let mut app = App::new();
+        app.naked_commands = true;
         app.history = vec!["stale".to_string().into()];
         app.history_path = Some(dir.join("old.hist"));
         app.get_option = Some(option_for);
@@ -4793,6 +4894,211 @@ mod tests {
     }
 
     #[test]
+    fn bare_input_is_a_literal_message_when_naked_commands_are_off() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        RAN_ARGV.lock().unwrap().clear();
+        let mut app = App::new();
+        app.is_connected = Some(STUB_CONNECTED);
+
+        // Default (off): bare input goes out as a message to the whole frequency.
+        app.input = "hello world".into();
+        submit(&mut app, &RECORD_RUN, &STUB_DRAIN);
+        // A leading dash marks a command instead.
+        app.input = "-reply hi".into();
+        submit(&mut app, &RECORD_RUN, &STUB_DRAIN);
+        let ran = RAN_ARGV.lock().unwrap().clone();
+        assert_eq!(
+            ran,
+            vec![
+                vec!["msg".to_string(), "hello world".to_string()],
+                vec!["reply".to_string(), "hi".to_string()],
+            ]
+        );
+    }
+
+    #[test]
+    fn bare_input_is_a_command_when_naked_commands_are_on() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        RAN_ARGV.lock().unwrap().clear();
+        let mut app = App::new();
+        app.is_connected = Some(STUB_CONNECTED);
+        app.naked_commands = true;
+
+        app.input = "reply hi".into();
+        submit(&mut app, &RECORD_RUN, &STUB_DRAIN);
+        app.input = "-hello world".into();
+        submit(&mut app, &RECORD_RUN, &STUB_DRAIN);
+        let ran = RAN_ARGV.lock().unwrap().clone();
+        assert_eq!(
+            ran,
+            vec![
+                vec!["reply".to_string(), "hi".to_string()],
+                vec!["msg".to_string(), "hello world".to_string()],
+            ]
+        );
+    }
+
+    #[test]
+    fn inline_option_prefix_keeps_builtin_detection() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        let mut app = App::new();
+        app.naked_commands = true;
+        app.input = "EDITOR=notepad exit".into();
+        submit(&mut app, &STUB_RUN, &STUB_DRAIN);
+        assert!(app.exit, "inline option prefix still resolves `exit`");
+    }
+
+    #[test]
+    fn inline_option_prefix_still_opens_registered_form() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        *STUB_FORM_CMDS.lock().unwrap() = vec!["upload".to_string()];
+        let mut app = App::new();
+        app.is_connected = Some(STUB_CONNECTED);
+        app.get_form_spec = Some(STUB_FORM_SPEC);
+        let before = RUN_CALLS.load(std::sync::atomic::Ordering::SeqCst);
+        execute_or_dialog(
+            &mut app,
+            &STUB_RUN,
+            &STUB_DRAIN,
+            &["QUIET=no".to_string(), "upload".to_string()],
+        );
+        assert!(matches!(app.dialog, Some(Dialog::Form(_))));
+        assert_eq!(RUN_CALLS.load(std::sync::atomic::Ordering::SeqCst), before);
+    }
+
+    #[test]
+    fn needs_message_form_detects_missing_message_text() {
+        let v = |items: &[&str]| items.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert!(needs_message_form(&v(&["msg"])));
+        assert!(needs_message_form(&v(&["msg", "alice"])));
+        assert!(needs_message_form(&v(&["reply"])));
+        assert!(needs_message_form(&v(&["msg", "-m", "   "])));
+        assert!(needs_message_form(&v(&["msg", "--message="])));
+        assert!(!needs_message_form(&v(&["msg", "-m", "hi"])));
+        assert!(!needs_message_form(&v(&["msg", "alice", "-m", "hi"])));
+        assert!(!needs_message_form(&v(&["msg", "--message=hi"])));
+        assert!(!needs_message_form(&v(&["reply", "--message=hi"])));
+        assert!(!needs_message_form(&v(&["msg", "-m", "hi", "alice"])));
+        assert!(!needs_message_form(&v(&["kick", "alice"])));
+    }
+
+    #[test]
+    fn msg_without_text_opens_multiline_form_unless_external_editor_is_preferred() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        *STUB_FORM_CMDS.lock().unwrap() = vec!["msg".to_string(), "reply".to_string()];
+        let mut app = App::new();
+        app.is_connected = Some(STUB_CONNECTED);
+        app.get_form_spec = Some(STUB_FORM_SPEC);
+        app.prefer_cli = true;
+
+        // PREFER_EXTERNAL_EDITOR off (default): open the form instead of the editor.
+        execute_or_dialog(&mut app, &STUB_RUN, &STUB_DRAIN, &["msg".to_string()]);
+        let Some(Dialog::Form(form)) = &app.dialog else { panic!("expected form dialog") };
+        assert_eq!(form.spec.cmd, "msg");
+        app.dialog = None;
+
+        execute_or_dialog(&mut app, &STUB_RUN, &STUB_DRAIN, &["reply".to_string()]);
+        let Some(Dialog::Form(form)) = &app.dialog else { panic!("expected reply form") };
+        assert_eq!(form.spec.cmd, "reply");
+        app.dialog = None;
+
+        // PREFER_EXTERNAL_EDITOR on: behave as today (the plugin opens the editor).
+        app.external_editor = true;
+        let before = RUN_CALLS.load(std::sync::atomic::Ordering::SeqCst);
+        execute_or_dialog(&mut app, &STUB_RUN, &STUB_DRAIN, &["msg".to_string()]);
+        assert!(app.dialog.is_none());
+        assert_eq!(RUN_CALLS.load(std::sync::atomic::Ordering::SeqCst), before + 1);
+    }
+
+    #[test]
+    fn msg_with_users_prefills_the_users_field_of_the_message_form() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        let mut tui = Tui::new().unwrap();
+        tui.set_size(Size { width: 80, height: 24 });
+        let mut app = App::new();
+        let groups = builtin_groups();
+        app.open_form(&stub_spec(
+            "msg",
+            "msg ",
+            vec![stub_field(false, false), stub_field(true, false)],
+        ));
+        prefill_message_users(&mut app, &["msg".to_string(), "alice".to_string()]);
+        let Some(Dialog::Form(form)) = &app.dialog else { panic!("expected form") };
+        assert_eq!(form.values[0], "alice");
+        // Keep the harness variable used so the helper signature stays covered.
+        draw(
+            &mut tui,
+            Some(Input::Resize(Size { width: 80, height: 24 })),
+            &mut app,
+            &STUB_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+    }
+
+    #[test]
+    fn multiline_form_field_inserts_newlines_and_ctrl_enter_submits() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        set_session(None);
+        set_global(None);
+        RAN_ARGV.lock().unwrap().clear();
+        let mut tui = Tui::new().unwrap();
+        tui.set_size(Size { width: 80, height: 24 });
+        let mut app = App::new();
+        app.is_connected = Some(STUB_CONNECTED);
+        let groups = builtin_groups();
+        app.open_form(&FormSpec {
+            title: "Message".into(),
+            cmd: "reply".into(),
+            prefill: "reply ".into(),
+            fields: vec![FormField {
+                label: "Message:".into(),
+                required: true,
+                secret: false,
+                kind: FieldKind::Multiline,
+            }],
+        });
+        draw(
+            &mut tui,
+            Some(Input::Resize(Size { width: 80, height: 24 })),
+            &mut app,
+            &RECORD_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+        }
+        for input in [Input::Text("line1"), Input::Keyboard(vk::RETURN), Input::Text("line2")] {
+            draw(&mut tui, Some(input), &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+            while tui.needs_settling() {
+                draw(&mut tui, None, &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+            }
+        }
+        let Some(Dialog::Form(form)) = &app.dialog else { panic!("form stays open after Enter") };
+        assert_eq!(form.values[0], "line1\nline2");
+        assert!(RAN_ARGV.lock().unwrap().is_empty());
+
+        draw(
+            &mut tui,
+            Some(Input::Keyboard(kbmod::CTRL | vk::RETURN)),
+            &mut app,
+            &RECORD_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+        }
+        assert!(app.dialog.is_none(), "Ctrl+Enter submits the multi-line form");
+        let ran = RAN_ARGV.lock().unwrap().clone();
+        assert_eq!(
+            ran,
+            vec![vec!["reply".to_string(), "-m".to_string(), "line1\nline2".to_string()]]
+        );
+    }
+
+    #[test]
     fn form_argv_msg_splits_users_and_flags_message() {
         let argv = form_argv(&stub_spec("msg", "", vec![]), &["alice bob".into(), "hello".into()]);
         assert_eq!(
@@ -5136,6 +5442,7 @@ mod tests {
     #[test]
     fn dangerous_command_opens_confirm_without_running() {
         let mut app = App::new();
+        app.naked_commands = true;
         app.is_connected = Some(STUB_CONNECTED);
         app.input = "kick alice".into();
         submit(&mut app, &STUB_RUN, &STUB_DRAIN);

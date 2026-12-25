@@ -8,7 +8,7 @@ After entering the TUI (`cargo run -p cli -- --tui`), the interface is split int
 - **Chat log**: shows results of commands you actively run, plus messages and call notifications pushed by the server. Background auto-refresh of member/session/plugin lists only updates the sidebar on the right; it does not flood this area.
 - **Right sidebar**: collapsible sections such as `Sessions`, `Members`, and `Plugins`. Click a section title to collapse/expand it.
 - **Bottom status bar**: shows the current user, frequency, timestamp and other fragments (registered by plugins). Clicking the row toggles the timestamp between the readable form and raw epoch seconds (same as `clock`). The `sound`/`quiet` indicator was removed; `QUIET` still silences pushes without a status-bar label.
-- **Input box**: at the bottom; type a command and press Enter to run it.
+- **Input box**: at the bottom; press Enter to submit. With the default `PREFER_NAKED_COMMANDS false`, bare text is sent as a message to the whole current frequency and a leading `-` marks a command (`-ls`, `-exit`); with `true`, bare text runs a command and `-` marks a message. A line may also start with temporary `KEY=value` overrides (`QUIET=no -ls`).
 
 ## Keyboard shortcuts (TUI)
 
@@ -44,6 +44,7 @@ Parameterized commands open a parameter form when you are not in command-line pr
 
 - Fill in the fields one by one; fields marked secret (password) do not echo input.
 - `Enter` confirms and submits, `Esc` cancels.
+- A multi-line field (`msg`/`reply`/`schedule_msg` without a message body while `PREFER_EXTERNAL_EDITOR` is `false`) is a scrollable text box: `Enter` inserts a newline, `Ctrl+Enter` submits, `Esc` cancels, `Tab` moves focus instead of completing. Set `setg PREFER_EXTERNAL_EDITOR true` to use the external editor instead.
 - To run such commands directly on the terminal command line instead, set `setg PREFER_COMMAND_LINE true`.
 
 ## REPL interface
@@ -54,6 +55,7 @@ Launch without `--tui` for the REPL command line:
 - `Ctrl+Z` / `Ctrl+Y`: undo / redo the last edit of the line you are typing. Undo is multi-level; redo restores one undone step at a time (the line as it was right before that undo).
 - `Tab`: trigger completion for commands, subcommands, and arguments (member names, plugin names, namespaces, remote paths, etc.; candidates come from the current sidebar snapshot and registered options).
 - Press Enter after typing a command to run it; commands run one at a time, and the prompt comes back when the running command finishes, so its output never interleaves with the line you are typing.
+- Input routing matches the TUI: with the default `PREFER_NAKED_COMMANDS false`, bare text is sent as a message to the whole current frequency and a leading `-` marks a command; `KEY=value` prefixes set temporary options for that one command. The REPL has no form surface, so `msg`/`reply` without a body still open the external editor.
 - Keys typed while a command is still running are not lost: they are queued, complete lines are echoed as `tc> …` and run as soon as the command finishes, and a half-typed line is pre-filled into the next prompt for editing (Backspace and Ctrl+U work while typing ahead; Ctrl+C still interrupts the running command).
 
 ![REPL: four clients on one frequency](../../images/repl.png)

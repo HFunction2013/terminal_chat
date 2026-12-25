@@ -13,14 +13,19 @@ pub(crate) fn raw_option(key: &str) -> Option<String> {
     MAP.lock().unwrap().get(key).cloned()
 }
 
-#[cfg(test)]
-pub(crate) fn set_raw_option(key: &str, value: &str) {
-    MAP.lock().unwrap().insert(key.to_string(), value.to_string());
+/// 写入一个全局选项并返回旧值（供行内 `option=value` 前缀临时覆写 / 还原）。
+pub(crate) fn put_raw_option(key: &str, value: &str) -> Option<String> {
+    MAP.lock().unwrap().insert(key.to_string(), value.to_string())
+}
+
+/// 删除一个全局选项并返回旧值（行内覆盖前该 key 本就没有值时用来还原）。
+pub(crate) fn remove_raw_option(key: &str) -> Option<String> {
+    MAP.lock().unwrap().remove(key)
 }
 
 #[cfg(test)]
-pub(crate) fn remove_raw_option(key: &str) {
-    MAP.lock().unwrap().remove(key);
+pub(crate) fn set_raw_option(key: &str, value: &str) {
+    put_raw_option(key, value);
 }
 
 /// 内部直读：`QUIET` 是否开启（供宿主静音判定，不经 FFI 出参包装）。

@@ -98,19 +98,25 @@ Front-end terms used below: **REPL**, **TUI**, **GUI**. "UI mode" means TUI or G
 ### D.1 `PREFER_NAKED_COMMANDS`
 1. Global option, default off.
 2. When on, input without a leading dash is treated as a command; a leading dash
-   marks the literal text message.
+   marks the literal text message. When off, the reverse holds: bare input is a
+   literal message and a leading dash marks a command (built-ins included).
 3. REPL sends naked input to the initial plugin; UI sends it to the current View.
    For cli-standard's main View (and itself), the default action sends to the whole
    current frequency; when on, behavior matches today.
 
 ### D.2 Inline `option=value` prefix
 Shell-style: a command line may set temporary options before the command, e.g.
-`EDITOR=notepad editor`; several such pairs may appear at once.
+`EDITOR=notepad editor`; several such pairs may appear at once. Keys are
+`[A-Za-z_][A-Za-z0-9_]*` normalized to upper case, the override lasts for that one
+command and is restored afterwards; unknown keys are rejected and a prefix with no
+command following it is an error.
 
 ### D.3 `PREFER_EXTERNAL_EDITOR`
 Global option, default off. On = behaves as today. Off = every place that can carry
 multi-line text goes into a form with a scrollable multi-line text input where Enter
-inserts a newline.
+inserts a newline. Implemented with `ui_field_kind::MULTILINE` (11) for the message
+fields of `msg`, `reply` and `schedule_msg`; Ctrl+Enter submits, Esc cancels. The
+REPL has no form surface and keeps using the external editor.
 
 ## E. Other fixes
 

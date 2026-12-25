@@ -33,6 +33,7 @@ const MEMBER: i32 = k::MEMBER;
 const REMOTE_PATH: i32 = k::REMOTE_PATH;
 const LOCAL_PATH: i32 = k::LOCAL_PATH;
 const OPTION_KEY: i32 = k::OPTION_KEY;
+const MULTILINE: i32 = k::MULTILINE;
 
 /// 全部内置表单规格（与宿主 `FORM_SPECS` 一一对应）。
 const FORM_SPECS: &[FormSpecDef] = &[
@@ -111,7 +112,7 @@ const FORM_SPECS: &[FormSpecDef] = &[
                 label: "std.field.msg.message",
                 required: true,
                 secret: false,
-                kind: PLAIN,
+                kind: MULTILINE,
             },
         ],
     },
@@ -123,7 +124,7 @@ const FORM_SPECS: &[FormSpecDef] = &[
             label: "std.field.reply.message",
             required: true,
             secret: false,
-            kind: PLAIN,
+            kind: MULTILINE,
         }],
     },
     FormSpecDef {
@@ -448,7 +449,7 @@ const FORM_SPECS: &[FormSpecDef] = &[
                 label: "std.field.schedule_msg.message",
                 required: true,
                 secret: false,
-                kind: PLAIN,
+                kind: MULTILINE,
             },
             FormFieldDef {
                 label: "std.field.schedule_msg.users",
