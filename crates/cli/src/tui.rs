@@ -3301,7 +3301,10 @@ pub(crate) fn form_argv(spec: &FormSpec, vals: &[String]) -> Vec<String> {
 /// 表单完成：按命令名把收集到的字段组装成 argv 并执行。
 pub(crate) fn finish_form(app: &mut App, run_command: &RunCommandFn, output_drain: &OutputDrainFn) {
     let Some(Dialog::Form(form)) = app.dialog.take() else { return };
-    let vals: Vec<String> = form.values.iter().map(|s| s.trim().to_string()).collect();
+    // 多行字段在 Windows 上经 TextBuffer 回读为 CRLF；提交前统一成 LF，
+    // 保证消息文本跨平台一致（#209 D.3 / CI Windows 修复）。
+    let vals: Vec<String> =
+        form.values.iter().map(|s| s.replace("\r\n", "\n").trim().to_string()).collect();
     let argv = form_argv(&form.spec, &vals);
     let cmd = argv.first().map(|s| s.as_str()).unwrap_or("");
     if needs_confirm(cmd) {
@@ -5076,7 +5079,8 @@ mod tests {
             }
         }
         let Some(Dialog::Form(form)) = &app.dialog else { panic!("form stays open after Enter") };
-        assert_eq!(form.values[0], "line1\nline2");
+        // Windows 的 TextBuffer 用 CRLF 表示换行；比较前统一为 LF。
+        assert_eq!(form.values[0].replace("\r\n", "\n"), "line1\nline2");
         assert!(RAN_ARGV.lock().unwrap().is_empty());
 
         draw(
