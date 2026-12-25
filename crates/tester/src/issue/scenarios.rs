@@ -967,6 +967,39 @@ pub fn all() -> Vec<Scenario> {
             kind: unit("cli", Bins, "gui::imp::tests::root_completions_pop_without_an_anchor"),
         },
         Scenario {
+            issue: 210,
+            title: "status bar drops the sound/quiet segment",
+            kind: unit(
+                "cli-standard",
+                Lib,
+                "statusbar::tests::compose_line_has_no_sound_or_quiet_segment",
+            ),
+        },
+        Scenario {
+            issue: 210,
+            title: "status bar timestamp renders human or raw",
+            kind: unit("cli-standard", Lib, "statusbar::tests::timestamp_renders_human_or_raw"),
+        },
+        Scenario {
+            issue: 210,
+            title: "a failed frequency join leaves the status-bar snapshot alone",
+            kind: unit("cli", Bins, "tui::tests::failed_join_keeps_the_previous_freq_snapshot"),
+        },
+        Scenario {
+            issue: 210,
+            title: "clicking the status row toggles the timestamp",
+            kind: unit("cli", Bins, "tui::tests::clicking_the_status_row_queues_a_clock_toggle"),
+        },
+        Scenario {
+            issue: 210,
+            title: "the wheel over the sidebar does not scroll the chat log",
+            kind: unit(
+                "cli",
+                Bins,
+                "tui::tests::wheel_over_the_sidebar_does_not_scroll_the_chat_log",
+            ),
+        },
+        Scenario {
             issue: 215,
             title: "command YAML aliases route to the real subcommand",
             kind: unit(
@@ -1625,14 +1658,18 @@ mod tests {
     fn issues_are_unique_and_titles_are_present() {
         let table = all();
         assert!(!table.is_empty(), "the regression table must not be empty");
+        // One issue may own several scenarios (one per front-end / per fix), so the
+        // identity of an entry is the (issue, title) pair; accidental duplicates of
+        // the same check still fail.
         let mut seen = std::collections::HashSet::new();
         for scenario in &table {
-            assert!(
-                seen.insert(scenario.issue),
-                "issue #{} appears twice in the table",
-                scenario.issue
-            );
             assert!(!scenario.title.trim().is_empty(), "issue #{} has no title", scenario.issue);
+            assert!(
+                seen.insert((scenario.issue, scenario.title)),
+                "issue #{} lists the scenario {:?} twice",
+                scenario.issue,
+                scenario.title
+            );
         }
     }
 

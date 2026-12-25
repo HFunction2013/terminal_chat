@@ -203,6 +203,13 @@ commands:
             value_name: NAMESPACE_NAME
             required: true
             help: namespace to unload
+  - name: clock
+    about: Toggle the status-bar timestamp format (human-readable or raw epoch)
+    args:
+      - name: mode
+        value_name: MODE
+        required: false
+        help: "human, raw, or toggle (default)"
   - name: plugin
     about: Manage loaded plugins
     subcommands:

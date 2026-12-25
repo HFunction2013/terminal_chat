@@ -41,14 +41,6 @@ fn cache_core_fns(lib: &Library) {
     });
 }
 
-/// 全局选项真值判定（对齐宿主 `is_truthy`）。
-fn is_truthy(v: &str) -> bool {
-    matches!(
-        v.trim().to_lowercase().as_str(),
-        "on" | "true" | "1" | "yes" | "y" | "enabled" | "enable"
-    )
-}
-
 /// 经 coreapi 读取一个全局选项；未设置或调用失败返回 `None`。
 fn read_global(key: &str) -> Option<String> {
     let core = CORE.get().expect("core symbols not initialized");
@@ -98,8 +90,6 @@ fn read_freq() -> Option<String> {
 struct StatusLabels {
     guest: String,
     offline: String,
-    sound: String,
-    quiet: String,
     freq: String,
 }
 
@@ -109,9 +99,8 @@ fn compose_status_line(
     username: &str,
     server: &str,
     port: &str,
-    quiet: bool,
     freq: &str,
-    ts: u64,
+    ts: &str,
     labels: &StatusLabels,
 ) -> String {
     let who = if username.is_empty() { &labels.guest } else { username };
@@ -122,8 +111,19 @@ fn compose_status_line(
     } else {
         format!("{server}:{port}")
     };
-    let quiet_label = if quiet { &labels.quiet } else { &labels.sound };
-    format!("{who}@{host} | {} {freq} | {quiet_label} | {ts}", labels.freq)
+    format!("{who}@{host} | {} {freq} | {ts}", labels.freq)
+}
+
+/// 时间戳在 `TIMESTAMP=human`（默认）时渲染为本地日期时间，`raw` 时保留 epoch 秒。
+/// 点击状态栏切到另一种形态（`clock` 命令），偏好记在全局选项里跨会话保留。
+fn render_timestamp(secs: u64, mode: &str) -> String {
+    if mode.trim().eq_ignore_ascii_case("raw") {
+        return secs.to_string();
+    }
+    match chrono::DateTime::from_timestamp(secs as i64, 0) {
+        Some(utc) => utc.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M:%S").to_string(),
+        None => secs.to_string(),
+    }
 }
 
 /// 逐帧底部回调：取当前状态拼成整行文本；空串表示本帧无片段。
@@ -131,17 +131,15 @@ pub unsafe extern "C" fn status_bar_callback() -> safer_ffi::String {
     let username = read_effective("USERNAME");
     let server = read_effective("SERVER");
     let port = read_effective("PORT");
-    let quiet = is_truthy(&read_effective("QUIET"));
     let freq = read_freq().unwrap_or_else(|| "-".to_string());
-    let ts = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let secs = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let ts = render_timestamp(secs, &read_effective("TIMESTAMP"));
     let labels = StatusLabels {
         guest: crate::tr("std.status.guest"),
         offline: crate::tr("std.status.offline"),
-        sound: crate::tr("std.status.sound"),
-        quiet: crate::tr("std.status.quiet"),
         freq: crate::tr("std.status.freq"),
     };
-    compose_status_line(&username, &server, &port, quiet, &freq, ts, &labels).into()
+    compose_status_line(&username, &server, &port, &freq, &ts, &labels).into()
 }
 
 /// 向 cli-core 注册表登记底部整行回调。
@@ -157,39 +155,43 @@ mod tests {
     use super::*;
 
     fn english_labels() -> StatusLabels {
-        StatusLabels {
-            guest: "guest".into(),
-            offline: "offline".into(),
-            sound: "sound".into(),
-            quiet: "QUIET".into(),
-            freq: "freq".into(),
-        }
+        StatusLabels { guest: "guest".into(), offline: "offline".into(), freq: "freq".into() }
     }
 
     #[test]
     fn compose_line_falls_back_to_defaults() {
-        // 全空：guest@offline | freq - | sound | 0
-        let line = compose_status_line("", "", "", false, "-", 0, &english_labels());
-        assert_eq!(line, "guest@offline | freq - | sound | 0");
+        let line = compose_status_line("", "", "", "-", "0", &english_labels());
+        assert_eq!(line, "guest@offline | freq - | 0");
     }
 
     #[test]
-    fn compose_line_renders_host_and_quiet() {
-        let line = compose_status_line(
-            "alice",
-            "127.0.0.1",
-            "50051",
-            true,
-            "lobby",
-            1700,
-            &english_labels(),
-        );
-        assert_eq!(line, "alice@127.0.0.1:50051 | freq lobby | QUIET | 1700");
+    fn compose_line_renders_host_and_freq() {
+        let line =
+            compose_status_line("alice", "127.0.0.1", "50051", "lobby", "1700", &english_labels());
+        assert_eq!(line, "alice@127.0.0.1:50051 | freq lobby | 1700");
     }
 
     #[test]
     fn compose_line_omits_port_when_empty() {
-        let line = compose_status_line("bob", "example.com", "", false, "-", 1, &english_labels());
-        assert_eq!(line, "bob@example.com | freq - | sound | 1");
+        let line = compose_status_line("bob", "example.com", "", "-", "1", &english_labels());
+        assert_eq!(line, "bob@example.com | freq - | 1");
+    }
+
+    /// E.10: the unused `sound`/`quiet` words are gone from the status bar (#210).
+    #[test]
+    fn compose_line_has_no_sound_or_quiet_segment() {
+        let line = compose_status_line("bob", "example.com", "", "lobby", "1", &english_labels());
+        assert!(!line.contains("sound"), "{line}");
+        assert!(!line.to_lowercase().contains("quiet"), "{line}");
+    }
+
+    /// E.11: `TIMESTAMP=human` is the default, `raw` keeps the epoch seconds.
+    #[test]
+    fn timestamp_renders_human_or_raw() {
+        let human = render_timestamp(1_700_000_000, "");
+        assert_eq!(human.len(), 19, "YYYY-MM-DD HH:MM:SS: {human}");
+        assert!(human.starts_with("2023-") || human.starts_with("2024-"), "{human}");
+        assert_eq!(render_timestamp(1_700_000_000, "raw"), "1700000000");
+        assert_eq!(render_timestamp(1_700_000_000, "RAW"), "1700000000");
     }
 }

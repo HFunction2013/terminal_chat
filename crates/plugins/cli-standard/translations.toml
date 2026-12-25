@@ -1117,17 +1117,11 @@ zh = "离线"
 zh-tw = "離線"
 ja = "オフライン"
 
-[std.status.sound]
-en = "sound"
-zh = "发声"
-zh-tw = "發聲"
-ja = "音声"
-
-[std.status.quiet]
-en = "QUIET"
-zh = "静音"
-zh-tw = "靜音"
-ja = "サイレント"
+[std.err.clock.invalid]
+en = "unknown timestamp format `{value}` (use human, raw or toggle)"
+zh = "未知的时间戳格式 `{value}`（可用 human、raw 或 toggle）"
+zh-tw = "未知的時間戳格式 `{value}`（可用 human、raw 或 toggle）"
+ja = "不明なタイムスタンプ形式 `{value}`（human、raw、toggle のいずれか）"
 
 [std.status.freq]
 en = "freq"
@@ -1975,6 +1969,18 @@ ja = "オプション"
 # command tree is built. `value_name` placeholders (KEY, FREQ_ID, …)
 # are identifiers and stay English; clap's own Usage:/error/help
 # templates and shell completion scripts remain English by design.
+
+[std.help.clock.about]
+en = "Toggle the status-bar timestamp between human-readable and raw epoch seconds"
+zh = "在可读时间与原始时间戳之间切换状态栏时间"
+zh-tw = "在可讀時間與原始時間戳之間切換狀態列時間"
+ja = "ステータスバーの時刻表示を可読形式と生の秒数の間で切り替える"
+
+[std.help.clock.mode.help]
+en = "human, raw, or toggle (default)"
+zh = "human、raw 或 toggle（默认）"
+zh-tw = "human、raw 或 toggle（預設）"
+ja = "human、raw、toggle（既定）"
 
 [std.help.setg.about]
 en = "Set global options"

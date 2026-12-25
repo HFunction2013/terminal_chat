@@ -23,6 +23,7 @@ This guide is for everyday users. After reading it you should be able to connect
 | `QUIET` | Set to `true` to silence background pushes and reduce screen noise |
 | `PREFER_COMMAND_LINE` | Set to `true` so parameterized commands go straight to the terminal input instead of opening a parameter form |
 | `EDITOR` | External editor invoked when composing long messages/macros |
+| `TIMESTAMP` | Status-bar timestamp format: `human` (default, `2026-12-23 21:04:05`) or `raw` (epoch seconds). `clock` toggles it, and clicking the status bar does the same |
 | `LANGUAGE` | Client interface language: `en-us` (English), `zh-cn` (Simplified Chinese), `zh-tw` (Traditional Chinese) or `ja-jp` (Japanese); set with `setg LANGUAGE ja-jp`. Takes effect without restarting the TUI |
 | `HISTORY_FILE` | Path of the command history file, overriding the default `.tcclihistory` location (`setg HISTORY_FILE ~/my.history`); takes effect immediately in the REPL, TUI and GUI. `$TC_HISTORY_FILE` still takes precedence |
 

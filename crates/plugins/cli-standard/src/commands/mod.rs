@@ -14,6 +14,7 @@ pub mod call;
 pub mod cancel;
 pub mod cd;
 pub mod checksum;
+pub mod clock;
 pub mod connect;
 pub mod cp;
 pub mod create;
@@ -91,6 +92,7 @@ pub mod workspace;
 pub fn all_commands() -> Vec<Arc<dyn CommandExecutor>> {
     vec![
         Arc::new(setg::SetgCommand),
+        Arc::new(clock::ClockCommand),
         Arc::new(get::GetCommand),
         Arc::new(getg::GetgCommand),
         Arc::new(set::SetCommand),

@@ -389,14 +389,20 @@ mod imp {
                         .inner_margin(egui::Margin::symmetric(6, 2)),
                 )
                 .show(ctx, |ui| {
-                    ui.add(
+                    // Clickable: toggles the timestamp between human-readable and
+                    // raw epoch seconds, same as the TUI status row (#210).
+                    let resp = ui.add(
                         egui::Label::new(
                             egui::RichText::new(format!(" {text}"))
                                 .monospace()
                                 .color(egui::Color32::from_gray(215)),
                         )
-                        .truncate(),
+                        .truncate()
+                        .sense(egui::Sense::click()),
                     );
+                    if resp.clicked() {
+                        self.app.pending_side_cmd = Some(vec!["clock".into(), "toggle".into()]);
+                    }
                 });
         }
 

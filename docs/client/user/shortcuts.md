@@ -7,7 +7,7 @@ After entering the TUI (`cargo run -p cli -- --tui`), the interface is split int
 - **Top menu bar**: menu items registered by plugins, grouped together. Click with the mouse, or expand a group with a keyboard shortcut.
 - **Chat log**: shows results of commands you actively run, plus messages and call notifications pushed by the server. Background auto-refresh of member/session/plugin lists only updates the sidebar on the right; it does not flood this area.
 - **Right sidebar**: collapsible sections such as `Sessions`, `Members`, and `Plugins`. Click a section title to collapse/expand it.
-- **Bottom status bar**: shows the current user, frequency, quiet state, time, and other fragments (registered by plugins).
+- **Bottom status bar**: shows the current user, frequency, timestamp and other fragments (registered by plugins). Clicking the row toggles the timestamp between the readable form and raw epoch seconds (same as `clock`). The `sound`/`quiet` indicator was removed; `QUIET` still silences pushes without a status-bar label.
 - **Input box**: at the bottom; type a command and press Enter to run it.
 
 ## Keyboard shortcuts (TUI)

@@ -1289,8 +1289,8 @@ impl App {
         ManuallyDrop::into_inner(buf) != 0
     }
 
-    /// 根据刚执行的命令更新本地会话快照。
-    fn note_command(&mut self, argv: &[String]) {
+    /// 命令成功后把频点快照切到目标值（或清空）。
+    fn note_freq_success(&mut self, argv: &[String]) {
         let cmd = argv.first().map(|s| s.as_str()).unwrap_or("");
         match cmd {
             "join_freq" | "create_freq" => {
@@ -2013,7 +2013,8 @@ fn draw(
             app.cycle_completion(1);
             ctx.set_input_consumed();
         }
-    } else if app.dialog.is_none() {
+    } else if app.dialog.is_none() && !ctx.hover_in_classname("sidebar") {
+        // 悬停在侧栏时把滚轮让给侧栏自己的 scrollarea（E.17），别抢去翻聊天记录。
         if wheel.y < 0 {
             app.scroll_up((-wheel.y) as usize);
             ctx.set_input_consumed();
@@ -2519,9 +2520,9 @@ fn draw_suggestions(ctx: &mut Context, app: &mut App) {
     ctx.list_end();
 }
 
-fn draw_status(ctx: &mut Context, app: &App) {
-    // 整行文本由插件底部回调按当前状态生成（静态片段 + 逐帧回调返回值）；
-    // 宿主只负责拼接渲染，不再内置拼接 who@host / freq / quiet / 时间戳。
+/// 底部状态栏：整行文本由插件底部回调按当前状态生成。行内时间戳可点：点一下
+/// 在可读时间与原始秒数之间切换（`clock` 命令写 `TIMESTAMP` 选项，#210）。
+fn draw_status(ctx: &mut Context, app: &mut App) {
     let text = status_text(&app.bottom_fragments);
 
     ctx.table_begin("status");
@@ -2532,8 +2533,15 @@ fn draw_status(ctx: &mut Context, app: &App) {
     ctx.attr_intrinsic_size(Size { width: COORD_TYPE_SAFE_MAX, height: 1 });
     ctx.attr_padding(Rect::two(0, 1));
     ctx.table_next_row();
+    // 命中区就是整行。这里不能用 `ctx.button`：可聚焦按钮会在首帧抢走输入框
+    // 焦点，键入的字符就落到状态栏上（#210）。
+    let clicked = ctx.contains_mouse_down();
     ctx.label("status", &text);
     ctx.table_end();
+    if clicked {
+        // 走统一投递口（本帧末尾派发），与侧栏双击同一条通路。
+        app.pending_side_cmd = Some(vec!["clock".to_string(), "toggle".to_string()]);
+    }
 }
 
 /// 绘制 `connect` 缺配置时的居中询问弹窗（复用框架 modal）。
@@ -2726,7 +2734,6 @@ pub(crate) fn run_action(
 ) {
     match action {
         Action::Run(argv) => {
-            app.note_command(argv);
             execute_or_dialog(app, run_command, output_drain, argv);
         }
         Action::Form(spec) => {
@@ -2954,7 +2961,6 @@ pub(crate) fn finish_confirm(
     output_drain: &OutputDrainFn,
 ) {
     let Some(Dialog::Confirm { argv, .. }) = app.dialog.take() else { return };
-    app.note_command(&argv);
     run_argv(app, run_command, output_drain, &argv, false, false);
 }
 
@@ -3218,7 +3224,6 @@ pub(crate) fn finish_form(app: &mut App, run_command: &RunCommandFn, output_drai
         app.open_confirm(confirm_message(cmd, &argv), argv);
         return;
     }
-    app.note_command(&argv);
     run_argv(app, run_command, output_drain, &argv, false, false);
 }
 
@@ -3246,7 +3251,6 @@ pub(crate) fn submit(app: &mut App, run_command: &RunCommandFn, output_drain: &O
         }
     }
     let argv: Vec<String> = shell_words::split(&cmd).unwrap_or_else(|_| vec![cmd.clone()]);
-    app.note_command(&argv);
     execute_or_dialog(app, run_command, output_drain, &argv);
 }
 
@@ -3398,6 +3402,10 @@ fn apply_member_side_effects(app: &mut App, argv: &[String], drained_text: &str,
     if cmd == "setg" && argv.get(1).map(|s| s.as_str()) == Some("LANGUAGE") {
         app.pending_ui = true;
     }
+    // 频点快照只在成功后切换：失败的命令不改状态栏（#210）。
+    if success {
+        app.note_freq_success(argv);
+    }
     // 加入 / 创建频点后，把自己记入成员侧栏；他人由 join/leave/msg 推送维护。
     if matches!(cmd, "join_freq" | "create_freq") {
         let me = app.username.clone();
@@ -3480,6 +3488,15 @@ mod tests {
     unsafe extern "C" fn stub_drain() -> safer_ffi::vec::Vec<safer_ffi::String> {
         Vec::new().into()
     }
+    /// Records the argv of every command that actually runs (test helper).
+    static RAN_ARGV: std::sync::Mutex<Vec<Vec<String>>> = std::sync::Mutex::new(Vec::new());
+    extern "C" fn record_run(argv: &safer_ffi::Vec<safer_ffi::String>) -> cli_core_types::Result {
+        let argv: Vec<String> = argv.iter().map(|s| s.to_string()).collect();
+        RAN_ARGV.lock().unwrap().push(argv);
+        cli_core_types::Result::default()
+    }
+    const RECORD_RUN: RunCommandFn = record_run;
+
     const STUB_RUN: RunCommandFn = stub_run;
     const STUB_DRAIN: OutputDrainFn = stub_drain;
     const STUB_CONNECTED: IsConnectedFn = stub_connected;
@@ -5898,6 +5915,156 @@ mod tests {
         );
         assert!(app.members.is_empty(), "switch drops the previous roster");
         assert!(app.pending_roster, "switch refetches the target roster");
+    }
+
+    #[test]
+    fn join_success_updates_the_freq_snapshot() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        let mut app = App::new();
+        apply_member_side_effects(&mut app, &["join_freq".into(), "2.0".into()], "", true);
+        assert_eq!(app.current_freq.as_deref(), Some("2.0"));
+        apply_member_side_effects(&mut app, &["disband".into()], "", true);
+        assert_eq!(app.current_freq, None);
+    }
+
+    /// E.17: the wheel over the sidebar belongs to the sidebar's scrollarea, the
+    /// chat log must not hijack it (and vice versa).
+    #[test]
+    fn wheel_over_the_sidebar_does_not_scroll_the_chat_log() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        set_session(None);
+        set_global(None);
+        let mut tui = Tui::new().unwrap();
+        tui.set_size(Size { width: 80, height: 24 });
+        let mut app = App::new();
+        for i in 0..200 {
+            app.log.push(ChatLine { text: format!("line {i}"), kind: LineKind::System });
+        }
+        let groups = builtin_groups();
+        draw(
+            &mut tui,
+            Some(Input::Resize(Size { width: 80, height: 24 })),
+            &mut app,
+            &STUB_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &STUB_RUN, &STUB_DRAIN, &groups);
+        }
+
+        let sidebar = tui.testing_find("sidebar-scroll");
+        assert!(!sidebar.is_empty(), "sidebar scrollarea is rendered");
+        let over_sidebar = Point { x: sidebar[0].x + 4, y: sidebar[0].y + sidebar[0].height / 2 };
+        let over_chat = Point { x: 60, y: sidebar[0].y + sidebar[0].height / 2 };
+        let wheel = |position: Point| input::InputMouse {
+            state: input::InputMouseState::None,
+            modifiers: kbmod::NONE,
+            position,
+            scroll: Point { x: 0, y: -1 },
+            drag: false,
+        };
+
+        draw(
+            &mut tui,
+            Some(Input::Mouse(wheel(over_sidebar))),
+            &mut app,
+            &STUB_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &STUB_RUN, &STUB_DRAIN, &groups);
+        }
+        assert!(app.follow, "wheel over the sidebar leaves the chat pinned to the bottom");
+        assert_eq!(app.scroll_y, 0);
+
+        draw(
+            &mut tui,
+            Some(Input::Mouse(wheel(over_chat))),
+            &mut app,
+            &STUB_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &STUB_RUN, &STUB_DRAIN, &groups);
+        }
+        assert!(!app.follow, "wheel over the chat log scrolls back through it");
+        assert!(app.scroll_y > 0);
+    }
+
+    /// E.11: clicking the status row toggles the timestamp format via `clock`.
+    #[test]
+    fn clicking_the_status_row_queues_a_clock_toggle() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        set_session(None);
+        set_global(None);
+        let mut tui = Tui::new().unwrap();
+        tui.set_size(Size { width: 80, height: 24 });
+        let mut app = App::new();
+        let groups = builtin_groups();
+        draw(
+            &mut tui,
+            Some(Input::Resize(Size { width: 80, height: 24 })),
+            &mut app,
+            &STUB_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &STUB_RUN, &STUB_DRAIN, &groups);
+        }
+
+        // The prompt still owns the keyboard: a clickable status row must not
+        // steal focus away from the input field.
+        draw(&mut tui, Some(Input::Text("hi")), &mut app, &STUB_RUN, &STUB_DRAIN, &groups);
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &STUB_RUN, &STUB_DRAIN, &groups);
+        }
+        assert_eq!(app.input, "hi");
+        app.input.clear();
+
+        let row = tui.testing_find("status");
+        assert!(!row.is_empty(), "status row node is rendered");
+        let center = Point { x: row[0].x + row[0].width / 2, y: row[0].y + row[0].height / 2 };
+        let mouse = |state: input::InputMouseState| input::InputMouse {
+            state,
+            modifiers: kbmod::NONE,
+            position: center,
+            scroll: Point { x: 0, y: 0 },
+            drag: false,
+        };
+        for state in [input::InputMouseState::Left, input::InputMouseState::None] {
+            draw(
+                &mut tui,
+                Some(Input::Mouse(mouse(state))),
+                &mut app,
+                &RECORD_RUN,
+                &STUB_DRAIN,
+                &groups,
+            );
+        }
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+        }
+        // The queued command is dispatched at the end of the frame that queued it,
+        // so assert on what actually ran instead of the (already cleared) slot.
+        let ran: Vec<Vec<String>> = RAN_ARGV.lock().unwrap().clone();
+        assert!(
+            ran.iter().any(|argv| argv == &["clock".to_string(), "toggle".to_string()]),
+            "clicking the status row runs `clock toggle`, got {ran:?}"
+        );
+    }
+
+    /// E.7: a failed join must leave the status-bar snapshot alone (#210).
+    #[test]
+    fn failed_join_keeps_the_previous_freq_snapshot() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        let mut app = App::new();
+        app.current_freq = Some("1.0".to_string());
+        apply_member_side_effects(&mut app, &["join_freq".into(), "2.0".into()], "", false);
+        assert_eq!(app.current_freq.as_deref(), Some("1.0"));
     }
 
     #[test]

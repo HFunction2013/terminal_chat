@@ -111,6 +111,7 @@ Commands are grouped by usage scenario. Parameter names match the built-in help;
 | `show variables` (`vars`) | Show all variables | — |
 | `show plugins` (`namespaces`) | List loaded plugins and their namespaces | — |
 | `proxy on` / `proxy off` | Toggle the system proxy | — |
+| `clock [human\|raw\|toggle]` | Status-bar timestamp format | Bare `clock` (or `clock toggle`) switches between the readable form and raw epoch seconds; it writes the `TIMESTAMP` option, so `setg TIMESTAMP raw` pins it |
 
 ## Aliases & macros
 

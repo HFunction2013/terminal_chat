@@ -106,6 +106,7 @@ const BUILTIN_OPTIONS: &[(&str, &str)] = &[
     ("REGISTRY", "Plugin registry directory or URL (no built-in default)"),
     ("SHOW_SIDEBAR", "Show the sidebar in the TUI and GUI (yes/no)"),
     ("SHOW_STATUSBAR", "Show the status bar in the TUI and GUI (yes/no)"),
+    ("TIMESTAMP", "Status-bar timestamp format: human (default) or raw epoch seconds"),
 ];
 
 #[ffi_export]
