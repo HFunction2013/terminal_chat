@@ -356,3 +356,33 @@ en = "this frontend is not enabled: {frontend}"
 zh = "此前端未启用：{frontend}"
 zh-tw = "此前端未啟用：{frontend}"
 ja = "このフロントエンドは有効になっていません：{frontend}"
+
+[menu.ui]
+en = "UI"
+zh = "界面"
+zh-tw = "介面"
+ja = "UI"
+
+[menu.ui.switch_view]
+en = "Switch View..."
+zh = "切换视图..."
+zh-tw = "切換檢視..."
+ja = "ビューを切り替え..."
+
+[menu.ui.remove_view]
+en = "Remove View..."
+zh = "移除视图..."
+zh-tw = "移除檢視..."
+ja = "ビューを削除..."
+
+[menu.ui.add_view]
+en = "Add View..."
+zh = "添加视图..."
+zh-tw = "新增檢視..."
+ja = "ビューを追加..."
+
+[sidebar.view]
+en = "View"
+zh = "视图"
+zh-tw = "檢視"
+ja = "ビュー"

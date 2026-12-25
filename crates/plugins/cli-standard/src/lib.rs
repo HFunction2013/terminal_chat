@@ -69,6 +69,7 @@ mod setting_report;
 mod sidebar;
 mod statusbar;
 mod terminal;
+mod views;
 mod command {
     use std::sync::LazyLock;
 
@@ -136,6 +137,7 @@ pub fn on_init_plugin(h_meta: HostMetadata) -> PluginResult {
         );
     }
     load_user_translations(lib);
+    views::register_views(lib);
     menu::register_menu(lib);
     forms::register_forms(lib);
     forms::register_form_menu_items(lib);

@@ -1056,6 +1056,56 @@ commands:
       - ui
     about: UI layout component commands
     subcommands:
+      - name: view
+        about: Manage views
+        subcommands:
+          - name: switch
+            about: Switch to a view
+            args:
+              - name: view
+                type: VIEW_ACTIVE
+                required: true
+                value_name: VIEW
+                help: View to activate
+          - name: list
+            aliases:
+              - ls
+            about: List views
+            args:
+              - name: removed
+                long: removed
+                action: set_true
+                help: Only removed views
+              - name: active
+                long: active
+                action: set_true
+                help: Only active (non-removed) views
+              - name: added
+                long: added
+                action: set_true
+                help: Only views restored by `ui view add`
+          - name: remove
+            about: Hide views (kept registered)
+            aliases:
+              - rm
+              - delete
+              - del
+            args:
+              - name: view
+                type: VIEW_ACTIVE
+                required: true
+                value_name: VIEW
+                help: View(s) to remove
+                num_args: "1.."
+          - name: add
+            about: Restore removed views
+            args:
+              - name: view
+                type: VIEW_REMOVED
+                required: true
+                value_name: VIEW
+                help: Removed view(s) to restore
+                num_args: "1.."
       - name: component
         about: Add or remove a UI layout component
         subcommands:

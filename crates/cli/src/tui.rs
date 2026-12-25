@@ -222,6 +222,10 @@ pub(crate) enum FieldKind {
     Command,
     /// 多行文本（表单字段）：带滚动条的多行输入框，Enter 换行，Ctrl+Enter 提交/下一步（#209）。
     Multiline,
+    /// 当前活动 View 名（`ui view switch/remove`，#207）。
+    ViewActive,
+    /// 已移除 View 名（`ui view add`，#207；补全目标只有已移除的 View）。
+    ViewRemoved,
     /// 插件自定义概念：core 内置类型表未覆盖，经 `complete_arg` 回调向归属插件取候选。
     Custom,
     /// 该位置没有可补全的来源：不弹出任何候选。
@@ -309,6 +313,8 @@ fn reg_field_kind(kind: i32) -> FieldKind {
         k::NO_COMPLETION => FieldKind::NoCompletion,
         k::COMMAND => FieldKind::Command,
         k::MULTILINE => FieldKind::Multiline,
+        k::VIEW_ACTIVE => FieldKind::ViewActive,
+        k::VIEW_REMOVED => FieldKind::ViewRemoved,
         _ => FieldKind::Plain,
     }
 }
@@ -394,7 +400,30 @@ pub(crate) fn resolve_groups(
 ) -> Vec<MenuGroup> {
     let mut groups = reg_groups_to_groups(ui_registry::fetch_menu_items(menu_fn), form_fn);
     groups.extend(builtin_groups());
+    groups.push(builtin_ui_group(form_fn));
     groups
+}
+
+/// 固定 `UI` 菜单（#207）：切换 / 移除 / 恢复 View。动作优先绑定注册表表单规格；
+/// 规格缺失（无 cli-standard 的测试桩）时退化为直接执行对应命令行。
+fn builtin_ui_group(form_fn: Option<&ui_registry::GetFormSpecFn>) -> MenuGroup {
+    let t = crate::tr;
+    let item = |label_key: &str, cmd: &str, argv: &[&str]| {
+        let action = match ui_registry::fetch_form_spec(cmd, form_fn).map(reg_spec_to_spec) {
+            Some(spec) => Action::Form(Box::new(spec)),
+            None => Action::Run(argv.iter().map(|s| s.to_string()).collect()),
+        };
+        MenuItem { label: t(label_key).to_string(), action }
+    };
+    MenuGroup {
+        name: t("menu.ui").to_string(),
+        accel: 'U',
+        items: vec![
+            item("menu.ui.switch_view", "ui view switch", &["ui", "view", "switch"]),
+            item("menu.ui.remove_view", "ui view remove", &["ui", "view", "remove"]),
+            item("menu.ui.add_view", "ui view add", &["ui", "view", "add"]),
+        ],
+    }
 }
 
 /// `connect` 缺配置时的弹窗询问阶段。
@@ -506,6 +535,12 @@ pub(crate) struct App {
     pub(crate) side_items: Vec<ui_registry::RegSideItem>,
     /// 注册表栏目壳折叠态，按段 id 存取；缺省取段壳 `default_open`。
     pub(crate) side_open: HashMap<String, bool>,
+    /// View 快照（`list_views`，含已移除）；固定侧栏 `View` 段与补全共用（#207）。
+    pub(crate) views: Vec<ui_registry::RegView>,
+    /// 当前 View 输出区组件文本行（`get_view_components`，#207）。
+    pub(crate) view_components: Vec<String>,
+    /// View 列表查询回调；刷新补全与每帧快照用（#207）。
+    pub(crate) list_views: Option<ui_registry::ListViewsFn>,
     /// Global option reader, used for runtime UI visibility toggles (#174).
     pub(crate) get_option: Option<GetOptionFn>,
     /// Deferred command submitted by a double-clicked sidebar entry.
@@ -592,6 +627,9 @@ impl App {
             side_sections: Vec::new(),
             side_items: Vec::new(),
             side_open: HashMap::new(),
+            views: Vec::new(),
+            view_components: Vec::new(),
+            list_views: None,
             username: String::new(),
             server: String::new(),
             prefer_cli: false,
@@ -1151,6 +1189,14 @@ impl App {
             FieldKind::Command => {
                 self.command_names.iter().filter(|c| c.starts_with(&ctx.prefix)).cloned().collect()
             }
+            FieldKind::ViewActive | FieldKind::ViewRemoved => {
+                let want_removed = ctx.kind == FieldKind::ViewRemoved;
+                self.views
+                    .iter()
+                    .filter(|v| v.removed == want_removed && v.name.starts_with(&ctx.prefix))
+                    .map(|v| v.name.clone())
+                    .collect()
+            }
             FieldKind::Custom => self.custom_candidates(&ctx),
             FieldKind::Multiline | FieldKind::NoCompletion => Vec::new(),
         };
@@ -1556,6 +1602,8 @@ pub(crate) struct Wiring {
     pub(crate) get_bottom_fragments: Option<ui_registry::GetBottomFragmentsFn>,
     pub(crate) get_side_sections: Option<ui_registry::GetSideSectionsFn>,
     pub(crate) get_side_items: Option<ui_registry::GetSideItemsFn>,
+    pub(crate) list_views: Option<ui_registry::ListViewsFn>,
+    pub(crate) get_view_components: Option<ui_registry::GetViewComponentsFn>,
     pub(crate) get_all_plugins: Option<GetAllPluginsFn>,
     pub(crate) is_namespace_active: Option<IsNamespaceActiveFn>,
 }
@@ -1631,6 +1679,11 @@ impl Wiring {
                     .get::<ui_registry::GetSideItemsFn>(b"get_side_items\0")
                     .ok()
                     .map(|s| *s),
+                list_views: lib.get::<ui_registry::ListViewsFn>(b"list_views\0").ok().map(|s| *s),
+                get_view_components: lib
+                    .get::<ui_registry::GetViewComponentsFn>(b"get_view_components\0")
+                    .ok()
+                    .map(|s| *s),
                 get_all_plugins: lib.get::<GetAllPluginsFn>(b"get_all_plugins\0").ok().map(|s| *s),
                 is_namespace_active: lib
                     .get::<IsNamespaceActiveFn>(b"is_namespace_active\0")
@@ -1657,6 +1710,9 @@ impl Wiring {
         app.set_current_freq = self.set_current_freq;
         app.get_option = Some(self.get_option);
         app.get_form_spec = self.get_form_spec;
+        app.list_views = self.list_views;
+        app.views = ui_registry::fetch_views(self.list_views.as_ref());
+        app.view_components = ui_registry::fetch_view_components(self.get_view_components.as_ref());
         app.list_registered_options = self.registered_options;
         app.get_option_values = self.option_values;
         app.list_commands = self.list_commands;
@@ -1780,6 +1836,23 @@ impl App {
         ));
         self.refresh_registered_options();
         self.refresh_command_names();
+
+        // View 注册表快照（#207）：当前 View 或 View 集合变化时重拉菜单 / 侧栏 /
+        // 底部片段 / 输出组件。没有该符号的宿主（旧 core / 测试桩）保持手动快照。
+        if w.list_views.is_some() {
+            let latest = ui_registry::fetch_views(w.list_views.as_ref());
+            if latest != self.views {
+                self.views = latest;
+                self.view_components =
+                    ui_registry::fetch_view_components(w.get_view_components.as_ref());
+                self.side_sections = ui_registry::fetch_side_sections(w.get_side_sections.as_ref());
+                self.side_items = ui_registry::fetch_side_items(w.get_side_items.as_ref());
+                for section in &self.side_sections {
+                    self.side_open.entry(section.id.clone()).or_insert(section.default_open);
+                }
+                *groups = resolve_groups(w.get_menu_items.as_ref(), w.get_form_spec.as_ref());
+            }
+        }
 
         // 把当前频点写入 cli-core 状态槽，供插件底部状态栏回调读取；再逐帧重取
         // 底部片段（回调按当前状态生成整行文本）。
@@ -2193,6 +2266,13 @@ fn draw_body(ctx: &mut Context, app: &mut App) {
     // ScrollareaContent 的外层容器；进入子节点后 last_node 会变成叶子节点，
     // 再调用 scrollarea_scroll_to 会命中框架的 debug_assert!(false)。
     ctx.scrollarea_scroll_to(Point { x: 0, y: off as CoordType });
+    for (i, text) in app.view_components.iter().enumerate() {
+        ctx.next_block_id_mixin(100_000 + i as u64);
+        ctx.styled_label_begin("view-component");
+        ctx.styled_label_set_foreground(ctx.indexed(LineKind::System.color()));
+        ctx.styled_label_add_text(text);
+        ctx.styled_label_end();
+    }
     for (i, line) in app.log.iter().enumerate() {
         ctx.next_block_id_mixin(i as u64);
         ctx.styled_label_begin("log-line");
@@ -2211,10 +2291,15 @@ fn draw_sidebar_registry(ctx: &mut Context, app: &mut App) {
     for (i, section) in sections.iter().enumerate() {
         let open = *app.side_open.get(&section.id).unwrap_or(&section.default_open);
         let glyph = if open { "#" } else { ">" };
+        let title = if section.source == "views" {
+            crate::tr("sidebar.view").to_string()
+        } else {
+            section.title.clone()
+        };
         ctx.next_block_id_mixin(i as u64);
         let clicked = ctx.row_button(
             "sidebar-reg-section",
-            &section_header_text(&section.title, glyph),
+            &section_header_text(&title, glyph),
             app.menubar_bg,
             app.menubar_fg,
         );
@@ -2229,11 +2314,40 @@ fn draw_sidebar_registry(ctx: &mut Context, app: &mut App) {
             "sessions" => render_sessions_template(ctx, app, &templates),
             "members" => render_members_template(ctx, app, &templates),
             "plugins" => render_plugins_template(ctx, app, &templates),
+            "views" => render_views_list(ctx, app),
             _ => {
                 ctx.label("none", &format!("  {}", crate::tr("tui.none")));
             }
         }
     }
+}
+
+/// 固定 `View` 侧栏段：只列未移除的 View；当前项前带居中圆点；单击/双击直接切换。
+fn render_views_list(ctx: &mut Context, app: &mut App) {
+    let active: Vec<ui_registry::RegView> =
+        app.views.iter().filter(|v| !v.removed).cloned().collect();
+    if active.is_empty() {
+        ctx.label("views-none", &format!("  {}", crate::tr("tui.none")));
+        return;
+    }
+    ctx.list_begin("sidebar-views");
+    for v in &active {
+        let marker = if v.current { "·" } else { " " };
+        let text = format!("{marker} {}", v.display_title());
+        match ctx.list_item(false, &text) {
+            // 单击与双击都视为选中该 View（#207）。
+            ListSelection::Selected | ListSelection::Activated => {
+                app.pending_side_cmd = Some(vec![
+                    "ui".to_string(),
+                    "view".to_string(),
+                    "switch".to_string(),
+                    v.name.clone(),
+                ]);
+            }
+            ListSelection::Unchanged => {}
+        }
+    }
+    ctx.list_end();
 }
 
 /// 回填模板占位：`{name}` ↔ 条目名，`{namespace}` ↔ 命名空间；未声明占位原样保留。
@@ -5607,6 +5721,127 @@ mod tests {
             header[0].text
         );
         assert!(!tui.testing_nodes().is_empty());
+    }
+
+    /// #207: fixed `View` sidebar section lists non-removed Views with a centered
+    /// dot on the current one; output-area components registered for a View are
+    /// painted in the chat area; clicking a View row dispatches `ui view switch`.
+    #[test]
+    fn views_sidebar_and_output_component_work_headlessly() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        set_session(None);
+        set_global(None);
+        RAN_ARGV.lock().unwrap().clear();
+
+        let mut tui = Tui::new().unwrap();
+        tui.set_size(Size { width: 90, height: 24 });
+        let mut app = App::new();
+        let groups = resolve_groups(None, None);
+        app.side_sections = vec![ui_registry::RegSideSection {
+            id: "sec-views".to_string(),
+            title: "View".to_string(),
+            default_open: true,
+            source: "views".to_string(),
+        }];
+        app.views = vec![
+            ui_registry::RegView {
+                name: "main".into(),
+                title: "Main".into(),
+                removed: false,
+                current: true,
+                added: false,
+                owner: String::new(),
+            },
+            ui_registry::RegView {
+                name: "files".into(),
+                title: "Files".into(),
+                removed: false,
+                current: false,
+                added: false,
+                owner: "cli-standard".into(),
+            },
+            ui_registry::RegView {
+                name: "old".into(),
+                title: "Old".into(),
+                removed: true,
+                current: false,
+                added: false,
+                owner: "cli-standard".into(),
+            },
+        ];
+        app.view_components = vec!["view-output-hint".into()];
+
+        draw(
+            &mut tui,
+            Some(Input::Resize(Size { width: 90, height: 24 })),
+            &mut app,
+            &RECORD_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+        }
+
+        assert!(!tui.testing_find("sidebar-views").is_empty(), "views list rendered");
+        let all_text: Vec<String> = tui.testing_nodes().into_iter().map(|n| n.text).collect();
+        assert!(all_text.iter().any(|t| t.contains("· Main")), "{all_text:?}");
+        assert!(all_text.iter().any(|t| t.contains("  Files")), "{all_text:?}");
+        assert!(!all_text.iter().any(|t| t.contains("Old")), "removed View hidden: {all_text:?}");
+        assert!(
+            tui.testing_find("view-component").iter().any(|n| n.text.contains("view-output-hint")),
+            "output component painted: {:?}",
+            tui.testing_find("view-component")
+        );
+        assert!(
+            resolve_groups(None, None).iter().any(|g| g.name == crate::tr("menu.ui")),
+            "fixed UI menu present"
+        );
+
+        // Click the Files row: single click selects that View.
+        let files_node =
+            tui.testing_nodes().into_iter().find(|n| n.text.trim() == "Files").expect("Files row");
+        let center = Point {
+            x: files_node.x + files_node.width / 2,
+            y: files_node.y + files_node.height / 2,
+        };
+        for state in [input::InputMouseState::Left, input::InputMouseState::None] {
+            let mouse = input::InputMouse {
+                state,
+                modifiers: kbmod::NONE,
+                position: center,
+                scroll: Point { x: 0, y: 0 },
+                drag: false,
+            };
+            draw(&mut tui, Some(Input::Mouse(mouse)), &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+            while tui.needs_settling() {
+                draw(&mut tui, None, &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+            }
+        }
+        assert_eq!(
+            RAN_ARGV.lock().unwrap().last().cloned(),
+            Some(vec![
+                "ui".to_string(),
+                "view".to_string(),
+                "switch".to_string(),
+                "files".to_string()
+            ])
+        );
+    }
+
+    #[test]
+    fn builtin_ui_menu_uses_registered_forms_when_available() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        STUB_FORM_CMDS.lock().unwrap().clear();
+        let groups = resolve_groups(None, Some(&STUB_FORM_SPEC));
+        let ui = groups.iter().find(|g| g.name == crate::tr("menu.ui")).expect("UI menu");
+        assert_eq!(ui.items.len(), 3);
+        assert!(matches!(ui.items[0].action, Action::Run(_)));
+        STUB_FORM_CMDS.lock().unwrap().push("ui view switch".to_string());
+        let groups = resolve_groups(None, Some(&STUB_FORM_SPEC));
+        let ui = groups.iter().find(|g| g.name == crate::tr("menu.ui")).unwrap();
+        assert!(matches!(ui.items[0].action, Action::Form(_)));
+        STUB_FORM_CMDS.lock().unwrap().clear();
     }
 
     /// Clicking a sidebar section header toggles it: the glyph switches

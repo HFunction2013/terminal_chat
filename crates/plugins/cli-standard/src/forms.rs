@@ -34,6 +34,8 @@ const REMOTE_PATH: i32 = k::REMOTE_PATH;
 const LOCAL_PATH: i32 = k::LOCAL_PATH;
 const OPTION_KEY: i32 = k::OPTION_KEY;
 const MULTILINE: i32 = k::MULTILINE;
+const VIEW_ACTIVE: i32 = k::VIEW_ACTIVE;
+const VIEW_REMOVED: i32 = k::VIEW_REMOVED;
 
 /// 全部内置表单规格（与宿主 `FORM_SPECS` 一一对应）。
 const FORM_SPECS: &[FormSpecDef] = &[
@@ -55,6 +57,39 @@ const FORM_SPECS: &[FormSpecDef] = &[
                 kind: PLAIN,
             },
         ],
+    },
+    FormSpecDef {
+        cmd: "ui view switch",
+        title: "std.form.ui_view_switch.title",
+        prefill: "ui view switch ",
+        fields: &[FormFieldDef {
+            label: "std.field.ui_view.name",
+            required: true,
+            secret: false,
+            kind: VIEW_ACTIVE,
+        }],
+    },
+    FormSpecDef {
+        cmd: "ui view remove",
+        title: "std.form.ui_view_remove.title",
+        prefill: "ui view remove ",
+        fields: &[FormFieldDef {
+            label: "std.field.ui_view.name",
+            required: true,
+            secret: false,
+            kind: VIEW_ACTIVE,
+        }],
+    },
+    FormSpecDef {
+        cmd: "ui view add",
+        title: "std.form.ui_view_add.title",
+        prefill: "ui view add ",
+        fields: &[FormFieldDef {
+            label: "std.field.ui_view.name",
+            required: true,
+            secret: false,
+            kind: VIEW_REMOVED,
+        }],
     },
     FormSpecDef {
         cmd: "workspace switch",

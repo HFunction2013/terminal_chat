@@ -158,6 +158,7 @@ fn map_type(raw: &str) -> (i32, String) {
         "NAMESPACE" => (ui_field_kind::NAMESPACE, String::new()),
         "NO_COMPLETION" | "NONE" => (ui_field_kind::NO_COMPLETION, String::new()),
         "COMMAND" | "COMMAND_NAME" => (ui_field_kind::COMMAND, String::new()),
+        "VIEW_ACTIVE" | "VIEW_REMOVED" => (ui_field_kind::PLAIN, raw.trim().to_uppercase()),
         _ => (ui_field_kind::PLAIN, raw.trim().to_string()),
     }
 }
@@ -522,7 +523,14 @@ fn complete_arg(
             })
         };
         if let Some(custom) = custom.as_deref().filter(|c| !c.is_empty()) {
-            if let Some(cands) = category_candidates(custom, &prefix.to_string()) {
+            let cands = if custom.eq_ignore_ascii_case("VIEW_ACTIVE") {
+                crate::registered_ui::view_completion_candidates("active", &prefix.to_string())
+            } else if custom.eq_ignore_ascii_case("VIEW_REMOVED") {
+                crate::registered_ui::view_completion_candidates("removed", &prefix.to_string())
+            } else {
+                category_candidates(custom, &prefix.to_string())
+            };
+            if let Some(cands) = cands {
                 let items: Vec<safer_ffi::String> = cands.into_iter().map(Into::into).collect();
                 out.write(items.into());
                 return Result::success();

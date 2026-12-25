@@ -90,6 +90,14 @@ pub type GetSideItemsFn =
 pub type GetBottomFragmentsFn =
     unsafe extern "C" fn(Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result;
 
+/// 列出全部 View 的 FFI 符号类型（cli-core `list_views`，#207）。
+pub type ListViewsFn =
+    unsafe extern "C" fn(Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result;
+
+/// 列出当前 View 输出区组件的 FFI 符号类型（cli-core `get_view_components`，#207）。
+pub type GetViewComponentsFn =
+    unsafe extern "C" fn(Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result;
+
 pub(crate) fn opt_get(get: &GetOptionFn, key: &str) -> String {
     let mut buf: ManuallyDrop<TaggedOption<safer_ffi::String>> =
         ManuallyDrop::new(TaggedOption::None);

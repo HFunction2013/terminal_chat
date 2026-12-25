@@ -7,6 +7,7 @@ use clap::ArgMatches;
 use std::sync::Arc;
 
 pub mod component;
+pub mod view;
 
 pub struct UiCommand;
 
@@ -16,6 +17,9 @@ impl CommandExecutor for UiCommand {
     }
 
     fn run(&self, matches: &ArgMatches) -> Result<()> {
+        if let Some(sub) = matches.subcommand_matches("view") {
+            return view::ViewCommand.run(sub);
+        }
         if let Some(sub) = matches.subcommand_matches("component") {
             return component::ComponentCommand.run(sub);
         }

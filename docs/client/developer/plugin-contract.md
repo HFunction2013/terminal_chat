@@ -17,6 +17,7 @@ A plugin's `command_name` is its namespace. There are two load states:
 
 - **Code loaded** (`plugin load` / `load_plugin`): the dylib is opened, `on_init_plugin` runs, and the plugin record is kept; its commands are **not** written to the routing or command table.
 - **Namespace mounted** (`namespace load` / `mount_namespace`): core parses the top-level command names from the plugin `command_yaml` and registers them in the namespace map, global command table, and unified command table. Only mounted plugins are routable and appear in completion.
+- **Views and output components**: a client plugin may register a View (`register_view`) or attach to an existing one (`attach_view`) and register text components on its output area (`register_view_component`). Menu/sidebar/status registrations made while a View scope is active belong to that View. See `docs/client/developer/hooks.md#views`.
 
 On dispatch the first token is matched against:
 
@@ -58,14 +59,16 @@ The command tree in `command_yaml` may declare a completion `type` per argument.
 | `SUBCOMMAND` | Subcommand | Registered subcommands of the parent command |
 | `PLUGIN` | Plugin | Loaded plugin names |
 | `NAMESPACE` | Namespace | Loaded plugin namespaces |
+| `VIEW_ACTIVE` | View (active) | Registered Views that are not removed |
+| `VIEW_REMOVED` | View (removed) | Registered Views that are removed (for `ui view add`) |
 | `PLAIN` / `TEXT` / `STRING` / unset | Free text | No semantic completion |
 | `NO_COMPLETION` / `NONE` | No completion | Empty candidate list |
 
-A type name core does not recognize (for example `USER`) is a **custom concept**: core keeps the raw type name, the host routes that argument position to the owning plugin's optional `tc_complete_arg` callback, and the plugin supplies candidates. Built-in types never reach this callback.
+A type name core does not recognize (for example `USER`) is a **custom concept**: core keeps the raw type name, the host routes that argument position to the owning plugin's optional `tc_complete_arg` callback, and the plugin supplies candidates. Built-in types, including `VIEW_ACTIVE` and `VIEW_REMOVED`, never reach this callback: `complete_arg` answers them directly from the core View registry.
 
 Arguments declared as options (`short`/`long` present, or an `action` such as `set_true`) are flags/valued options and do not occupy a positional argument slot. The positional completion index counts only positional arguments, so placing a flag before a positional argument does not shift the positional argument's declared `type`.
 
-Form fields registered via `register_form_field` use the same built-in category numbers. A field's `kind` must match the completion `type` of the corresponding argument in the command's `command_yaml` — for example the option-key field of `set`/`get`/`setg`/`getg`/`unset`/`unsetg` must be `OPTION_KEY`. A mismatch (such as declaring the key field `PLAIN`) makes the host dialog treat it as free text and offer no option-key candidates. Kind `11` (`ui_field_kind::MULTILINE`) turns the field into a scrollable multi-line text box in the TUI and GUI (`Enter` newline, `Ctrl+Enter` submit, `Esc` cancel) when the `PREFER_EXTERNAL_EDITOR` option is off; the `msg`, `reply` and `schedule_msg` message fields use it.
+Form fields registered via `register_form_field` use the same built-in category numbers. A field's `kind` must match the completion `type` of the corresponding argument in the command's `command_yaml` — for example the option-key field of `set`/`get`/`setg`/`getg`/`unset`/`unsetg` must be `OPTION_KEY`. A mismatch (such as declaring the key field `PLAIN`) makes the host dialog treat it as free text and offer no option-key candidates. Kind `11` (`ui_field_kind::MULTILINE`) turns the field into a scrollable multi-line text box in the TUI and GUI (`Enter` newline, `Ctrl+Enter` submit, `Esc` cancel) when the `PREFER_EXTERNAL_EDITOR` option is off; the `msg`, `reply` and `schedule_msg` message fields use it. Kind `12` (`VIEW_ACTIVE`) and `13` (`VIEW_REMOVED`) offer active or removed View names; the `ui view switch/remove/add` forms use them.
 
 A command entry marked `hidden: true` is still dispatched normally by the plugin, but it is skipped when core builds the completion candidate table, so it does not appear in command or subcommand suggestions.
 

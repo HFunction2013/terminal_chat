@@ -30,4 +30,16 @@ pub mod ui_field_kind {
     pub const COMMAND: i32 = 10;
     /// 多行文本：宿主以带滚动条的多行输入框渲染，Enter 换行（#209 D.3）。
     pub const MULTILINE: i32 = 11;
+    /// 当前活动（未移除）View 名（#207）。
+    pub const VIEW_ACTIVE: i32 = 12;
+    /// 已移除 View 名（`ui view add` 补全目标，#207）。
+    pub const VIEW_REMOVED: i32 = 13;
+}
+
+/// View 输出区组件类别（#207）。
+pub mod ui_view_component_kind {
+    /// payload 为 i18n key，查询时按当前语言现译。
+    pub const TEXT_KEY: i32 = 0;
+    /// payload 为字面文本，原样显示。
+    pub const TEXT: i32 = 1;
 }

@@ -3459,3 +3459,141 @@ en = "staged feedback discarded"
 zh = "已丢弃待发送的反馈"
 zh-tw = "已捨棄待傳送的意見"
 ja = "保留中のフィードバックを破棄しました"
+
+[std.view.main]
+en = "Main"
+zh = "主视图"
+zh-tw = "主檢視"
+ja = "メイン"
+
+[std.form.ui_view_switch.title]
+en = "Switch View"
+zh = "切换视图"
+zh-tw = "切換檢視"
+ja = "ビューを切り替え"
+
+[std.form.ui_view_remove.title]
+en = "Remove View"
+zh = "移除视图"
+zh-tw = "移除檢視"
+ja = "ビューを削除"
+
+[std.form.ui_view_add.title]
+en = "Add View"
+zh = "添加视图"
+zh-tw = "新增檢視"
+ja = "ビューを追加"
+
+[std.field.ui_view.name]
+en = "View:"
+zh = "视图:"
+zh-tw = "檢視:"
+ja = "ビュー:"
+
+[std.help.ui.view.about]
+en = "Manage views"
+zh = "管理视图"
+zh-tw = "管理檢視"
+ja = "ビューを管理"
+
+[std.help.ui.view.switch.about]
+en = "Switch to a view"
+zh = "切换到视图"
+zh-tw = "切換到檢視"
+ja = "ビューを切り替える"
+
+[std.help.ui.view.switch.view.help]
+en = "View to activate"
+zh = "要激活的视图"
+zh-tw = "要啟用的檢視"
+ja = "有効にするビュー"
+
+[std.help.ui.view.list.about]
+en = "List views"
+zh = "列出视图"
+zh-tw = "列出檢視"
+ja = "ビューを一覧"
+
+[std.help.ui.view.list.removed.help]
+en = "Only removed views"
+zh = "只显示已移除的视图"
+zh-tw = "只顯示已移除的檢視"
+ja = "削除済みのビューのみ"
+
+[std.help.ui.view.list.active.help]
+en = "Only active (non-removed) views"
+zh = "只显示活动（未移除）视图"
+zh-tw = "只顯示啟用（未移除）檢視"
+ja = "有効な（未削除の）ビューのみ"
+
+[std.help.ui.view.list.added.help]
+en = "Only views restored by `ui view add`"
+zh = "只显示由 `ui view add` 恢复的视图"
+zh-tw = "只顯示由 `ui view add` 還原的檢視"
+ja = "`ui view add` で復元されたビューのみ"
+
+[std.help.ui.view.remove.about]
+en = "Hide views (kept registered)"
+zh = "隐藏视图（保留注册）"
+zh-tw = "隱藏檢視（保留註冊）"
+ja = "ビューを非表示（登録は保持）"
+
+[std.help.ui.view.remove.view.help]
+en = "View(s) to remove"
+zh = "要移除的视图"
+zh-tw = "要移除的檢視"
+ja = "削除するビュー"
+
+[std.help.ui.view.add.about]
+en = "Restore removed views"
+zh = "恢复已移除的视图"
+zh-tw = "還原已移除的檢視"
+ja = "削除済みビューを復元"
+
+[std.help.ui.view.add.view.help]
+en = "Removed view(s) to restore"
+zh = "要恢复的已移除视图"
+zh-tw = "要還原的已移除檢視"
+ja = "復元する削除済みビュー"
+
+[std.prompt.view.switched]
+en = "[*] Switched to view `{view}`."
+zh = "[*] 已切换到视图 `{view}`。"
+zh-tw = "[*] 已切換到檢視 `{view}`。"
+ja = "[*] ビュー `{view}` に切り替えました。"
+
+[std.prompt.view.removed]
+en = "[*] View `{view}` removed (still registered)."
+zh = "[*] 视图 `{view}` 已移除（仍保留注册）。"
+zh-tw = "[*] 檢視 `{view}` 已移除（仍保留註冊）。"
+ja = "[*] ビュー `{view}` を削除しました（登録は保持）。"
+
+[std.prompt.view.added]
+en = "[*] View `{view}` restored."
+zh = "[*] 视图 `{view}` 已恢复。"
+zh-tw = "[*] 檢視 `{view}` 已還原。"
+ja = "[*] ビュー `{view}` を復元しました。"
+
+[std.err.view.unknown]
+en = "unknown view `{view}`"
+zh = "未知视图 `{view}`"
+zh-tw = "未知檢視 `{view}`"
+ja = "不明なビュー `{view}`"
+
+[std.err.view.removed]
+en = "view `{view}` is removed; run `ui view add {view}` first"
+zh = "视图 `{view}` 已移除；请先执行 `ui view add {view}`"
+zh-tw = "檢視 `{view}` 已移除；請先執行 `ui view add {view}`"
+ja = "ビュー `{view}` は削除済みです。先に `ui view add {view}` を実行してください"
+
+[std.err.view.main_locked]
+en = "cannot remove the main view"
+zh = "不能移除主视图"
+zh-tw = "不能移除主檢視"
+ja = "メインビューは削除できません"
+
+[std.err.view.filter_conflict]
+en = "choose at most one of --removed, --active, --added"
+zh = "--removed、--active、--added 最多只能选一个"
+zh-tw = "--removed、--active、--added 最多只能選一個"
+ja = "--removed、--active、--added は最大 1 つだけ指定できます"

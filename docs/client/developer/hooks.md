@@ -86,6 +86,8 @@ Field completion kinds (`cli_core_types::ui::ui_field_kind`):
 | `NAMESPACE` | 7 | Loaded namespaces |
 | `NO_COMPLETION` | 8 | No completion |
 | `MULTILINE` | 11 | No completion; the form dialog renders a scrollable multi-line text box where Enter inserts a newline and Ctrl+Enter submits |
+| `VIEW_ACTIVE` | 12 | Registered Views that are not removed |
+| `VIEW_REMOVED` | 13 | Registered Views that are currently removed (for `ui view add`) |
 
 `secret != 0` masks input (password field); `required != 0` marks a mandatory field.
 
@@ -98,7 +100,25 @@ Field completion kinds (`cli_core_types::ui::ui_field_kind`):
 | `get_side_sections` | `fn(Out<Vec<String>>) -> Result` | Rows: `id|title|default_open|source` |
 | `get_side_items` | `fn(Out<Vec<String>>) -> Result` | Rows: `section|prefix|label|highlight|line` |
 
-The host fills actual entry names from its sidebar snapshots; the plugin supplies only the template and prefixes.
+The host fills actual entry names from its sidebar snapshots; the plugin supplies only the template and prefixes. Both queries only return entries belonging to the current View, and `get_side_sections` always prepends the host-rendered fixed section `sec-views|View|1|views` that lists Views (the host localizes its title as `sidebar.view`; no template items are returned for it).
+
+## Views
+
+A View is one selectable layout: its menu, left sidebar, status bar and output area. The shared View registry lives in `cli-core` so TUI and GUI read the same state through these hooks (`cli-standard` registers the built-in layout as `main`). Registration is owner-scoped: `register_view` / `attach_view` select the View that subsequent menu, form, sidebar, bottom-fragment and output-component registrations are attached to; `reset_view_scope` returns to `main`; unload removes every View and component owned by the plugin and falls back to `main` if the current View was removed.
+
+| Hook | Signature | Purpose |
+| --- | --- | --- |
+| `register_view` | `fn(name: &String, title: &String) -> Result` | Create a View owned by the current plugin (`title` is an i18n key) and scope subsequent UI registrations to it; `main` may only have its title set, and duplicate names from another owner are rejected |
+| `attach_view` | `fn(name: &String) -> Result` | Scope subsequent UI registrations to an existing View (modifying it), regardless of owner |
+| `reset_view_scope` | `fn() -> Result` | Return the registration scope to `main` |
+| `set_current_view` | `fn(name: &String) -> Result` | Switch the active View; unknown or removed Views are rejected |
+| `remove_view` | `fn(name: &String) -> Result` | Hide a View from the sidebar while keeping its definition; `main` cannot be removed; removing the current View falls back to `main` |
+| `add_view` | `fn(name: &String) -> Result` | Restore a removed View and mark it as added since removal |
+| `list_views` | `fn(Out<Vec<String>>) -> Result` | Rows: `name|title|removed|current|added|owner` (title translated at query time) |
+| `register_view_component` | `fn(id: &String, kind: &i32, payload: &String) -> Result` | Register an output-area component on the current View (`id` replaces on repeat, `kind`: 0 = i18n-key text translated at query time, 1 = literal text) |
+| `get_view_components` | `fn(Out<Vec<String>>) -> Result` | Rows of the current View: `id|kind|payload` |
+
+Query hooks `get_menu_items`, `get_side_sections`, `get_side_items` and `get_bottom_fragments` filter by the current View. `complete_arg` resolves `VIEW_ACTIVE` / `VIEW_REMOVED` against this registry before any plugin callback.
 
 ## Status bar
 

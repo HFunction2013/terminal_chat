@@ -82,6 +82,24 @@ pub struct RegBottomFragment {
     pub label: String,
 }
 
+/// 已注册 View（#207）：每行 `name|title|removed|current|added|owner`。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegView {
+    pub name: String,
+    pub title: String,
+    pub removed: bool,
+    pub current: bool,
+    pub added: bool,
+    pub owner: String,
+}
+
+impl RegView {
+    /// 侧栏 / 列表显示名：有标题用标题，否则回退到 name。
+    pub fn display_title(&self) -> String {
+        if self.title.is_empty() { self.name.clone() } else { self.title.clone() }
+    }
+}
+
 /// 按 `|` 拆一行；不足 `len` 段时补空串。
 fn split_row(row: &str, len: usize) -> Vec<&str> {
     let parts: Vec<&str> = row.split('|').collect();
@@ -218,6 +236,42 @@ pub fn parse_bottom_rows(rows: &[String]) -> Vec<RegBottomFragment> {
         .collect()
 }
 
+/// 解析 View 行：`name|title|removed|current|added|owner`。
+pub fn parse_view_rows(rows: &[String]) -> Vec<RegView> {
+    rows.iter()
+        .filter_map(|row| {
+            let p = split_row(row, 6);
+            let name = p[0].trim().to_string();
+            if name.is_empty() {
+                return None;
+            }
+            Some(RegView {
+                name,
+                title: p[1].trim().to_string(),
+                removed: bool_from_i32(p[2]),
+                current: bool_from_i32(p[3]),
+                added: bool_from_i32(p[4]),
+                owner: p[5].trim().to_string(),
+            })
+        })
+        .collect()
+}
+
+/// 解析输出区组件行：`id|kind|payload`，返回要显示的文本行（按注册顺序）。
+pub fn parse_view_component_rows(rows: &[String]) -> Vec<String> {
+    rows.iter()
+        .filter_map(|row| {
+            let p = split_row(row, 3);
+            let id = p[0].trim();
+            if id.is_empty() {
+                return None;
+            }
+            let payload = p[2].to_string();
+            (!payload.is_empty()).then_some(payload)
+        })
+        .collect()
+}
+
 /// 从出参缓冲取回字符串列表；符号缺失或调用失败时返回空列表。
 fn fetch_rows<F>(
     f: Option<&F>,
@@ -258,6 +312,18 @@ pub fn fetch_side_items(f: Option<&GetSideItemsFn>) -> Vec<RegSideItem> {
 pub fn fetch_bottom_fragments(f: Option<&GetBottomFragmentsFn>) -> Vec<RegBottomFragment> {
     let rows = fetch_rows(f, |f, out| unsafe { f(out) });
     parse_bottom_rows(&rows)
+}
+
+/// 拉取全部 View（含已移除）。
+pub fn fetch_views(f: Option<&ListViewsFn>) -> Vec<RegView> {
+    let rows = fetch_rows(f, |f, out| unsafe { f(out) });
+    parse_view_rows(&rows)
+}
+
+/// 拉取当前 View 的输出区组件文本行。
+pub fn fetch_view_components(f: Option<&GetViewComponentsFn>) -> Vec<String> {
+    let rows = fetch_rows(f, |f, out| unsafe { f(out) });
+    parse_view_component_rows(&rows)
 }
 
 #[cfg(test)]
@@ -336,5 +402,30 @@ mod tests {
         assert!(fetch_side_sections(None).is_empty());
         assert!(fetch_side_items(None).is_empty());
         assert!(fetch_bottom_fragments(None).is_empty());
+        assert!(fetch_views(None).is_empty());
+        assert!(fetch_view_components(None).is_empty());
+    }
+
+    #[test]
+    fn view_rows_parse_markers_and_components() {
+        let views = parse_view_rows(&[
+            "main|Main|0|1|0|".to_string(),
+            "files|Files|1|0|0|cli-standard".to_string(),
+            "restored|Restored|0|0|1|cli-standard".to_string(),
+            "|bad|0|0|0|".to_string(),
+        ]);
+        assert_eq!(views.len(), 3);
+        assert_eq!(views[0].display_title(), "Main");
+        assert!(views[0].current && !views[0].removed);
+        assert!(views[1].removed);
+        assert_eq!(views[1].display_title(), "Files");
+        assert!(views[2].added);
+
+        let comps = parse_view_component_rows(&[
+            "hint|1|hello".to_string(),
+            "empty|1|".to_string(),
+            "|1|x".to_string(),
+        ]);
+        assert_eq!(comps, vec!["hello".to_string()]);
     }
 }

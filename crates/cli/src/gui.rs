@@ -242,6 +242,8 @@ mod imp {
         Member,
         PluginName,
         PluginNs,
+        /// 固定 `View` 侧栏段的一行（#207）。
+        View,
     }
 
     /// One painted sidebar entry, kept so the cursor can drive the shared actions.
@@ -566,6 +568,16 @@ mod imp {
                             {
                                 scrolled_up = true;
                             }
+                            for text in &self.app.view_components {
+                                ui.add(
+                                    egui::Label::new(
+                                        egui::RichText::new(text)
+                                            .monospace()
+                                            .color(line_color(LineKind::System)),
+                                    )
+                                    .wrap_mode(egui::TextWrapMode::Wrap),
+                                );
+                            }
                             for line in &self.app.log {
                                 ui.add(
                                     egui::Label::new(
@@ -591,7 +603,12 @@ mod imp {
             for (i, section) in sections.iter().enumerate() {
                 let open = *self.app.side_open.get(&section.id).unwrap_or(&section.default_open);
                 let glyph = if open { "#" } else { ">" };
-                let resp = Self::side_header(ui, &section.id, &section.title, glyph);
+                let title = if section.source == "views" {
+                    crate::tr("sidebar.view").to_string()
+                } else {
+                    section.title.clone()
+                };
+                let resp = Self::side_header(ui, &section.id, &title, glyph);
                 if resp.clicked() {
                     self.app.side_open.insert(section.id.clone(), !open);
                 }
@@ -609,6 +626,7 @@ mod imp {
                     "sessions" => self.sidebar_sessions(ui, &templates, i),
                     "members" => self.sidebar_members(ui, &templates, i),
                     "plugins" => self.sidebar_plugins(ui, &templates, i),
+                    "views" => self.sidebar_views(ui, i),
                     _ => {
                         painted_row(
                             ui,
@@ -693,6 +711,35 @@ mod imp {
                     tpl,
                 };
                 if self.side_row(ui, &text, false, row) {
+                    self.activate_side_row(false);
+                }
+            }
+        }
+
+        /// Fixed `View` section: only non-removed Views, a centered dot before the
+        /// current one; single/double click switches to that View (#207).
+        fn sidebar_views(&mut self, ui: &mut egui::Ui, section: usize) {
+            let active: Vec<ui_registry::RegView> =
+                self.app.views.iter().filter(|v| !v.removed).cloned().collect();
+            if active.is_empty() {
+                painted_row(
+                    ui,
+                    ("tc-side-views-none", section),
+                    &format!("   {}", crate::tr("tui.none")),
+                    egui::Color32::from_gray(160),
+                    None,
+                );
+                return;
+            }
+            for v in &active {
+                let marker = if v.current { "·" } else { " " };
+                let row = SideRow {
+                    kind: SideKind::View,
+                    name: v.name.clone(),
+                    namespace: String::new(),
+                    tpl: None,
+                };
+                if self.side_row(ui, &format!("{marker} {}", v.display_title()), false, row) {
                     self.activate_side_row(false);
                 }
             }
@@ -826,6 +873,10 @@ mod imp {
             match row.kind {
                 SideKind::PluginNs => {
                     self.app.handle_side_action(tpl.as_ref(), "", &ns, activate);
+                }
+                SideKind::View => {
+                    self.app.input = format!("ui view switch {name}");
+                    self.submit();
                 }
                 _ => self.app.handle_side_action(tpl.as_ref(), &name, "", activate),
             }
@@ -1276,6 +1327,8 @@ mod imp {
                 get_bottom_fragments: None,
                 get_side_sections: None,
                 get_side_items: None,
+                list_views: None,
+                get_view_components: None,
                 get_all_plugins: None,
                 is_namespace_active: None,
             }
@@ -1584,6 +1637,52 @@ mod imp {
             let rows: Vec<safer_ffi::String> = vec!["STATUSBAR".into()];
             out.write(rows.into());
             cli_core_types::Result::success()
+        }
+
+        /// #207: the fixed View sidebar section and output-area components paint
+        /// in the GUI from the same registry snapshot the TUI uses.
+        #[test]
+        fn views_sidebar_and_output_component_render() {
+            let mut gui = gui();
+            gui.app.side_sections = vec![ui_registry::RegSideSection {
+                id: "sec-views".into(),
+                title: "View".into(),
+                source: "views".into(),
+                default_open: true,
+            }];
+            gui.app.views = vec![
+                ui_registry::RegView {
+                    name: "main".into(),
+                    title: "Main".into(),
+                    removed: false,
+                    current: true,
+                    added: false,
+                    owner: String::new(),
+                },
+                ui_registry::RegView {
+                    name: "files".into(),
+                    title: "Files".into(),
+                    removed: false,
+                    current: false,
+                    added: false,
+                    owner: "cli-standard".into(),
+                },
+                ui_registry::RegView {
+                    name: "old".into(),
+                    title: "Old".into(),
+                    removed: true,
+                    current: false,
+                    added: false,
+                    owner: "cli-standard".into(),
+                },
+            ];
+            gui.app.view_components = vec!["view-output-hint".into()];
+            let texts = painted_text(&mut gui);
+            assert!(texts.iter().any(|t| t.contains("View")), "{texts:?}");
+            assert!(texts.iter().any(|t| t.contains("· Main")), "{texts:?}");
+            assert!(texts.iter().any(|t| t.contains("  Files")), "{texts:?}");
+            assert!(!texts.iter().any(|t| t.contains("Old")), "{texts:?}");
+            assert!(texts.iter().any(|t| t.contains("view-output-hint")), "{texts:?}");
         }
 
         /// `ui component remove|add sidebar|statusbar` works in the window: the

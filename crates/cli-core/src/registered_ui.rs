@@ -56,6 +56,7 @@ struct MenuItem {
     accel: String,
     action: MenuAction,
     owner: String,
+    view: String,
 }
 
 /// 侧栏可折叠大项（栏目壳）。
@@ -66,6 +67,7 @@ struct SideSection {
     default_open: bool,
     source: String,
     owner: String,
+    view: String,
 }
 
 /// 侧栏小项（条目模板：归属栏目 + 前缀符号 + 内容占位；动态条目内容由宿主快照回填）。
@@ -83,6 +85,7 @@ struct SideItem {
     /// Command invoked on double click.
     double_cmd: String,
     owner: String,
+    view: String,
 }
 
 static MENU_ITEMS: LazyLock<Mutex<Vec<MenuItem>>> = LazyLock::new(|| Mutex::new(Vec::new()));
@@ -90,11 +93,64 @@ static FORM_SPECS: LazyLock<Mutex<HashMap<String, FormSpec>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 static SIDE_SECTIONS: LazyLock<Mutex<Vec<SideSection>>> = LazyLock::new(|| Mutex::new(Vec::new()));
 static SIDE_ITEMS: LazyLock<Mutex<Vec<SideItem>>> = LazyLock::new(|| Mutex::new(Vec::new()));
-static BOTTOM_FRAGMENTS: LazyLock<Mutex<Vec<(String, String)>>> =
+static BOTTOM_FRAGMENTS: LazyLock<Mutex<Vec<(String, String, String)>>> =
     LazyLock::new(|| Mutex::new(Vec::new()));
-/// 底部片段逐帧回调表：(回调, 归属插件名)；宿主查询时逐个调用取当前文本。
-static BOTTOM_FRAGMENT_FNS: LazyLock<Mutex<Vec<(BottomFragmentFn, String)>>> =
+/// 底部片段逐帧回调表：(回调, 归属插件名, 所属 View)；宿主查询时逐个调用取当前文本。
+static BOTTOM_FRAGMENT_FNS: LazyLock<Mutex<Vec<(BottomFragmentFn, String, String)>>> =
     LazyLock::new(|| Mutex::new(Vec::new()));
+
+/// View 定义（#207）。
+#[derive(Clone, Debug, PartialEq)]
+struct ViewDef {
+    name: String,
+    /// i18n key 或空串（显示时回退到 name）。
+    title: String,
+    owner: String,
+    removed: bool,
+    /// 被 remove 后又被 add 恢复（`--added` 过滤）。
+    added: bool,
+}
+
+/// View 输出区组件（#207）。
+#[derive(Clone, Debug, PartialEq)]
+struct ViewComponent {
+    id: String,
+    kind: i32,
+    payload: String,
+    view: String,
+    owner: String,
+}
+
+static VIEWS: LazyLock<Mutex<Vec<ViewDef>>> = LazyLock::new(|| {
+    Mutex::new(vec![ViewDef {
+        name: "main".to_string(),
+        title: String::new(),
+        owner: String::new(),
+        removed: false,
+        added: false,
+    }])
+});
+static CURRENT_VIEW: LazyLock<Mutex<String>> = LazyLock::new(|| Mutex::new("main".to_string()));
+/// 每个插件（owner）当前的注册目标 View；未设置时默认 `main`。
+static VIEW_SCOPES: LazyLock<Mutex<HashMap<String, String>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+static VIEW_COMPONENTS: LazyLock<Mutex<Vec<ViewComponent>>> =
+    LazyLock::new(|| Mutex::new(Vec::new()));
+
+fn current_owner_key() -> String {
+    crate::plugins::current_owner().unwrap_or_default()
+}
+
+/// 当前插件注册 UI 条目时应归属的 View（未显式设置时为 `main`）。
+fn target_view() -> String {
+    let owner = current_owner_key();
+    VIEW_SCOPES.lock().unwrap().get(&owner).cloned().unwrap_or_else(|| "main".to_string())
+}
+
+/// 当前活动 View 名；若被删除则回退 `main`。
+pub(crate) fn current_view_name() -> String {
+    CURRENT_VIEW.lock().unwrap().clone()
+}
 
 /// 拆分命令行字符串为参数（空白分隔）。
 fn split_argv(argv: &str) -> Vec<String> {
@@ -121,13 +177,14 @@ fn register_menu_item(
     } else {
         MenuAction::Run(split_argv(&argv.to_string()))
     };
-    let owner = crate::plugins::current_owner().unwrap_or_default();
+    let owner = current_owner_key();
     let item = MenuItem {
         label: label.to_string(),
         group: group.to_string(),
         accel: accel.to_string(),
         action,
         owner,
+        view: target_view(),
     };
     let mut items = MENU_ITEMS.lock().unwrap();
     if !items.iter().any(|existing| existing == &item) {
@@ -189,7 +246,8 @@ fn register_side_section(
         title: title.to_string(),
         default_open: *default_open != 0,
         source: source.to_string(),
-        owner: crate::plugins::current_owner().unwrap_or_default(),
+        owner: current_owner_key(),
+        view: target_view(),
     };
     let mut sections = SIDE_SECTIONS.lock().unwrap();
     if !sections.iter().any(|s| s.id == section.id) {
@@ -216,7 +274,8 @@ fn register_side_item(
         line: *line,
         click: String::new(),
         double_cmd: String::new(),
-        owner: crate::plugins::current_owner().unwrap_or_default(),
+        owner: current_owner_key(),
+        view: target_view(),
     };
     let mut items = SIDE_ITEMS.lock().unwrap();
     if !items.iter().any(|existing| existing == &item) {
@@ -247,10 +306,11 @@ fn register_side_item_action(
 /// 登记一个底部状态栏追加片段。
 #[register_hook]
 fn register_bottom(label: &safer_ffi::String) -> Result {
-    let owner = crate::plugins::current_owner().unwrap_or_default();
+    let owner = current_owner_key();
+    let view = target_view();
     let mut fragments = BOTTOM_FRAGMENTS.lock().unwrap();
-    if !fragments.iter().any(|(f, _)| f == &label.to_string()) {
-        fragments.push((label.to_string(), owner));
+    if !fragments.iter().any(|(f, _, v)| f == &label.to_string() && v == &view) {
+        fragments.push((label.to_string(), owner, view));
     }
     Result::success()
 }
@@ -259,20 +319,236 @@ fn register_bottom(label: &safer_ffi::String) -> Result {
 /// 未注册回调的插件不参与逐帧查询。
 #[register_hook]
 fn register_bottom_callback(cb: &BottomFragmentFn) -> Result {
-    let owner = crate::plugins::current_owner().unwrap_or_default();
+    let owner = current_owner_key();
+    let view = target_view();
     let mut fns = BOTTOM_FRAGMENT_FNS.lock().unwrap();
-    if !fns.iter().any(|(existing, _)| std::ptr::fn_addr_eq(*existing, *cb)) {
-        fns.push((*cb, owner));
+    if !fns.iter().any(|(existing, _, _)| std::ptr::fn_addr_eq(*existing, *cb)) {
+        fns.push((*cb, owner, view));
     }
     Result::success()
+}
+
+/// 登记一个 View（#207）。同名内置 `main` 允许补充标题；其余重名报错。
+/// 成功后把当前插件的后续注册作用域切到该 View（等价于自动 attach）。
+#[register_hook]
+fn register_view(name: &safer_ffi::String, title: &safer_ffi::String) -> Result {
+    let name = name.to_string().trim().to_string();
+    if name.is_empty() {
+        return Result::error("empty view name");
+    }
+    let owner = current_owner_key();
+    {
+        let mut views = VIEWS.lock().unwrap();
+        if let Some(existing) = views.iter_mut().find(|v| v.name == name) {
+            if existing.name == "main" && existing.owner.is_empty() {
+                existing.title = title.to_string();
+            } else if existing.owner == owner {
+                existing.title = title.to_string();
+            } else {
+                return Result::error(&format!("view `{name}` already registered"));
+            }
+        } else {
+            views.push(ViewDef {
+                name: name.clone(),
+                title: title.to_string(),
+                owner: owner.clone(),
+                removed: false,
+                added: false,
+            });
+        }
+    }
+    VIEW_SCOPES.lock().unwrap().insert(owner, name);
+    Result::success()
+}
+
+/// 附加到已存在的 View：之后本插件登记的菜单 / 侧栏 / 底部 / 输出组件归入该 View。
+#[register_hook]
+fn attach_view(name: &safer_ffi::String) -> Result {
+    let name = name.to_string().trim().to_string();
+    let exists = VIEWS.lock().unwrap().iter().any(|v| v.name == name);
+    if !exists {
+        return Result::error(&format!("unknown view `{name}`"));
+    }
+    VIEW_SCOPES.lock().unwrap().insert(current_owner_key(), name);
+    Result::success()
+}
+
+/// 清除当前插件的 View 注册作用域（后续条目回到 `main`）。
+#[register_hook]
+fn reset_view_scope() -> Result {
+    VIEW_SCOPES.lock().unwrap().remove(&current_owner_key());
+    Result::success()
+}
+
+/// 切换当前活动 View；已移除 / 未知的 View 拒绝切换。
+#[register_hook]
+fn set_current_view(name: &safer_ffi::String) -> Result {
+    let name = name.to_string().trim().to_string();
+    let views = VIEWS.lock().unwrap();
+    match views.iter().find(|v| v.name == name) {
+        Some(v) if !v.removed => {
+            *CURRENT_VIEW.lock().unwrap() = name;
+            Result::success()
+        }
+        Some(_) => {
+            Result::error(&format!("view `{name}` is removed; run `ui view add {name}` first"))
+        }
+        None => Result::error(&format!("unknown view `{name}`")),
+    }
+}
+
+/// 移除一个 View：隐藏但保留其注册内容；`main` 不可移除；移除当前 View 会切回 `main`。
+#[register_hook]
+fn remove_view(name: &safer_ffi::String) -> Result {
+    let name = name.to_string().trim().to_string();
+    if name == "main" {
+        return Result::error("cannot remove the main view");
+    }
+    let mut views = VIEWS.lock().unwrap();
+    let Some(view) = views.iter_mut().find(|v| v.name == name) else {
+        return Result::error(&format!("unknown view `{name}`"));
+    };
+    view.removed = true;
+    view.added = false;
+    let mut current = CURRENT_VIEW.lock().unwrap();
+    if *current == name {
+        *current = "main".to_string();
+    }
+    Result::success()
+}
+
+/// 恢复一个已移除的 View（`--added` 过滤据此判定）。
+#[register_hook]
+fn add_view(name: &safer_ffi::String) -> Result {
+    let name = name.to_string().trim().to_string();
+    let mut views = VIEWS.lock().unwrap();
+    let Some(view) = views.iter_mut().find(|v| v.name == name) else {
+        return Result::error(&format!("unknown view `{name}`"));
+    };
+    if view.removed {
+        view.removed = false;
+        view.added = true;
+    }
+    Result::success()
+}
+
+/// 列出全部 View：每行 `name|title|removed|current|added|owner`。
+#[register_hook]
+fn list_views(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result {
+    let views = VIEWS.lock().unwrap();
+    let current = CURRENT_VIEW.lock().unwrap().clone();
+    let rows: Vec<String> = views
+        .iter()
+        .map(|v| {
+            let title =
+                if v.title.is_empty() { String::new() } else { crate::i18n::translate(&v.title) };
+            format!(
+                "{}|{}|{}|{}|{}|{}",
+                v.name,
+                title,
+                i32::from(v.removed),
+                i32::from(v.name == current),
+                i32::from(v.added),
+                v.owner
+            )
+        })
+        .collect();
+    let vec: safer_ffi::vec::Vec<safer_ffi::String> =
+        rows.into_iter().map(|r| r.into()).collect::<Vec<_>>().into();
+    out.write(vec);
+    Result::success()
+}
+
+/// 为当前活动的 View 登记一个输出区组件（#207）。
+/// `kind` 见 [`cli_core_types::ui::ui_view_component_kind`]。
+#[register_hook]
+fn register_view_component(
+    id: &safer_ffi::String,
+    kind: &i32,
+    payload: &safer_ffi::String,
+) -> Result {
+    let id = id.to_string().trim().to_string();
+    if id.is_empty() {
+        return Result::error("empty component id");
+    }
+    let component = ViewComponent {
+        id: id.clone(),
+        kind: *kind,
+        payload: payload.to_string(),
+        view: target_view(),
+        owner: current_owner_key(),
+    };
+    let mut components = VIEW_COMPONENTS.lock().unwrap();
+    if let Some(existing) =
+        components.iter_mut().find(|c| c.view == component.view && c.id == component.id)
+    {
+        *existing = component;
+    } else {
+        components.push(component);
+    }
+    Result::success()
+}
+
+/// 列出当前活动 View 的输出区组件：每行 `id|kind|payload`（TEXT_KEY 已现译）。
+#[register_hook]
+fn get_view_components(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result {
+    let current = current_view_name();
+    let components = VIEW_COMPONENTS.lock().unwrap();
+    let rows: Vec<String> = components
+        .iter()
+        .filter(|c| c.view == current)
+        .map(|c| {
+            let payload = if c.kind == cli_core_types::ui::ui_view_component_kind::TEXT_KEY {
+                crate::i18n::translate(&c.payload)
+            } else {
+                c.payload.clone()
+            };
+            format!("{}|{}|{}", c.id, c.kind, payload)
+        })
+        .collect();
+    let vec: safer_ffi::vec::Vec<safer_ffi::String> =
+        rows.into_iter().map(|r| r.into()).collect::<Vec<_>>().into();
+    out.write(vec);
+    Result::success()
+}
+
+/// 命令补全候选：`mode` 为 `active`（未移除）或 `removed`（已移除）。
+pub(crate) fn view_completion_candidates(mode: &str, prefix: &str) -> Option<Vec<String>> {
+    let want_removed = match mode {
+        "active" => false,
+        "removed" => true,
+        _ => return None,
+    };
+    let views = VIEWS.lock().unwrap();
+    Some(
+        views
+            .iter()
+            .filter(|v| v.removed == want_removed && v.name.starts_with(prefix))
+            .map(|v| v.name.clone())
+            .collect(),
+    )
+}
+
+/// 固定侧栏大项：`View` 列表（只读快照；条目内容由宿主从 `list_views` 渲染）。
+fn fixed_view_section() -> SideSection {
+    SideSection {
+        id: "sec-views".to_string(),
+        title: "View".to_string(),
+        default_open: true,
+        source: "views".to_string(),
+        owner: String::new(),
+        view: current_view_name(),
+    }
 }
 
 /// 列出全部已注册菜单项；每行 `label|group|accel|kind|argv|form_cmd`。
 #[register_hook]
 fn get_menu_items(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result {
+    let current = current_view_name();
     let items = MENU_ITEMS.lock().unwrap();
     let rows: Vec<String> = items
         .iter()
+        .filter(|item| item.view == current)
         .map(|item| {
             let (kind, argv, form_cmd) = match &item.action {
                 MenuAction::Run(argv) => {
@@ -302,19 +578,21 @@ fn get_menu_items(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Resul
 /// 列出全部已注册侧栏大项；每行 `id|title|default_open|source`。
 #[register_hook]
 fn get_side_sections(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result {
+    let current = current_view_name();
     let sections = SIDE_SECTIONS.lock().unwrap();
-    let rows: Vec<String> = sections
-        .iter()
-        .map(|s| {
-            format!(
-                "{}|{}|{}|{}",
-                s.id,
-                crate::i18n::translate(&s.title),
-                i32::from(s.default_open),
-                s.source
-            )
-        })
-        .collect();
+    let mut rows: Vec<String> = vec![{
+        let fixed = fixed_view_section();
+        format!("{}|{}|{}|{}", fixed.id, fixed.title, i32::from(fixed.default_open), fixed.source)
+    }];
+    rows.extend(sections.iter().filter(|s| s.view == current).map(|s| {
+        format!(
+            "{}|{}|{}|{}",
+            s.id,
+            crate::i18n::translate(&s.title),
+            i32::from(s.default_open),
+            s.source
+        )
+    }));
     let vec: safer_ffi::vec::Vec<safer_ffi::String> =
         rows.into_iter().map(|r| r.into()).collect::<Vec<_>>().into();
     out.write(vec);
@@ -324,9 +602,11 @@ fn get_side_sections(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Re
 /// 列出全部已注册侧栏条目模板；每行 `section|prefix|label|highlight|line`。
 #[register_hook]
 fn get_side_items(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result {
+    let current = current_view_name();
     let items = SIDE_ITEMS.lock().unwrap();
     let rows: Vec<String> = items
         .iter()
+        .filter(|i| i.view == current)
         .map(|i| {
             format!(
                 "{}|{}|{}|{}|{}|{}|{}",
@@ -352,13 +632,18 @@ fn get_side_items(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Resul
 /// 列出全部已注册底部片段：静态登记文本 + 各逐帧回调当前返回的非空文本；每行 `label`。
 #[register_hook]
 fn get_bottom_fragments(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result {
+    let current = current_view_name();
     let mut rows: Vec<String> = BOTTOM_FRAGMENTS
         .lock()
         .unwrap()
         .iter()
-        .map(|(label, _)| crate::i18n::translate(label))
+        .filter(|(_, _, view)| *view == current)
+        .map(|(label, _, _)| crate::i18n::translate(label))
         .collect();
-    for (cb, _) in BOTTOM_FRAGMENT_FNS.lock().unwrap().iter() {
+    for (cb, _, view) in BOTTOM_FRAGMENT_FNS.lock().unwrap().iter() {
+        if *view != current {
+            continue;
+        }
         let text = unsafe { cb() }.to_string();
         if !text.trim().is_empty() {
             rows.push(text);
@@ -408,8 +693,25 @@ pub(crate) fn unregister_by_owner(owner: &str) {
     FORM_SPECS.lock().unwrap().retain(|_, s| s.owner != owner);
     SIDE_SECTIONS.lock().unwrap().retain(|s| s.owner != owner);
     SIDE_ITEMS.lock().unwrap().retain(|i| i.owner != owner);
-    BOTTOM_FRAGMENTS.lock().unwrap().retain(|(_, o)| o != owner);
-    BOTTOM_FRAGMENT_FNS.lock().unwrap().retain(|(_, o)| o != owner);
+    BOTTOM_FRAGMENTS.lock().unwrap().retain(|(_, o, _)| o != owner);
+    BOTTOM_FRAGMENT_FNS.lock().unwrap().retain(|(_, o, _)| o != owner);
+    VIEW_COMPONENTS.lock().unwrap().retain(|c| c.owner != owner);
+    VIEW_SCOPES.lock().unwrap().remove(owner);
+    let mut views = VIEWS.lock().unwrap();
+    views.retain(|v| v.owner != owner);
+    if !views.iter().any(|v| v.name == "main") {
+        views.push(ViewDef {
+            name: "main".to_string(),
+            title: String::new(),
+            owner: String::new(),
+            removed: false,
+            added: false,
+        });
+    }
+    let mut current = CURRENT_VIEW.lock().unwrap();
+    if !views.iter().any(|v| v.name == *current) {
+        *current = "main".to_string();
+    }
 }
 
 /// 清空全部 UI 注册项（清空插件时调用）。
@@ -420,12 +722,25 @@ pub(crate) fn clear_all() {
     SIDE_ITEMS.lock().unwrap().clear();
     BOTTOM_FRAGMENTS.lock().unwrap().clear();
     BOTTOM_FRAGMENT_FNS.lock().unwrap().clear();
+    VIEW_COMPONENTS.lock().unwrap().clear();
+    VIEW_SCOPES.lock().unwrap().clear();
+    *VIEWS.lock().unwrap() = vec![ViewDef {
+        name: "main".to_string(),
+        title: String::new(),
+        owner: String::new(),
+        removed: false,
+        added: false,
+    }];
+    *CURRENT_VIEW.lock().unwrap() = "main".to_string();
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::mem::ManuallyDrop;
+
+    /// 这些测试共享全局 UI 注册表 / 当前 View，串行执行避免互相清空或切 View。
+    static TEST_LOCK: LazyLock<Mutex<()>> = LazyLock::new(|| Mutex::new(()));
 
     fn set_lang(value: &str) {
         crate::global_settings::set_raw_option("LANGUAGE", value);
@@ -455,6 +770,7 @@ mod tests {
 
     #[test]
     fn register_menu_item_is_idempotent() {
+        let _guard = TEST_LOCK.lock().unwrap();
         clear_lang();
         crate::i18n::register_entry("ui-test", "menu.connect", "Connect", "连接", "", "");
         crate::i18n::register_entry("ui-test", "menu.group.conn", "Connection", "连接组", "", "");
@@ -492,6 +808,7 @@ mod tests {
 
     #[test]
     fn form_fields_aggregate_by_cmd() {
+        let _guard = TEST_LOCK.lock().unwrap();
         unsafe {
             let _ = register_form_field(&"join_freq".into(), &"field.freq_id".into(), &1, &0, &0);
             let _ = register_form_field(&"join_freq".into(), &"field.password".into(), &0, &1, &0);
@@ -507,6 +824,7 @@ mod tests {
 
     #[test]
     fn form_spec_round_trips_via_out() {
+        let _guard = TEST_LOCK.lock().unwrap();
         clear_lang();
         crate::i18n::register_entry("ui-test", "spec.join", "Join Frequency", "加入频道", "", "");
         crate::i18n::register_entry(
@@ -539,6 +857,7 @@ mod tests {
 
     #[test]
     fn side_item_templates_round_trip_via_out() {
+        let _guard = TEST_LOCK.lock().unwrap();
         clear_lang();
         crate::i18n::register_entry("ui-test", "side.plugin", "Plugin", "插件", "", "");
         set_lang("en");
@@ -604,8 +923,128 @@ mod tests {
         crate::i18n::unregister_by_owner("ui-test");
     }
 
+    fn view_rows() -> Vec<String> {
+        let mut buf: ManuallyDrop<safer_ffi::vec::Vec<safer_ffi::String>> =
+            ManuallyDrop::new(safer_ffi::vec::Vec::from(std::vec::Vec::new()));
+        unsafe {
+            let _ = list_views(Out::from(&mut buf));
+        }
+        ManuallyDrop::into_inner(buf).iter().map(|s| s.to_string()).collect()
+    }
+
+    fn component_rows() -> Vec<String> {
+        let mut buf: ManuallyDrop<safer_ffi::vec::Vec<safer_ffi::String>> =
+            ManuallyDrop::new(safer_ffi::vec::Vec::from(std::vec::Vec::new()));
+        unsafe {
+            let _ = get_view_components(Out::from(&mut buf));
+        }
+        ManuallyDrop::into_inner(buf).iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn views_register_attach_switch_remove_add_and_filter_queries() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        clear_lang();
+        crate::plugins::set_current_owner(None);
+        unsafe {
+            let _ = set_current_view(&"main".into());
+            let _ = reset_view_scope();
+            crate::plugins::set_current_owner(Some("view-test-a".to_string()));
+            crate::i18n::register_entry(
+                "view-test-a",
+                "view.menu.files",
+                "Files Menu",
+                "Files Menu",
+                "",
+                "",
+            );
+            crate::i18n::register_entry(
+                "view-test-a",
+                "view.menu.extra",
+                "Main Extra",
+                "Main Extra",
+                "",
+                "",
+            );
+            let _ = register_view(&"files".into(), &"".into());
+            let _ = register_menu_item(
+                &"view.menu.files".into(),
+                &"Files".into(),
+                &"F".into(),
+                &cli_core_types::ui::ui_action_kind::RUN,
+                &"ls".into(),
+                &"".into(),
+            );
+            let _ = register_view_component(
+                &"hint".into(),
+                &cli_core_types::ui::ui_view_component_kind::TEXT,
+                &"hello".into(),
+            );
+            let _ = attach_view(&"main".into());
+            let _ = register_menu_item(
+                &"view.menu.extra".into(),
+                &"Main".into(),
+                &"M".into(),
+                &cli_core_types::ui::ui_action_kind::RUN,
+                &"whoami".into(),
+                &"".into(),
+            );
+        }
+        // `main` 是内置 View；`files` 进入列表但当前仍为 `main`。
+        let rows = view_rows();
+        assert!(rows.iter().any(|r| r.starts_with("main|") && r.split('|').nth(3) == Some("1")));
+        assert!(rows.iter().any(|r| r.starts_with("files|") && r.split('|').nth(2) == Some("0")));
+        assert_eq!(view_completion_candidates("active", "").unwrap(), vec!["main", "files"]);
+        assert!(view_completion_candidates("removed", "").unwrap().is_empty());
+        // 菜单按当前 View 过滤：main 上只有 Main Extra，不含 files 的菜单项。
+        let rows = menu_rows();
+        assert!(rows.iter().any(|r| r.starts_with("Main Extra|")));
+        assert!(!rows.iter().any(|r| r.starts_with("Files Menu|")));
+        // 输出区组件只在所属 View 可见。
+        assert!(component_rows().is_empty());
+
+        unsafe {
+            let _ = set_current_view(&"files".into());
+        }
+        let rows = menu_rows();
+        assert!(rows.iter().any(|r| r.starts_with("Files Menu|")));
+        assert!(!rows.iter().any(|r| r.starts_with("Main Extra|")));
+        assert_eq!(component_rows(), vec!["hint|1|hello"]);
+
+        // 未知 View 切换被拒绝；移除当前 View 后回退 main。
+        unsafe {
+            assert_eq!(set_current_view(&"nope".into()).code, 1);
+            assert_eq!(remove_view(&"files".into()).code, 0);
+            assert_eq!(remove_view(&"main".into()).code, 1);
+        }
+        assert_eq!(current_view_name(), "main");
+        assert!(view_completion_candidates("active", "").unwrap().iter().all(|n| n == "main"));
+        assert_eq!(view_completion_candidates("removed", "").unwrap(), vec!["files"]);
+        unsafe {
+            assert_eq!(set_current_view(&"files".into()).code, 1);
+            assert_eq!(add_view(&"files".into()).code, 0);
+            assert_eq!(set_current_view(&"files".into()).code, 0);
+        }
+        let rows = view_rows();
+        let files = rows.iter().find(|r| r.starts_with("files|")).unwrap();
+        assert_eq!(files.split('|').nth(2), Some("0"));
+        assert_eq!(files.split('|').nth(4), Some("1"));
+        assert_eq!(component_rows(), vec!["hint|1|hello"]);
+
+        // 卸载归属插件清理其 View / 条目，并回退到 main。
+        unregister_by_owner("view-test-a");
+        assert_eq!(current_view_name(), "main");
+        assert!(!view_rows().iter().any(|r| r.starts_with("files|")));
+        let rows = menu_rows();
+        assert!(!rows.iter().any(|r| r.starts_with("Main Extra|") || r.starts_with("Files Menu|")));
+        assert!(component_rows().is_empty());
+        crate::i18n::unregister_by_owner("view-test-a");
+        crate::plugins::set_current_owner(None);
+    }
+
     #[test]
     fn unregister_by_owner_removes_owner_ui_and_dict_entries() {
+        let _guard = TEST_LOCK.lock().unwrap();
         clear_lang();
         unsafe {
             crate::plugins::set_current_owner(Some("ui-plug-a".to_string()));
