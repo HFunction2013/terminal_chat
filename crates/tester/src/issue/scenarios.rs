@@ -952,6 +952,20 @@ pub fn all() -> Vec<Scenario> {
             kind: unit("cli-core", Lib, "run_commands::tests::cli_first_dispatch_runs_hook_chain"),
         },
         Scenario {
+            issue: 214,
+            title: "release ships the transparent icon and embeds it on Windows",
+            kind: Kind::Unit {
+                pkg: "tester",
+                target: UnitTarget::Bins,
+                filter: "issue::cases::issue_214::icon_assets_and_release_packaging",
+            },
+        },
+        Scenario {
+            issue: 214,
+            title: "Windows host builds embed the application icon",
+            kind: source("crates/cli/build.rs", "winresource"),
+        },
+        Scenario {
             issue: 215,
             title: "Ctrl+Z / Ctrl+Y undo and redo in the TUI prompt",
             kind: unit("cli", Bins, "tui::tests::ctrl_z_and_ctrl_y_undo_and_redo_the_input"),

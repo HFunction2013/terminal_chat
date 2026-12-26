@@ -61,7 +61,7 @@ jobs:
           STAGE=staging
           ART_OS=${{ matrix.artifact_os }}
           ART_ARCH=${{ matrix.artifact_arch }}
-          mkdir -p "$STAGE/cli/docs/user" "$STAGE/cli/docs/developer" "$STAGE/cli/docs/images" "$STAGE/cli/plugins" "$STAGE/cli/repl-only/plugins" "$STAGE/srv/docs/server" "$STAGE/srv/plugins" dist
+          mkdir -p "$STAGE/cli/docs/user" "$STAGE/cli/docs/developer" "$STAGE/cli/docs/images" "$STAGE/cli/plugins" "$STAGE/cli/repl-only/plugins" "$STAGE/srv/docs/server" "$STAGE/srv/docs/images" "$STAGE/srv/plugins" dist
 
           # Client package: cli host + cli_core + cli_standard + docs + license/readme
           cp "$REL/tccli" "$STAGE/cli/"
@@ -82,6 +82,11 @@ jobs:
           cp docs/client/developer/*.md "$STAGE/cli/docs/developer/"
           cp docs/client/contributor/edit-tui.md "$STAGE/cli/docs/developer/"
           cp docs/images/*.png "$STAGE/cli/docs/images/"
+          cp docs/images/*.png "$STAGE/srv/docs/images/"
+          if [ "$ART_OS" = "macos" ]; then
+            cp docs/images/icon.icns "$STAGE/cli/icon.icns"
+            cp docs/images/icon.icns "$STAGE/srv/icon.icns"
+          fi
 
           # Server package: srv host + srv_core + srv_standard + server guide + license/readme
           cp "$REL/tcsrv" "$STAGE/srv/"
@@ -123,7 +128,7 @@ jobs:
           $Stage = "staging"
           $ArtOs = "${{ matrix.artifact_os }}"
           $ArtArch = "${{ matrix.artifact_arch }}"
-          New-Item -ItemType Directory -Force "$Stage/cli/docs/user", "$Stage/cli/docs/developer", "$Stage/cli/docs/images", "$Stage/cli/plugins", "$Stage/cli/repl-only/plugins", "$Stage/srv/docs/server", "$Stage/srv/plugins", "dist" | Out-Null
+          New-Item -ItemType Directory -Force "$Stage/cli/docs/user", "$Stage/cli/docs/developer", "$Stage/cli/docs/images", "$Stage/cli/plugins", "$Stage/cli/repl-only/plugins", "$Stage/srv/docs/server", "$Stage/srv/docs/images", "$Stage/srv/plugins", "dist" | Out-Null
 
           # Client package
           Copy-Item "$Rel/tccli.exe" "$Stage/cli/"
@@ -144,6 +149,7 @@ jobs:
           Copy-Item "docs/client/developer/*.md" "$Stage/cli/docs/developer/"
           Copy-Item "docs/client/contributor/edit-tui.md" "$Stage/cli/docs/developer/"
           Copy-Item "docs/images/*.png" "$Stage/cli/docs/images/"
+          Copy-Item "docs/images/*.png" "$Stage/srv/docs/images/"
 
           # Server package
           Copy-Item "$Rel/tcsrv.exe" "$Stage/srv/"

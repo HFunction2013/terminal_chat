@@ -1,3 +1,5 @@
+<img src="docs/images/icon.png" alt="Terminal Chat icon" width="96" align="right">
+
 # Terminal Chat
 
 A terminal chat tool written in Rust. The client provides three front ends over one shared core — a REPL, a full-screen TUI, and a native-widget GUI that mirrors the TUI layout — while the server relays messages, frequencies (channels), calls, and remote file operations over TCP. The whole system uses a layered **host + core library + plugin** architecture; commands, menus, forms, sidebar entries, and the status bar are all registered and driven by plugins.
