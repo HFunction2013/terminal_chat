@@ -21,8 +21,9 @@ conventions and known pitfalls that are easy to rediscover the hard way.
 - `crates/helper/i18n-build` — builds the host dictionary modules from host crate `translations.toml`.
 - `crates/edit-tui`, `crates/lsh`, `crates/sl-rs`, `crates/neo-lolcat`, `crates/rs-fortune` —
   editor terminal UI and supporting crates.
-- `crates/tester` — headless integration harness; `issue` scenarios run against shared server
-  and client instances with isolated HOME directories.
+- `crates/tester` — headless integration harness; `issue` scenarios live in
+  `crates/tester/src/issue/scenarios.yaml` and run against shared server and client
+  instances with isolated HOME directories.
 - host dictionaries: `crates/cli/translations.toml`, `crates/srv/translations.toml`; four languages
   `en-us`, `zh-cn`, `zh-tw`, `ja`. Plugin dictionaries live in each plugin root as
   `translations.toml`.
@@ -79,15 +80,18 @@ conventions and known pitfalls that are easy to rediscover the hard way.
   `NoCompletion` for those cases.
 - Network encryption lives in the shared send path: the handshake is plaintext with ephemeral
   X25519 keys, then all frames are AES-256-GCM. Plugins never encrypt or touch plaintext on
-  the wire themselves.
+  the wire themselves. `VERIFY_SERVER_CERTIFICATE` (default off) enables server X.509
+  certificate + transcript-signature verification in the handshake; server cert/key come from
+  `[certificate]` in `tcsrvinit.toml`, optional CA bundle from `SERVER_CA_CERTIFICATE`.
 - Generated command skeletons come from `commands.yaml` via cmd-gen. If a generated file is
   hand-edited, remove the `NOT-MODIFIED-TAG` header line. New command directories follow
   the cmd-gen convention; do not hand-write the aggregate `mod.rs`.
 
 ## Testing
 
-- Issue scenarios live in `crates/tester`; each issue has its own test entry with a link to
-  the issue. Function-level unit tests belong to the owning crate.
+- Issue scenarios live in `crates/tester/src/issue/scenarios.yaml` (parsed at runtime by
+  `scenarios.rs`); each issue has its own test entry with a link to the issue. Function-level
+  unit tests belong to the owning crate.
 - Prefer the headless harness (in-memory TUI arena/framebuffer + stubbed FFI callbacks) over a
   real pty/raw mode/alt-screen. Host-side command dispatch, registry menus/sidebar/forms,
   completion and snapshot backfill can be asserted headlessly.
@@ -116,7 +120,8 @@ Server data dir: `TC_SRV_DATA_DIR` when set, otherwise `$HOME/.terminal_chat/ser
 Server logs: `<data>/logs/<YYYY-MM-DD>/<pid>-<HHMMSS>.log`.
 
 Global/session options in use: `SERVER`, `PORT`, `USERNAME`, `LANGUAGE`, `QUIET`,
-`COMMAND_CONFLICT_POLICY`, `TC_SRV_DATA_DIR`, `TC_SRV_LOG_LEVEL`.
+`COMMAND_CONFLICT_POLICY`, `VERIFY_SERVER_CERTIFICATE`, `SERVER_CA_CERTIFICATE`,
+`TC_SRV_DATA_DIR`, `TC_SRV_LOG_LEVEL`.
 
 ## Known pitfalls
 
@@ -137,4 +142,6 @@ Global/session options in use: `SERVER`, `PORT`, `USERNAME`, `LANGUAGE`, `QUIET`
   sync after every code change: new options, commands, plugins, config files and release
   artifacts must be documented.
 - The edit TUI contributor documentation defers to the upstream microsoft/edit project for
-  editor internals.
+  editor internals; `crates/edit-tui` currently tracks upstream commit
+  `c1c3a5437206fd9a929274532968cfd31455386f` and its local-only patches are listed in
+  `docs/client/contributor/edit-tui.md`.

@@ -174,10 +174,10 @@ The sidebar lists loaded plugins. A mounted namespace is shown with a trailing `
 The `workspace` subcommands: `new`, `rename` (alias `mv`), `delete` (alias `del`), `switch` (alias `sw`/`use`), `list` (alias `ls`), `show` (alias `info`/`get`), `clone` (alias `cp`), `export`, `import`.
 
 ```
-tc> workspace new work-project --enter
-tc> workspace switch work-project
-tc> workspace export -o ./work-project.toml
-tc> workspace import ./work-project.toml
+tc/ workspace new work-project --enter
+tc/ workspace switch work-project
+tc/ workspace export -o ./work-project.toml
+tc/ workspace import ./work-project.toml
 ```
 
 ## User translations
@@ -216,7 +216,7 @@ Details:
 - The location, in order of precedence: `$TC_HISTORY_FILE` (full path) → the `HISTORY_FILE` option (`setg HISTORY_FILE <path>`; `~` expands to your home directory, a relative path is anchored at the current working directory) → `<cwd>/terminal_chat/.tcclihistory` when `setg PORTABLE yes` → `$TC_DATA_DIR/.tcclihistory` → `~/.terminal_chat/.tcclihistory` (the platform data directory).
 - Changing `HISTORY_FILE` takes effect immediately in all three front ends: the next recorded command goes to the new file, and `history` reads the new file right away (the in-memory list is reloaded when the path changes).
 - Recall: `↑`/`↓` in the REPL, `Shift+↑`/`Shift+↓` in the TUI and in the GUI (`↑`/`↓` stay bound to completion there).
-- REPL type-ahead: keys typed while a command is still running are buffered instead of discarded. Each complete line is echoed as `tc> <line>` and run as soon as the command finishes (Ctrl+C during the command still interrupts it); a partial line is dropped into the next prompt as its initial text so you can keep editing it. Backspace, Ctrl+U (clear line) and UTF-8 input are handled; escape sequences such as arrow keys are ignored. The buffer only exists when stdin is a terminal.
+- REPL type-ahead: keys typed while a command is still running are buffered instead of discarded. Each complete line is echoed as `tc/ <line>` and run as soon as the command finishes (Ctrl+C during the command still interrupts it); a partial line is dropped into the next prompt as its initial text so you can keep editing it. Backspace, Ctrl+U (clear line) and UTF-8 input are handled; escape sequences such as arrow keys are ignored. The buffer only exists when stdin is a terminal.
 
 ## Debug & hidden commands
 

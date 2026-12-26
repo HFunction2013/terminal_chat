@@ -44,7 +44,7 @@ Server-side counterparts: [server contributor](../../server/contributor/README.m
 
 ## Where to look first
 
-- Host dispatch and event loop: `crates/cli/src/main.rs`, `crates/cli/src/tui.rs`, `crates/cli/src/ui_registry.rs`
+- Host dispatch and event loop: `crates/cli/src/main.rs` (with `main_core.rs`/`main_repl.rs`/`main_entry.rs`), `crates/cli/src/tui/`, `crates/cli/src/gui/`, `crates/cli/src/ui_registry.rs`
 - Core registries: `crates/cli-core/src/registered_ui.rs`, `registered_options.rs`, `registered_commands.rs`, `plugins.rs`
 - Transport primitives: `crates/cli-core/src/network.rs` (client), `crates/srv-core/src/pusher.rs` (server fan-out)
 - Server routing: `crates/srv-core/src/channels.rs`, `packets.rs`, `plugins.rs`

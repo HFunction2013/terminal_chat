@@ -118,6 +118,32 @@ fn require_username() -> std::result::Result<String, String> {
     }
 }
 
+/// `VERIFY_SERVER_CERTIFICATE`: absent or off/false/0 disables verification.
+fn verify_server_certificate_enabled() -> std::result::Result<bool, String> {
+    let Some(raw) = crate::global_settings::raw_option("VERIFY_SERVER_CERTIFICATE") else {
+        return Ok(false);
+    };
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "" | "off" | "no" | "false" | "0" => Ok(false),
+        "on" | "yes" | "true" | "1" => Ok(true),
+        other => Err(format!("invalid VERIFY_SERVER_CERTIFICATE value `{other}` (use on or off)")),
+    }
+}
+
+/// Read the optional custom CA bundle for `VERIFY_SERVER_CERTIFICATE`.
+fn trusted_ca_pem() -> std::result::Result<Option<String>, String> {
+    let Some(path) = crate::global_settings::raw_option("SERVER_CA_CERTIFICATE") else {
+        return Ok(None);
+    };
+    let path = path.trim();
+    if path.is_empty() {
+        return Ok(None);
+    }
+    std::fs::read_to_string(path)
+        .map(Some)
+        .map_err(|e| format!("failed to read SERVER_CA_CERTIFICATE `{path}`: {e}"))
+}
+
 fn now_secs() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
@@ -161,6 +187,7 @@ fn handshake_read_failure(addr: &str, err: &anyhow::Error) -> String {
 fn connect_inner() -> std::result::Result<(), (i32, String)> {
     let (server, port) = server_config().map_err(|m| (12, m))?;
     let username = require_username().map_err(|m| (12, m))?;
+    let verify_certificate = verify_server_certificate_enabled().map_err(|m| (12, m))?;
     let addr = format!("{server}:{port}");
 
     let stream =
@@ -211,6 +238,20 @@ fn connect_inner() -> std::result::Result<(), (i32, String)> {
                 net_frame::PUBLIC_KEY_LEN
             ),
         ));
+    }
+    if verify_certificate {
+        let ca_pem = trusted_ca_pem().map_err(|m| (12, m))?;
+        let host = server.trim_start_matches('[').trim_end_matches(']');
+        let transcript = net_frame::cert::certificate_transcript(&client_public, &server_public);
+        net_frame::cert::verify_server_identity(
+            &resp.server_certificate,
+            &resp.certificate_chain,
+            &resp.handshake_signature,
+            &transcript,
+            host,
+            ca_pem.as_deref(),
+        )
+        .map_err(|e| (12, format!("server certificate verification failed: {e}")))?;
     }
     let shared =
         handshake.shared_secret(&server_public).map_err(|e| (12, format!("ECDH failed: {e}")))?;
@@ -427,6 +468,20 @@ mod tests {
         SHUTDOWN_NOTICE.lock().unwrap().take();
         let generic = connection_closed_message("send_message");
         assert!(generic.contains("send_message"), "{generic}");
+    }
+
+    #[test]
+    fn verify_certificate_option_defaults_off_and_parses_bool_values() {
+        assert!(!verify_server_certificate_enabled().unwrap());
+        crate::global_settings::set_raw_option("VERIFY_SERVER_CERTIFICATE", "off");
+        assert!(!verify_server_certificate_enabled().unwrap());
+        crate::global_settings::set_raw_option("VERIFY_SERVER_CERTIFICATE", "on");
+        assert!(verify_server_certificate_enabled().unwrap());
+        crate::global_settings::set_raw_option("VERIFY_SERVER_CERTIFICATE", "maybe");
+        assert!(
+            verify_server_certificate_enabled().unwrap_err().contains("VERIFY_SERVER_CERTIFICATE")
+        );
+        crate::global_settings::remove_raw_option("VERIFY_SERVER_CERTIFICATE");
     }
 
     #[test]

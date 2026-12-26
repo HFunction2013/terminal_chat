@@ -55,10 +55,10 @@ cargo run -p cli --features enable-gui -- --gui
 After startup, connect to the server from the client (address format `HOST[:PORT]`):
 
 ```
-tc> setg SERVER 127.0.0.1
-tc> setg PORT 50051
-tc> setg USERNAME hfxd
-tc> connect
+tc/ setg SERVER 127.0.0.1
+tc/ setg PORT 50051
+tc/ setg USERNAME hfxd
+tc/ connect
 ```
 
 ### Command history
@@ -66,10 +66,10 @@ tc> connect
 Every front end records the commands you submit into one `.tcclihistory` file (one command per line, adjacent duplicates collapsed, 500 entries kept), so a session started in the REPL can be picked up in the TUI or the GUI:
 
 ```
-tc> history                    # numbered list of the recorded commands
-tc> history 2                  # only the last 2 entries
-tc> history search sleep       # entries containing the keyword
-tc> history clear              # drop the in-memory ring and delete the file
+tc/ history                    # numbered list of the recorded commands
+tc/ history 2                  # only the last 2 entries
+tc/ history search sleep       # entries containing the keyword
+tc/ history clear              # drop the in-memory ring and delete the file
 ```
 
 These built-ins (`history …` and `history clear`) are never recorded themselves. The file lives, in order of precedence, at `$TC_HISTORY_FILE` (full path), the `HISTORY_FILE` option (`setg HISTORY_FILE <path>`, takes effect immediately), `<cwd>/terminal_chat/.tcclihistory` when `setg PORTABLE yes`, `$TC_DATA_DIR/.tcclihistory`, or `~/.terminal_chat/.tcclihistory` (the platform data directory) otherwise.
@@ -167,7 +167,7 @@ Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) fo
 
 ## Recent additions
 
-- Global options: `LOGLEVEL` (client log level), `PORTABLE` (`yes` keeps data under `./terminal_chat/`), `HISTORY_FILE` (path of the command history file), and `FEEDBACK` (website feedback endpoint).
+- Global options: `LOGLEVEL` (client log level), `PORTABLE` (`yes` keeps data under `./terminal_chat/`), `HISTORY_FILE` (path of the command history file), `VERIFY_SERVER_CERTIFICATE` (default `off`; verify the server X.509 certificate and handshake signature), `SERVER_CA_CERTIFICATE` (optional trusted CA PEM bundle), and `FEEDBACK` (website feedback endpoint).
 - Command history: `.tcclihistory` shared by the REPL, the TUI and the GUI; `history [<N> | search <keyword> | clear]` built-ins; the REPL queues keys typed while a command is running.
 - GUI: `--gui` (feature `enable-gui`) redraws the TUI layout with native widgets and the same key bindings; system CJK fonts are loaded automatically (`TC_GUI_FONT` overrides), popups and menus use a black background, and Tab completion appends a space and keeps the cursor at the end of the line.
 - Documents: [docs/client/user/gui.md](docs/client/user/gui.md) and [docs/client/developer/gui.md](docs/client/developer/gui.md).

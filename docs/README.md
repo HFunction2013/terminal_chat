@@ -36,4 +36,4 @@ docs/
 - `tccli` is the client executable, `tcsrv` the server executable (renamed from `cli` / `srv`).
 - `<ns>` means a plugin namespace, the `command_name` a plugin declares (for example `std`).
 - `~/.terminal_chat/` is the client state directory; `<data>` is the server data root.
-- Command snippets are shown as a user would type them, without the `tc>` prompt.
+- Command snippets are shown as a user would type them, without the `tc/` prompt.

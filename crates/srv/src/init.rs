@@ -14,6 +14,10 @@
 //! [access]
 //! mode = "allow"                 # off (default) | deny | allow
 //! ips = ["10.0.0.0/8", "127.0.0.1"]
+//!
+//! [certificate]
+//! cert = "/etc/terminal_chat/server.pem"   # PEM leaf + optional intermediates
+//! key = "/etc/terminal_chat/server-key.pem" # PKCS#8 private key
 //! ```
 //!
 //! Without any file the server behaves exactly as before this module existed:
@@ -174,11 +178,26 @@ impl Access {
     }
 }
 
+/// Optional server certificate presented to clients during the handshake.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CertificateConfig {
+    pub cert: PathBuf,
+    pub key: PathBuf,
+}
+
+impl CertificateConfig {
+    fn describe(&self) -> String {
+        format!("cert={} key={}", self.cert.display(), self.key.display())
+    }
+}
+
 /// Merged startup configuration.
 #[derive(Debug, Clone, Default)]
 pub struct InitConfig {
     pub plugins: Vec<String>,
     pub access: Access,
+    /// Optional certificate paths; both must be present together.
+    pub certificate: Option<CertificateConfig>,
     /// Optional listen port from the startup file. `--port` and `SRV_PORT`
     /// still take precedence over this value.
     pub port: Option<u16>,
@@ -195,9 +214,13 @@ impl InitConfig {
             self.sources.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(" + ")
         };
         format!(
-            "plugins=[{}] access={{ {} }} port={} data_dir={} from {}",
+            "plugins=[{}] access={{ {} }} certificate={{{} }} port={} data_dir={} from {}",
             self.plugins.join(", "),
             self.access.describe(),
+            self.certificate
+                .as_ref()
+                .map(CertificateConfig::describe)
+                .unwrap_or_else(|| "none".to_string()),
             self.port.map(|p| p.to_string()).unwrap_or_else(|| "default".to_string()),
             self.data_dir_mode.as_str(),
             sources
@@ -212,6 +235,7 @@ struct RawFile {
     access: Option<RawAccess>,
     port: Option<u16>,
     data_dir: Option<String>,
+    certificate: Option<RawCertificate>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -225,6 +249,13 @@ struct RawPlugins {
 struct RawAccess {
     mode: Option<String>,
     ips: Option<Vec<String>>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawCertificate {
+    cert: Option<String>,
+    key: Option<String>,
 }
 
 /// Candidate files in the order they are applied (later overrides earlier).
@@ -266,6 +297,8 @@ fn load_from(paths: &[PathBuf]) -> Result<InitConfig, String> {
     let mut ips: Option<Vec<String>> = None;
     let mut port: Option<u16> = None;
     let mut data_dir: Option<String> = None;
+    let mut cert_path: Option<String> = None;
+    let mut key_path: Option<String> = None;
     let mut sources = Vec::new();
 
     for path in paths {
@@ -298,6 +331,14 @@ fn load_from(paths: &[PathBuf]) -> Result<InitConfig, String> {
                 ips = Some(ips_file);
             }
         }
+        if let Some(certificate_file) = raw.certificate {
+            if let Some(cert) = certificate_file.cert {
+                cert_path = Some(cert);
+            }
+            if let Some(key) = certificate_file.key {
+                key_path = Some(key);
+            }
+        }
         sources.push(path.clone());
     }
 
@@ -321,7 +362,27 @@ fn load_from(paths: &[PathBuf]) -> Result<InitConfig, String> {
         None => DataDirMode::default(),
     };
 
-    Ok(InitConfig { plugins, access: Access { mode, rules }, port, data_dir_mode, sources })
+    let certificate = match (cert_path, key_path) {
+        (None, None) => None,
+        (Some(cert), Some(key)) => {
+            if cert.trim().is_empty() || key.trim().is_empty() {
+                return Err(format!("{INIT_FILE}: [certificate].cert and .key must be non-empty"));
+            }
+            Some(CertificateConfig { cert: PathBuf::from(cert), key: PathBuf::from(key) })
+        }
+        _ => {
+            return Err(format!("{INIT_FILE}: [certificate] requires both `cert` and `key`"));
+        }
+    };
+
+    Ok(InitConfig {
+        plugins,
+        access: Access { mode, rules },
+        certificate,
+        port,
+        data_dir_mode,
+        sources,
+    })
 }
 
 /// `srv-standard` and `srv_standard` name the same library; keep one spelling.
@@ -483,6 +544,24 @@ mod tests {
         assert!(access.allows(Ipv4Addr::LOCALHOST.into()));
         assert!(access.allows(Ipv6Addr::LOCALHOST.into()));
         assert!(!access.allows(Ipv4Addr::new(203, 0, 113, 1).into()));
+    }
+
+    #[test]
+    fn certificate_requires_both_paths_and_merges_across_files() {
+        let dir = temp_dir("cert");
+        let first = write(&dir, "first.toml", "[certificate]\ncert = \"a.pem\"\n");
+        let second = write(&dir, "second.toml", "[certificate]\nkey = \"a-key.pem\"\n");
+        let cfg = load_from(&[first, second]).unwrap();
+        let cert = cfg.certificate.expect("certificate config");
+        assert_eq!(cert.cert, PathBuf::from("a.pem"));
+        assert_eq!(cert.key, PathBuf::from("a-key.pem"));
+
+        let only_cert = write(&dir, "only_cert.toml", "[certificate]\ncert = \"a.pem\"\n");
+        let err = load_from(&[only_cert]).unwrap_err();
+        assert!(err.contains("[certificate]"), "{err}");
+
+        let partial = write(&dir, "partial.toml", "[certificate]\ncert = \"\"\nkey = \"k\"\n");
+        assert!(load_from(&[partial]).unwrap_err().contains("non-empty"));
     }
 
     #[test]

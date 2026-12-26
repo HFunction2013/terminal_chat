@@ -14,7 +14,7 @@ fn issue_215_is_tracked() {
 
     for scenario in found {
         assert!(!scenario.title.trim().is_empty(), "issue #215 scenario needs a title");
-        match scenario.kind {
+        match &scenario.kind {
             Kind::Live(_) | Kind::Cli(_) => assert_eq!(
                 scenario.frontend(),
                 Frontend::Repl,

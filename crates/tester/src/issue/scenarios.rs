@@ -12,8 +12,9 @@
 //! - [`Kind::Source`] — the fix is a structural contract with no runtime
 //!   surface (a file must exist, a marker must be present or absent).
 //!
-//! Titles are the original issue titles, shortened where the full title only
-//! repeated the bug narrative.
+//! The table itself lives in [`scenarios.yaml`](./scenarios.yaml) and is parsed
+//! at runtime by [`all`]. Titles are the original issue titles, shortened where
+//! the full title only repeated the bug narrative.
 //!
 //! Every scenario also declares which front-end it exercises ([`Frontend`]).
 //! REPL and TUI scenarios are tracked separately on purpose (#150): a TUI bug
@@ -23,6 +24,7 @@
 use crate::issue::harness::{Client, Server};
 use anyhow::Result;
 use anyhow::anyhow;
+use serde::Deserialize;
 
 /// A check that needs both a server and a client.
 pub type LiveFn = fn(&mut Client, &Server, u32) -> Result<()>;
@@ -30,7 +32,8 @@ pub type LiveFn = fn(&mut Client, &Server, u32) -> Result<()>;
 pub type CliFn = fn(&mut Client) -> Result<()>;
 
 /// Which cargo target holds the unit test.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum UnitTarget {
     Lib,
     Bins,
@@ -39,8 +42,8 @@ pub enum UnitTarget {
 pub enum Kind {
     Live(LiveFn),
     Cli(CliFn),
-    Unit { pkg: &'static str, target: UnitTarget, filter: &'static str },
-    Source { file: &'static str, needle: &'static str, present: bool },
+    Unit { pkg: String, target: UnitTarget, filter: String },
+    Source { file: String, needle: String, present: bool },
 }
 
 /// Which front-end a scenario exercises.
@@ -66,7 +69,7 @@ impl Frontend {
 
 pub struct Scenario {
     pub issue: u32,
-    pub title: &'static str,
+    pub title: String,
     pub kind: Kind,
 }
 
@@ -94,7 +97,7 @@ impl Scenario {
             Kind::Live(_) | Kind::Cli(_) => Frontend::Repl,
             Kind::Source { .. } => Frontend::Both,
             Kind::Unit { pkg, filter, .. } => {
-                if *pkg == "edit-tui" || filter.contains("tui::") {
+                if pkg == "edit-tui" || filter.contains("tui::") {
                     Frontend::Tui
                 } else {
                     Frontend::Both
@@ -601,8 +604,8 @@ fn c71_banner(c: &mut Client) -> Result<()> {
         }
     }
     // In pipe mode the prompt is not painted on its own line; it shows up as
-    // the `tc> <line>` prefix the host writes for every typed command.
-    let echoed = c.run_with_echo("version", "tc> version")?;
+    // the `tc/ <line>` prefix the host writes for every typed command.
+    let echoed = c.run_with_echo("version", "tc/ version")?;
     if !echoed.contains("cli 0.1.0") {
         return Err(anyhow!("`version` did not reprint the banner:\n{echoed}"));
     }
@@ -613,1203 +616,130 @@ fn c71_banner(c: &mut Client) -> Result<()> {
 // Table
 // ---------------------------------------------------------------------------
 
-fn unit(pkg: &'static str, target: UnitTarget, filter: &'static str) -> Kind {
-    Kind::Unit { pkg, target, filter }
+#[derive(Deserialize)]
+struct ScenarioFile {
+    scenarios: Vec<RawScenario>,
 }
 
-fn source(file: &'static str, needle: &'static str) -> Kind {
-    Kind::Source { file, needle, present: true }
+/// Raw YAML row; `kind` selects which of the optional fields are required.
+#[derive(Deserialize)]
+struct RawScenario {
+    issue: u32,
+    title: String,
+    kind: String,
+    #[serde(default)]
+    check: Option<String>,
+    #[serde(default)]
+    pkg: Option<String>,
+    #[serde(default)]
+    target: Option<UnitTarget>,
+    #[serde(default)]
+    filter: Option<String>,
+    #[serde(default)]
+    file: Option<String>,
+    #[serde(default)]
+    needle: Option<String>,
+    #[serde(default)]
+    present: Option<bool>,
 }
 
-fn source_absent(file: &'static str, needle: &'static str) -> Kind {
-    Kind::Source { file, needle, present: false }
+fn parse_table(yaml: &str) -> Result<Vec<Scenario>> {
+    let parsed: ScenarioFile = serde_yaml::from_str(yaml)?;
+    let mut scenarios = Vec::with_capacity(parsed.scenarios.len());
+    for raw in parsed.scenarios {
+        let require = |value: Option<String>, field: &str| {
+            value.ok_or_else(|| anyhow!("#{} `{}` is missing `{field}`", raw.issue, raw.kind))
+        };
+        let kind = match raw.kind.as_str() {
+            "live" => {
+                let name = require(raw.check, "check")?;
+                let f = live_fn(&name)
+                    .ok_or_else(|| anyhow!("#{}: unknown live check `{name}`", raw.issue))?;
+                Kind::Live(f)
+            }
+            "cli" => {
+                let name = require(raw.check, "check")?;
+                let f = cli_fn(&name)
+                    .ok_or_else(|| anyhow!("#{}: unknown cli check `{name}`", raw.issue))?;
+                Kind::Cli(f)
+            }
+            "unit" => Kind::Unit {
+                pkg: require(raw.pkg, "pkg")?,
+                target: raw
+                    .target
+                    .ok_or_else(|| anyhow!("#{} unit scenario is missing `target`", raw.issue))?,
+                filter: require(raw.filter, "filter")?,
+            },
+            "source" => Kind::Source {
+                file: require(raw.file, "file")?,
+                needle: require(raw.needle, "needle")?,
+                present: raw.present.unwrap_or(true),
+            },
+            other => return Err(anyhow!("#{}: unknown scenario kind `{other}`", raw.issue)),
+        };
+        scenarios.push(Scenario { issue: raw.issue, title: raw.title, kind });
+    }
+    Ok(scenarios)
 }
 
 pub fn all() -> Vec<Scenario> {
-    use Kind::{Cli, Live};
-    use UnitTarget::{Bins, Lib};
-    vec![
-        Scenario {
-            issue: 1,
-            title: "host version checked when loading a plugin",
-            kind: source("crates/cli-core/src/plugins.rs", "check_host_version"),
-        },
-        Scenario {
-            issue: 2,
-            title: "srv-standard mirrors the cli-standard layout",
-            kind: source("crates/plugins/srv-standard/src/lib.rs", "mod handlers"),
-        },
-        Scenario { issue: 3, title: "muting a member silences them", kind: Live(s3_mute) },
-        Scenario { issue: 4, title: "join notifications are pushed", kind: Live(s4_join_push) },
-        Scenario { issue: 5, title: "omit @IP when the name is unique", kind: Live(s5_omit_ip) },
-        Scenario { issue: 6, title: "`cd /` keeps the root name", kind: Live(s6_cd_root) },
-        Scenario {
-            issue: 7,
-            title: "msg falls back to the editor",
-            kind: source("crates/plugins/cli-standard/src/commands/msg.rs", "crate::editor::open"),
-        },
-        Scenario { issue: 8, title: "moderator count is per-mod", kind: Live(s8_mod_count) },
-        Scenario { issue: 9, title: "`away off` clears presence", kind: Live(s9_away_off) },
-        Scenario {
-            issue: 10,
-            title: "generated files carry and drop the cmd-gen tag",
-            kind: source("crates/helper/cmd-gen/src/main.rs", "AUTO_GENERATED_TAG"),
-        },
-        Scenario {
-            issue: 11,
-            title: "srv-standard uses plugin entry points",
-            kind: source("crates/plugins/srv-standard/src/lib.rs", "on_init_plugin"),
-        },
-        Scenario { issue: 12, title: "remote filesystem", kind: Live(s12_remote_fs) },
-        Scenario {
-            issue: 13,
-            title: "`create_freq -n` makes a mod-free freq",
-            kind: Live(s13_no_mod),
-        },
-        Scenario {
-            issue: 14,
-            title: "omit IP in command parameters",
-            kind: Live(s14_omit_ip_params),
-        },
-        Scenario {
-            issue: 15,
-            title: "pushes arrive over the long connection",
-            kind: Live(s15_push_no_poll),
-        },
-        Scenario {
-            issue: 16,
-            title: "show options reflects the real registry",
-            kind: Cli(c16_show_options),
-        },
-        Scenario {
-            issue: 17,
-            title: "--tui flag",
-            kind: source("crates/cli/src/main.rs", "--tui"),
-        },
-        Scenario {
-            issue: 18,
-            title: "workspaces are independent environments",
-            kind: Cli(c18_workspaces),
-        },
-        Scenario { issue: 19, title: "notification coverage", kind: Live(s19_notify_full) },
-        Scenario { issue: 20, title: "QUIET suppresses pushes", kind: Cli(c20_quiet) },
-        Scenario { issue: 21, title: "upload/download a directory", kind: Live(s21_upload_dir) },
-        Scenario { issue: 22, title: "scheduled messages", kind: Live(s22_schedule) },
-        Scenario { issue: 23, title: "`show plugins`", kind: Cli(c23_show_plugins) },
-        Scenario { issue: 24, title: "cannot call yourself", kind: Live(s24_call_self) },
-        Scenario {
-            issue: 25,
-            title: "call only works inside a freq",
-            kind: Live(s25_call_needs_freq),
-        },
-        Scenario { issue: 26, title: "ignore/unignore", kind: Live(s26_ignore) },
-        Scenario { issue: 27, title: "session manager", kind: Cli(c27_sessions) },
-        Scenario {
-            issue: 28,
-            title: "completions",
-            kind: unit("cli", Bins, "tui::tests::completes_command_prefix"),
-        },
-        Scenario { issue: 29, title: "`disband -f`", kind: Live(s29_disband_force) },
-        Scenario { issue: 30, title: "call cooldown", kind: Live(s30_call_cooldown) },
-        Scenario {
-            issue: 31,
-            title: "namespace unload really unloads",
-            kind: Cli(c31_namespace_cycle),
-        },
-        Scenario { issue: 32, title: "log on/off and levels", kind: Cli(c32_logs) },
-        Scenario { issue: 33, title: "heartbeat command removed", kind: Cli(c33_no_heartbeat) },
-        Scenario { issue: 34, title: "msg delivers", kind: Live(s34_msg) },
-        Scenario {
-            issue: 35,
-            title: "`freq_info` defaults to the current freq",
-            kind: Live(s35_freq_info_default),
-        },
-        Scenario {
-            issue: 36,
-            title: "remote name equal to a directory name",
-            kind: Live(s36_name_clash),
-        },
-        Scenario { issue: 37, title: "`shell` command", kind: Cli(c37_shell) },
-        Scenario { issue: 38, title: "more remote file commands", kind: Live(s38_more_fs) },
-        Scenario {
-            issue: 39,
-            title: "TUI gates connection-dependent commands",
-            kind: unit("cli", Bins, "tui::tests::form_action_blocked_when_not_connected"),
-        },
-        Scenario {
-            issue: 40,
-            title: "TUI gates connection-dependent commands",
-            kind: unit("cli", Bins, "tui::tests::needs_connection_classifies_cloud_and_local"),
-        },
-        Scenario {
-            issue: 41,
-            title: "TUI menu entries are classified correctly",
-            kind: unit("cli", Bins, "tui::tests::builtin_groups_hold_only_exit_and_info_dialogs"),
-        },
-        Scenario {
-            issue: 42,
-            title: "TUI confirms destructive commands",
-            kind: unit("cli", Bins, "tui::tests::dangerous_command_opens_confirm_without_running"),
-        },
-        Scenario {
-            issue: 43,
-            title: "PREFER_COMMAND_LINE is honoured",
-            kind: unit("cli", Bins, "tui::tests::effective_option_session_overrides_global"),
-        },
-        Scenario {
-            issue: 44,
-            title: "chat history scrolls",
-            kind: unit("cli", Bins, "tui::tests::chat_offset_follows_bottom_then_backtracks"),
-        },
-        Scenario {
-            issue: 45,
-            title: "chat history scrolls",
-            kind: unit("cli", Bins, "tui::tests::chat_scroll_clamps_at_zero"),
-        },
-        Scenario {
-            issue: 46,
-            title: "all commands reachable from the interface",
-            kind: unit(
-                "cli",
-                Bins,
-                "tui::tests::registry_form_spec_matches_single_and_compound_commands",
-            ),
-        },
-        Scenario {
-            issue: 47,
-            title: "registered option registry",
-            kind: unit(
-                "cli",
-                Bins,
-                "tui::tests::completes_registered_option_prefix_case_insensitive",
-            ),
-        },
-        Scenario {
-            issue: 48,
-            title: "completion popup window",
-            kind: unit("cli", Bins, "tui::tests::completion_view_shows_all_when_fewer_than_view"),
-        },
-        Scenario {
-            issue: 49,
-            title: "REPL echoes the typed command",
-            kind: unit("cli", Bins, "tests::repl_echo_line_prefixes_command"),
-        },
-        Scenario { issue: 50, title: "startup progress does not flicker", kind: kind_banner() },
-        Scenario {
-            issue: 51,
-            title: "prefer-cli prefills instead of running",
-            kind: unit("cli", Bins, "tui::tests::form_action_prefills_when_prefer_cli"),
-        },
-        Scenario {
-            issue: 52,
-            title: "modal width fits its title",
-            kind: unit("cli", Bins, "tui::tests::info_dialog_button_is_centered_and_focused"),
-        },
-        Scenario {
-            issue: 53,
-            title: "history recall and popup scrolling",
-            kind: unit("cli", Bins, "tui::tests::history_prev_recalls_older_commands"),
-        },
-        Scenario {
-            issue: 54,
-            title: "IPv4 clients reach the wildcard listener",
-            kind: Live(s54_ipv4_reachable),
-        },
-        Scenario {
-            issue: 55,
-            title: "Tab accepts a completion",
-            kind: unit("cli", Bins, "tui::tests::tab_accept_completion_keeps_focus_in_input"),
-        },
-        Scenario {
-            issue: 56,
-            title: "first RPC after connect does not abort",
-            kind: Live(s56_first_rpc),
-        },
-        Scenario {
-            issue: 57,
-            title: "built-in help opens a modal",
-            kind: unit("cli", Bins, "tui::tests::builtin_help_opens_modal_not_log"),
-        },
-        Scenario {
-            issue: 58,
-            title: "local-path completions",
-            kind: unit("cli", Bins, "tui::tests::local_candidates_filters_and_marks_dirs"),
-        },
-        Scenario {
-            issue: 59,
-            title: "upload reports failure outside a freq",
-            kind: Live(s59_upload_requires_freq),
-        },
-        Scenario {
-            issue: 60,
-            title: "help modal and Help menu",
-            kind: unit("cli", Bins, "tui::tests::builtin_about_copyright_open_dialogs"),
-        },
-        Scenario {
-            issue: 61,
-            title: "debug auto-connect seed",
-            kind: unit("cli", Bins, "tui::tests::nickname_is_hf_two_lowercase_letters"),
-        },
-        Scenario {
-            issue: 62,
-            title: "popup wheel scrolling",
-            kind: unit("cli", Bins, "tui::tests::completion_window_follows_highlight_up"),
-        },
-        Scenario {
-            issue: 63,
-            title: "missing args open the form",
-            kind: unit(
-                "cli",
-                Bins,
-                "tui::tests::missing_arg_command_opens_form_when_not_prefer_cli",
-            ),
-        },
-        Scenario {
-            issue: 64,
-            title: "info modal fits content",
-            kind: unit("cli", Bins, "tui::tests::enter_on_info_button_closes_dialog"),
-        },
-        Scenario {
-            issue: 65,
-            title: "kernel-level test injection",
-            kind: unit(
-                "edit-tui",
-                Lib,
-                "tui::testing_harness_tests::snapshot_reads_label_text_layout_and_focus",
-            ),
-        },
-        Scenario {
-            issue: 66,
-            title: "commands run off the UI thread",
-            kind: unit("cli", Bins, "tui::tests::command_dispatched_to_worker_runs_off_ui_thread"),
-        },
-        Scenario {
-            issue: 67,
-            title: "Ctrl+C interrupts a running command",
-            kind: unit("cli", Bins, "tui::tests::fire_interrupt_signals_core_and_notifies"),
-        },
-        Scenario {
-            issue: 68,
-            title: "events pushed over the persistent connection",
-            kind: Live(s68_push_login),
-        },
-        Scenario {
-            issue: 69,
-            title: "roster includes members already in the freq",
-            kind: Live(s69_roster_after_join),
-        },
-        Scenario {
-            issue: 70,
-            title: "alternate-screen restore around subprocesses",
-            kind: unit(
-                "edit-tui",
-                Lib,
-                "tui::testing_harness_tests::force_full_redraw_emits_full_screen_output",
-            ),
-        },
-        Scenario { issue: 71, title: "REPL banner and prompt", kind: Cli(c71_banner) },
-        Scenario {
-            issue: 72,
-            title: "subcommand completion advances",
-            kind: unit("cli", Bins, "tui::tests::accept_subcommand_advances_past_separator"),
-        },
-        Scenario {
-            issue: 73,
-            title: "results refresh without an extra keypress",
-            kind: unit(
-                "cli",
-                Bins,
-                "tui::tests::background_refresh_stays_silent_but_typed_command_echoes",
-            ),
-        },
-        Scenario {
-            issue: 74,
-            title: "dialog layout and credits",
-            kind: unit("cli", Bins, "tui::tests::copyright_text_names_hfunction_author"),
-        },
-        Scenario {
-            issue: 75,
-            title: "dialog close button and scroll track",
-            kind: unit("cli", Bins, "tui::tests::esc_through_kernel_closes_confirm_dialog"),
-        },
-        Scenario {
-            issue: 76,
-            title: "confirm button, completion, sessions, wheel",
-            kind: unit("cli", Bins, "tui::tests::enter_on_confirm_button_confirms_dialog"),
-        },
-        Scenario {
-            issue: 77,
-            title: "terminal hook ABI alignment",
-            kind: unit(
-                "cli-core",
-                Lib,
-                "terminal_hooks::tests::hooks_run_when_registered_and_are_noop_when_cleared",
-            ),
-        },
-        Scenario {
-            issue: 213,
-            title: "cli-first REPL dispatch runs the register_hook chain",
-            kind: unit("cli-core", Lib, "run_commands::tests::cli_first_dispatch_runs_hook_chain"),
-        },
-        Scenario {
-            issue: 214,
-            title: "release ships the transparent icon and embeds it on Windows",
-            kind: Kind::Unit {
-                pkg: "tester",
-                target: UnitTarget::Bins,
-                filter: "issue::cases::issue_214::icon_assets_and_release_packaging",
-            },
-        },
-        Scenario {
-            issue: 214,
-            title: "Windows host builds embed the application icon",
-            kind: source("crates/cli/build.rs", "winresource"),
-        },
-        Scenario {
-            issue: 215,
-            title: "Ctrl+Z / Ctrl+Y undo and redo in the TUI prompt",
-            kind: unit("cli", Bins, "tui::tests::ctrl_z_and_ctrl_y_undo_and_redo_the_input"),
-        },
-        Scenario {
-            issue: 215,
-            title: "Ctrl+Z / Ctrl+Y undo and redo in the GUI prompt",
-            kind: unit("cli", Bins, "gui::imp::tests::ctrl_z_and_ctrl_y_undo_and_redo_the_prompt"),
-        },
-        Scenario {
-            issue: 215,
-            title: "GUI shows the root completion popup without an anchor",
-            kind: unit("cli", Bins, "gui::imp::tests::root_completions_pop_without_an_anchor"),
-        },
-        Scenario {
-            issue: 211,
-            title: "moderation actions notify the operated-on target",
-            kind: unit(
-                "srv-standard",
-                Lib,
-                "handlers::moderation::tests::moderation_actions_notify_the_operated_target",
-            ),
-        },
-        Scenario {
-            issue: 212,
-            title: "a disabled front-end reports it in plain localized text",
-            kind: unit("cli", Bins, "frontend_msg::tests::debug_builds_name_the_cargo_feature"),
-        },
-        Scenario {
-            issue: 212,
-            title: "the disabled-front-end text goes through the host dictionary",
-            kind: source("crates/cli/src/frontend_msg.rs", "cli.frontend.disabled"),
-        },
-        Scenario {
-            issue: 210,
-            title: "status bar drops the sound/quiet segment",
-            kind: unit(
-                "cli-standard",
-                Lib,
-                "statusbar::tests::compose_line_has_no_sound_or_quiet_segment",
-            ),
-        },
-        Scenario {
-            issue: 210,
-            title: "status bar timestamp renders human or raw",
-            kind: unit("cli-standard", Lib, "statusbar::tests::timestamp_renders_human_or_raw"),
-        },
-        Scenario {
-            issue: 210,
-            title: "a failed frequency join leaves the status-bar snapshot alone",
-            kind: unit("cli", Bins, "tui::tests::failed_join_keeps_the_previous_freq_snapshot"),
-        },
-        Scenario {
-            issue: 210,
-            title: "clicking the status row toggles the timestamp",
-            kind: unit("cli", Bins, "tui::tests::clicking_the_status_row_queues_a_clock_toggle"),
-        },
-        Scenario {
-            issue: 210,
-            title: "the wheel over the sidebar does not scroll the chat log",
-            kind: unit(
-                "cli",
-                Bins,
-                "tui::tests::wheel_over_the_sidebar_does_not_scroll_the_chat_log",
-            ),
-        },
-        Scenario {
-            issue: 209,
-            title: "inline option=value applies temporarily and is restored",
-            kind: unit(
-                "cli-core",
-                Lib,
-                "run_commands::tests::inline_options_apply_temporarily_and_restore",
-            ),
-        },
-        Scenario {
-            issue: 209,
-            title: "unknown inline option is rejected",
-            kind: unit(
-                "cli-core",
-                Lib,
-                "run_commands::tests::run_command_rejects_unknown_inline_option",
-            ),
-        },
-        Scenario {
-            issue: 209,
-            title: "bare input routing follows PREFER_NAKED_COMMANDS",
-            kind: unit(
-                "cli",
-                Bins,
-                "input_route::tests::plain_input_is_a_message_when_naked_commands_are_off",
-            ),
-        },
-        Scenario {
-            issue: 209,
-            title: "TUI submit routes bare input to message or command",
-            kind: unit(
-                "cli",
-                Bins,
-                "tui::tests::bare_input_is_a_literal_message_when_naked_commands_are_off",
-            ),
-        },
-        Scenario {
-            issue: 209,
-            title: "inline option prefix keeps builtin detection",
-            kind: unit("cli", Bins, "tui::tests::inline_option_prefix_keeps_builtin_detection"),
-        },
-        Scenario {
-            issue: 209,
-            title: "msg without text opens a multi-line form",
-            kind: unit(
-                "cli",
-                Bins,
-                "tui::tests::msg_without_text_opens_multiline_form_unless_external_editor_is_preferred",
-            ),
-        },
-        Scenario {
-            issue: 209,
-            title: "multi-line form inserts newlines and submits on Ctrl+Enter",
-            kind: unit(
-                "cli",
-                Bins,
-                "tui::tests::multiline_form_field_inserts_newlines_and_ctrl_enter_submits",
-            ),
-        },
-        Scenario {
-            issue: 215,
-            title: "command YAML aliases route to the real subcommand",
-            kind: unit(
-                "cli-standard",
-                Lib,
-                "alias_tests::yaml_aliases_route_to_the_real_subcommand",
-            ),
-        },
-        Scenario {
-            issue: 208,
-            title: "savedInstance put/get/list/delete round-trip under saved_instances/",
-            kind: unit("tc-common", Lib, "saved_instance_tests::put_get_list_delete_round_trip"),
-        },
-        Scenario {
-            issue: 208,
-            title: "savedInstance clears only the target plugin folder",
-            kind: unit(
-                "tc-common",
-                Lib,
-                "saved_instance_tests::clear_removes_the_whole_plugin_folder",
-            ),
-        },
-        Scenario {
-            issue: 208,
-            title: "core savedInstance hooks round-trip and clear per plugin",
-            kind: unit(
-                "cli-core",
-                Lib,
-                "saved_instances::tests::hooks_round_trip_under_the_base_and_clear_only_that_plugin",
-            ),
-        },
-        Scenario {
-            issue: 208,
-            title: "received messages are saved to cli-standard savedInstance",
-            kind: unit(
-                "cli-core",
-                Lib,
-                "saved_instances::tests::received_messages_are_recorded_under_cli_standard_and_capped",
-            ),
-        },
-        Scenario {
-            issue: 208,
-            title: "closing a session marks the user offline but keeps freq membership",
-            kind: unit(
-                "srv-standard",
-                Lib,
-                "saved_state_tests::session_close_marks_offline_keeps_membership_and_notifies_others",
-            ),
-        },
-        Scenario {
-            issue: 208,
-            title: "offline notification backlog survives and keeps order",
-            kind: unit(
-                "srv-standard",
-                Lib,
-                "saved_state_tests::offline_backlog_is_kept_and_flush_preserves_order_on_failure",
-            ),
-        },
-        Scenario {
-            issue: 208,
-            title: "server state and backlog round-trip; restored users start offline",
-            kind: unit(
-                "srv-standard",
-                Lib,
-                "saved_state_tests::saved_state_round_trips_and_restores_users_offline",
-            ),
-        },
-        Scenario {
-            issue: 208,
-            title: "session lifecycle events reach registered callbacks",
-            kind: unit(
-                "srv-core",
-                Lib,
-                "sessions::tests::session_event_reaches_registered_callbacks",
-            ),
-        },
-        Scenario {
-            issue: 208,
-            title: "plugin terminate is declared in the std command tree",
-            kind: source("crates/plugins/cli-standard/commands.yaml", "name: terminate"),
-        },
-        Scenario {
-            issue: 208,
-            title: "background no longer sends leave_freq",
-            kind: source_absent(
-                "crates/plugins/cli-standard/src/commands/background.rs",
-                "rpc(\"leave_freq\"",
-            ),
-        },
-        Scenario {
-            issue: 208,
-            title: "macros are saved into cli-standard savedInstance",
-            kind: source("crates/cli-core/src/macros.rs", "SAVED_MACROS_KEY"),
-        },
-        Scenario {
-            issue: 208,
-            title: "plugin terminate clears the saved instance",
-            kind: source(
-                "crates/plugins/cli-standard/src/commands/plugin/terminate.rs",
-                "saved_instance_clear",
-            ),
-        },
-        Scenario {
-            issue: 78,
-            title: "license dialog shows flat text",
-            kind: unit("cli", Bins, "tui::tests::builtin_license_opens_plain_dialog"),
-        },
-        Scenario {
-            issue: 79,
-            title: "LICENSE uses ASCII quotes",
-            kind: source_absent("LICENSE", "\u{201c}"),
-        },
-        Scenario {
-            issue: 80,
-            title: "roster is fresh after kick",
-            kind: Live(s80_roster_after_kick),
-        },
-        Scenario {
-            issue: 81,
-            title: "focus returns to the input after accepting",
-            kind: unit("cli", Bins, "tui::tests::refocus_after_accept_returns_focus_to_input"),
-        },
-        Scenario {
-            issue: 82,
-            title: "sidebar marks the current session",
-            kind: unit(
-                "cli",
-                Bins,
-                "tui::tests::reconcile_parses_session_list_current_and_background",
-            ),
-        },
-        Scenario {
-            issue: 83,
-            title: "collapsible sidebar sections",
-            kind: unit(
-                "cli",
-                Bins,
-                "tui::tests::sidebar_section_header_collapses_and_expands_on_click",
-            ),
-        },
-        Scenario {
-            issue: 84,
-            title: "sidebar headers keep their colour",
-            kind: unit(
-                "cli",
-                Bins,
-                "tui::tests::registry_sidebar_renders_sections_and_dispatches_snapshot",
-            ),
-        },
-        Scenario {
-            issue: 85,
-            title: "arg positions do not suggest every command",
-            kind: unit(
-                "cli",
-                Bins,
-                "tui::tests::no_command_names_after_command_without_arg_source",
-            ),
-        },
-        Scenario {
-            issue: 86,
-            title: "repaint after an external subprocess",
-            kind: unit("cli", Bins, "tui::tests::tui_frame_snapshot_reads_sidebar_without_tty"),
-        },
-        Scenario {
-            issue: 87,
-            title: "plugin grouping and sidebar insert",
-            kind: unit("cli", Bins, "tui::tests::append_entry_to_input_adds_space_separated_name"),
-        },
-        Scenario {
-            issue: 88,
-            title: "generated tags and cmd-gen routing",
-            kind: unit(
-                "cli-core",
-                Lib,
-                "registered_commands::tests::hidden_command_is_not_listed_as_completion",
-            ),
-        },
-        Scenario {
-            issue: 89,
-            title: "silence scoped to background refreshes",
-            kind: unit(
-                "cli",
-                Bins,
-                "tui::tests::info_command_prints_to_log_when_prefer_cli_and_pops_dialog_otherwise",
-            ),
-        },
-        Scenario {
-            issue: 90,
-            title: "no leaked background-refresh lines",
-            kind: unit("cli", Bins, "tui::tests::drain_background_honors_silent_flag"),
-        },
-        Scenario {
-            issue: 91,
-            title: "form tests do not race on shared stubs",
-            kind: unit("cli", Bins, "tui::tests::form_argv_join_omits_empty_password"),
-        },
-        Scenario {
-            issue: 92,
-            title: "minimal example plugin",
-            kind: source("crates/plugins/example/src/lib.rs", "tc_complete_arg"),
-        },
-        Scenario {
-            issue: 93,
-            title: "global routing and registry teardown",
-            kind: unit(
-                "cli-core",
-                Lib,
-                "plugins::tests::global_command_table_registers_and_unregisters",
-            ),
-        },
-        Scenario {
-            issue: 94,
-            title: "unload clears cached menu groups",
-            kind: unit("cli", Bins, "tui::tests::plugin_mutation_always_schedules_plugin_refresh"),
-        },
-        Scenario {
-            issue: 95,
-            title: "completion from the core registry",
-            kind: unit("cli", Bins, "tests::repl_custom_arg_routes_to_plugin_callback"),
-        },
-        Scenario {
-            issue: 96,
-            title: "help/about do not fall through",
-            kind: unit("cli", Bins, "tui::tests::unknown_command_is_not_builtin"),
-        },
-        Scenario {
-            issue: 97,
-            title: "`sleep` is not a host built-in",
-            kind: unit(
-                "cli-core",
-                Lib,
-                "registered_commands::tests::builtin_commands_listed_without_owner",
-            ),
-        },
-        Scenario {
-            issue: 98,
-            title: "REPL stays on the main screen",
-            kind: unit("cli", Bins, "tui::tests::builtin_exit_sets_flag"),
-        },
-        Scenario {
-            issue: 99,
-            title: "flags are not positional args",
-            kind: unit(
-                "cli-core",
-                Lib,
-                "registered_commands::tests::flags_do_not_occupy_positional_arg_index",
-            ),
-        },
-        Scenario {
-            issue: 100,
-            title: "unload leaves no stale candidates",
-            kind: unit(
-                "cli-core",
-                Lib,
-                "registered_commands::tests::detach_keeps_namespace_prefix_routing_and_completion",
-            ),
-        },
-        Scenario {
-            issue: 101,
-            title: "namespace mount does not read namespaces.txt",
-            kind: unit(
-                "cli-core",
-                Lib,
-                "plugins::tests::loaded_but_unmounted_is_not_routable_until_mounted",
-            ),
-        },
-        Scenario {
-            issue: 102,
-            title: "dialog completion keeps focus",
-            kind: unit(
-                "cli",
-                Bins,
-                "tui::tests::dialog_mouse_accept_completion_returns_focus_to_dialog_input",
-            ),
-        },
-        Scenario {
-            issue: 103,
-            title: "Chinese/English i18n",
-            kind: unit(
-                "cli-core",
-                Lib,
-                "i18n::tests::register_and_translate_picks_language_with_fallbacks",
-            ),
-        },
-        Scenario {
-            issue: 104,
-            title: "clap about/help are localized",
-            kind: unit(
-                "cli-standard",
-                Lib,
-                "i18n_tests::help_metadata_entries_lookup_both_languages",
-            ),
-        },
-        Scenario {
-            issue: 105,
-            title: "internal batches are not rejected as busy",
-            kind: unit(
-                "cli",
-                Bins,
-                "tui::tests::silent_background_job_keeps_marker_after_completion",
-            ),
-        },
-        Scenario {
-            issue: 106,
-            title: "locale auto-detection in Chinese",
-            kind: unit("cli-core", Lib, "i18n::tests::parse_value_recognizes_chinese_aliases"),
-        },
-        Scenario {
-            issue: 107,
-            title: "legacy load/unload marked deprecated",
-            kind: unit(
-                "cli-standard",
-                Lib,
-                "i18n_tests::deprecated_legacy_about_entries_both_languages",
-            ),
-        },
-        Scenario {
-            issue: 108,
-            title: "mounted namespaces marked with `*`",
-            kind: unit("cli", Bins, "tui::tests::sidebar_plugin_namespace_marks_active_with_star"),
-        },
-        Scenario {
-            issue: 109,
-            title: "unused example plugins removed",
-            kind: source_absent("crates/plugins/ai-glm/Cargo.toml", "name"),
-        },
-        Scenario {
-            issue: 110,
-            title: "plugin-local translations.toml",
-            kind: unit("cli-standard", Lib, "i18n_tests::four_language_lookup_sample"),
-        },
-        Scenario {
-            issue: 111,
-            title: "restart reloads runtime state",
-            kind: unit("cli-core", Lib, "restart::tests::request_sets_flag_then_take_clears_once"),
-        },
-        Scenario {
-            issue: 112,
-            title: "content-addressed upload",
-            kind: unit("srv-standard", Lib, "storage::tests::store_chunk_rejects_mismatched_hash"),
-        },
-        Scenario {
-            issue: 113,
-            title: "shell capture and finish line",
-            kind: unit(
-                "cli-standard",
-                Lib,
-                "commands::shell::tests::finish_line_formats_three_decimal_seconds_and_return_code",
-            ),
-        },
-        Scenario {
-            issue: 114,
-            title: "headless no-pty test gate",
-            kind: unit("cli", Bins, "tui::tests::tui_frame_snapshot_reads_sidebar_without_tty"),
-        },
-        Scenario {
-            issue: 115,
-            title: "VFS persisted across sessions",
-            kind: Live(s115_persist_across_sessions),
-        },
-        Scenario {
-            issue: 116,
-            title: "regression: deprecated about entries",
-            kind: unit(
-                "cli-standard",
-                Lib,
-                "i18n_tests::deprecated_legacy_about_entries_both_languages",
-            ),
-        },
-        Scenario {
-            issue: 117,
-            title: "regression: mounted namespace star",
-            kind: unit("cli", Bins, "tui::tests::reconcile_plugins_from_core_marks_active_state"),
-        },
-        Scenario {
-            issue: 118,
-            title: "detach keeps prefix routing",
-            kind: unit(
-                "cli",
-                Bins,
-                "tui::tests::reconcile_plugins_from_core_clears_stale_star_after_detach",
-            ),
-        },
-        Scenario {
-            issue: 119,
-            title: "collapse glyph under CJK titles",
-            kind: unit("cli", Bins, "tui::tests::section_header_text_keeps_glyph_for_cjk_title"),
-        },
-        Scenario {
-            issue: 120,
-            title: "static option-value completion",
-            kind: unit(
-                "cli-core",
-                Lib,
-                "registered_options::tests::builtin_language_and_yesno_seeds_have_static_values",
-            ),
-        },
-        Scenario {
-            issue: 121,
-            title: "namespace alias subcommand completion",
-            kind: unit(
-                "cli-core",
-                Lib,
-                "registered_commands::tests::list_subcommands_expands_namespace_alias_to_top_level",
-            ),
-        },
-        Scenario {
-            issue: 122,
-            title: "clap help follows LANGUAGE at runtime",
-            kind: unit("cli", Bins, "tests::i18n_lookup_en_zh_and_fallback"),
-        },
-        Scenario {
-            issue: 123,
-            title: "Japanese and Traditional Chinese dictionaries",
-            kind: unit("cli-standard", Lib, "i18n_tests::zh_tw_and_ja_entries_populated"),
-        },
-        Scenario {
-            issue: 125,
-            title: "release archives classify docs",
-            kind: source(".github/workflows/release.yml", "docs/user"),
-        },
-        Scenario {
-            issue: 126,
-            title: "tester crate and cargo aliases",
-            kind: source(".cargo/config.toml", "runTest"),
-        },
-        Scenario {
-            issue: 127,
-            title: "protos and i18n-build restructure",
-            kind: source("crates/protos/standard-protos/Cargo.toml", "standard-protos"),
-        },
-        Scenario {
-            issue: 128,
-            title: "tester never launches tc-client",
-            kind: source_absent("crates/tester/src/main.rs", "tc-client"),
-        },
-        Scenario {
-            issue: 129,
-            title: "tester builds the workspace first",
-            kind: source("crates/tester/src/main.rs", "\"--workspace\""),
-        },
-        Scenario {
-            issue: 130,
-            title: "AES-256 transport encryption",
-            kind: unit("net-frame", Lib, "tests::encrypted_roundtrip_hides_plaintext"),
-        },
-        Scenario {
-            issue: 131,
-            title: "ls does not glue the type letter to the name",
-            kind: Live(s131_ls_marks_dirs_with_a_slash),
-        },
-        Scenario {
-            issue: 132,
-            title: "unset option is not an unknown key",
-            kind: Cli(c132_absent_keys),
-        },
-        Scenario {
-            issue: 147,
-            title: "server access refusal explains itself to the client",
-            kind: Live(s147_refusal_reaches_the_client),
-        },
-        Scenario {
-            issue: 153,
-            title: "msg completion excludes the current user",
-            kind: unit("cli", Bins, "tui::tests::member_completion_excludes_own_nickname"),
-        },
-        Scenario {
-            issue: 154,
-            title: "built info shows detached hash instead of no branch",
-            kind: unit(
-                "cli",
-                Bins,
-                "tests::branch_label_strips_prefix_and_falls_back_to_detached_hash",
-            ),
-        },
-        Scenario {
-            issue: 156,
-            title: "QUIET mutes pushes but not the user's own command result",
-            kind: unit("cli-core", Lib, "print_content::tests::own_command_output_survives_quiet"),
-        },
-        Scenario {
-            issue: 155,
-            title: "missing translation falls back to generic text without leaking the key",
-            kind: unit("cli-core", Lib, "i18n::tests::missing_key_never_echoes_the_key"),
-        },
-        Scenario {
-            issue: 157,
-            title: "Up/Down drive completion; Shift+Up/Down walk history",
-            kind: unit("cli", Bins, "tui::tests::arrow_keys_split_completion_from_history"),
-        },
-        Scenario {
-            issue: 159,
-            title: "registered options expose owner and description",
-            kind: unit(
-                "cli-core",
-                Lib,
-                "registered_options::tests::detailed_rows_expose_owner_and_description",
-            ),
-        },
-        Scenario {
-            issue: 160,
-            title: "Windows-style aliases route to the file-operation commands",
-            kind: Live(s160_windows_aliases),
-        },
-        Scenario {
-            issue: 162,
-            title: "server shutdown notice maps to a friendly client message",
-            kind: unit(
-                "cli-core",
-                Lib,
-                "network::tests::shutdown_frame_maps_to_the_server_message",
-            ),
-        },
-        Scenario {
-            issue: 179,
-            title: "tcmd scaffolds client and server plugin templates",
-            kind: unit(
-                "tcmd",
-                Bins,
-                "scaffold::tests::cli_scaffold_creates_commented_templates_and_registers_member",
-            ),
-        },
-        Scenario {
-            issue: 161,
-            title: "srv-core exports run the before/on/after hook chain",
-            kind: unit(
-                "srv-core",
-                Lib,
-                "channels::tests::has_channel_handler_runs_registered_after_hook",
-            ),
-        },
-        Scenario {
-            issue: 163,
-            title: "tcsrvinit supports optional port and portable data dir mode",
-            kind: unit(
-                "srv",
-                Bins,
-                "init::tests::port_and_data_dir_merge_and_unknown_mode_is_rejected",
-            ),
-        },
-        Scenario {
-            issue: 149,
-            title: "project conventions live in AGENTS.md",
-            kind: source("AGENTS.md", "conventions"),
-        },
-        Scenario {
-            issue: 150,
-            title: "per-issue tests split REPL and TUI scenarios",
-            kind: source("crates/tester/src/issue/scenarios.rs", "pub enum Frontend"),
-        },
-        Scenario {
-            issue: 151,
-            title: "sweep record for the closed checklist items",
-            kind: source("docs/checklist-status.md", "#149-#151"),
-        },
-        Scenario {
-            issue: 152,
-            title: "four-language dictionary completeness",
-            kind: unit("cli-standard", Lib, "i18n_tests::four_language_lookup_sample"),
-        },
-        Scenario {
-            issue: 158,
-            title: "interpolated messages use formatted strings",
-            kind: unit(
-                "cli-core",
-                Lib,
-                "i18n::tests::register_and_translate_picks_language_with_fallbacks",
-            ),
-        },
-        Scenario {
-            issue: 164,
-            title: "plugin search order: exe/plugins, exe, data dir",
-            kind: source("crates/cli-core/src/plugins.rs", "add_path(dir.join(\"plugins\"))"),
-        },
-        Scenario {
-            issue: 165,
-            title: "rc files: #If mode gates and brace blocks",
-            kind: unit("cli", Bins, "rc::tests::mode_gate_applies_to_next_command_or_block"),
-        },
-        Scenario {
-            issue: 166,
-            title: "PORTABLE keeps the data dir under the cwd",
-            kind: source("crates/plugins/cli-standard/src/local.rs", "PORTABLE"),
-        },
-        Scenario {
-            issue: 167,
-            title: "source and mksource rc-file commands",
-            kind: source("crates/plugins/cli-standard/src/commands/mksource.rs", "mksource"),
-        },
-        Scenario {
-            issue: 168,
-            title: "LOGLEVEL option and log file under the data dir",
-            kind: source("crates/plugins/cli-standard/src/lib.rs", "LOGLEVEL"),
-        },
-        Scenario {
-            issue: 169,
-            title: "one enable-tui flag and commands.yaml command type",
-            kind: source("crates/cli/src/tui_off.rs", "enable-tui"),
-        },
-        Scenario {
-            issue: 170,
-            title: "shared helpers live once in tc-common",
-            kind: source("crates/tc-common/src/lib.rs", "pub fn expand_path"),
-        },
-        Scenario {
-            issue: 171,
-            title: "deprecated pb_len removed from PluginMetadata",
-            kind: source_absent("crates/cli-core-types/src/plugins.rs", "pb_len"),
-        },
-        Scenario {
-            issue: 172,
-            title: "startup state is visible to plugins while rc runs",
-            kind: source("crates/cli/src/main.rs", "set_startup_state"),
-        },
-        Scenario {
-            issue: 173,
-            title: "sidebar entries register click and double-click actions",
-            kind: unit(
-                "cli",
-                Bins,
-                "tui::tests::sidebar_section_header_collapses_and_expands_on_click",
-            ),
-        },
-        Scenario {
-            issue: 174,
-            title: "sidebar/statusbar toggles and alias rename",
-            kind: source("crates/plugins/cli-standard/src/menu.rs", "#174"),
-        },
-        Scenario {
-            issue: 175,
-            title: "unified file picker style and simple connect form",
-            kind: source("crates/plugins/cli-standard/src/forms.rs", "LOCAL_PATH"),
-        },
-        Scenario {
-            issue: 176,
-            title: "smaller binaries via fat LTO and stripping",
-            kind: source("Cargo.toml", "lto = \"fat\""),
-        },
-        Scenario {
-            issue: 177,
-            title: "remote edit locks, view does not lock",
-            kind: source("crates/plugins/srv-standard/src/handlers/fs/mod.rs", "handle_lock_file"),
-        },
-        Scenario {
-            issue: 178,
-            title: "packets.yaml grouping with a generated packets.lock",
-            kind: source(
-                "crates/plugins/srv-standard/src/lib.rs",
-                "packets_lock_matches_generated_table",
-            ),
-        },
-        Scenario {
-            issue: 180,
-            title: "translation plugins load data-dir dictionaries",
-            kind: unit(
-                "translation-cli",
-                Lib,
-                "dict::tests::parse_dict_reads_entries_and_rejects_empty_keys",
-            ),
-        },
-        Scenario {
-            issue: 181,
-            title: "tcpm registry, install and remove over channels",
-            kind: unit("tcpm-srv", Lib, "registry::tests::list_install_and_remove_roundtrip"),
-        },
-        Scenario {
-            issue: 182,
-            title: "tcpm update channels and reserved core names",
-            kind: source("crates/plugins/cli-standard/src/commands/tcpm/update.rs", "nightly"),
-        },
-        Scenario {
-            issue: 183,
-            title: "the website lives in its own repository",
-            kind: source("docs/client/user/README.md", "terminal-chat-web"),
-        },
-        Scenario {
-            issue: 184,
-            title: "feedback endpoint option and crash recall",
-            kind: source("crates/plugins/cli-standard/src/commands/feedback.rs", "FEEDBACK"),
-        },
-        Scenario {
-            issue: 185,
-            title: "enable-gui window and the three-build matrix",
-            kind: source("crates/cli/src/gui.rs", "eframe"),
-        },
-        Scenario {
-            issue: 186,
-            title: "README and three-layer docs kept in sync",
-            kind: source("docs/client/user/README.md", "gui.md"),
-        },
-        Scenario {
-            issue: 216,
-            title: "release workflow includes a native Linux ARM64 build",
-            kind: Kind::Unit {
-                pkg: "tester",
-                target: UnitTarget::Bins,
-                filter: "issue::cases::issue_216::release_workflow_builds_linux_arm64",
-            },
-        },
-        Scenario {
-            issue: 217,
-            title: "SECURITY.md and CONTRIBUTING.md are complete and linked",
-            kind: Kind::Unit {
-                pkg: "tester",
-                target: UnitTarget::Bins,
-                filter: "issue::cases::issue_217::security_and_contributing_docs_are_complete",
-            },
-        },
-        Scenario {
-            issue: 218,
-            title: "release workflow can backfill assets for an existing tag",
-            kind: Kind::Unit {
-                pkg: "tester",
-                target: UnitTarget::Bins,
-                filter: "issue::cases::issue_218::release_workflow_can_backfill_existing_tag",
-            },
-        },
-    ]
+    parse_table(include_str!("scenarios.yaml")).expect("invalid issue scenarios YAML")
+}
+
+fn live_fn(name: &str) -> Option<LiveFn> {
+    Some(match name {
+        "s3_mute" => s3_mute,
+        "s4_join_push" => s4_join_push,
+        "s5_omit_ip" => s5_omit_ip,
+        "s6_cd_root" => s6_cd_root,
+        "s8_mod_count" => s8_mod_count,
+        "s9_away_off" => s9_away_off,
+        "s12_remote_fs" => s12_remote_fs,
+        "s13_no_mod" => s13_no_mod,
+        "s14_omit_ip_params" => s14_omit_ip_params,
+        "s15_push_no_poll" => s15_push_no_poll,
+        "s19_notify_full" => s19_notify_full,
+        "s21_upload_dir" => s21_upload_dir,
+        "s22_schedule" => s22_schedule,
+        "s24_call_self" => s24_call_self,
+        "s25_call_needs_freq" => s25_call_needs_freq,
+        "s26_ignore" => s26_ignore,
+        "s29_disband_force" => s29_disband_force,
+        "s30_call_cooldown" => s30_call_cooldown,
+        "s34_msg" => s34_msg,
+        "s35_freq_info_default" => s35_freq_info_default,
+        "s36_name_clash" => s36_name_clash,
+        "s38_more_fs" => s38_more_fs,
+        "s54_ipv4_reachable" => s54_ipv4_reachable,
+        "s56_first_rpc" => s56_first_rpc,
+        "s59_upload_requires_freq" => s59_upload_requires_freq,
+        "s68_push_login" => s68_push_login,
+        "s69_roster_after_join" => s69_roster_after_join,
+        "s80_roster_after_kick" => s80_roster_after_kick,
+        "s115_persist_across_sessions" => s115_persist_across_sessions,
+        "s131_ls_marks_dirs_with_a_slash" => s131_ls_marks_dirs_with_a_slash,
+        "s147_refusal_reaches_the_client" => s147_refusal_reaches_the_client,
+        "s160_windows_aliases" => s160_windows_aliases,
+        _ => return None,
+    })
+}
+
+fn cli_fn(name: &str) -> Option<CliFn> {
+    Some(match name {
+        "c16_show_options" => c16_show_options,
+        "c18_workspaces" => c18_workspaces,
+        "c20_quiet" => c20_quiet,
+        "c23_show_plugins" => c23_show_plugins,
+        "c27_sessions" => c27_sessions,
+        "c31_namespace_cycle" => c31_namespace_cycle,
+        "c32_logs" => c32_logs,
+        "c33_no_heartbeat" => c33_no_heartbeat,
+        "c37_shell" => c37_shell,
+        "kind_banner" => kind_banner,
+        "c71_banner" => c71_banner,
+        "c132_absent_keys" => c132_absent_keys,
+        _ => return None,
+    })
 }
 
 /// #147: the server answers a denied peer with a `ConnectResponse` carrying the
@@ -1847,20 +777,18 @@ fn s147_refusal_reaches_the_client(_c: &mut Client, _s: &Server, _issue: u32) ->
     Ok(())
 }
 
-fn kind_banner() -> Kind {
+fn kind_banner(c: &mut Client) -> Result<()> {
     // The startup animation is replaced by a plain banner; the REPL must not
     // leave progress artefacts in the transcript.
-    Kind::Cli(|c: &mut Client| {
-        // The banner may still be streaming when the REPL is ready, so wait for
-        // it instead of sampling the transcript once.
-        let text = c.wait("Terminal Chat Starting", std::time::Duration::from_secs(10))?;
-        for artefact in ["100%", "Downloading", "Fetching"] {
-            if text.contains(artefact) {
-                return Err(anyhow!("startup left {artefact:?} in the transcript:\n{text}"));
-            }
+    // The banner may still be streaming when the REPL is ready, so wait for
+    // it instead of sampling the transcript once.
+    let text = c.wait("Terminal Chat Starting", std::time::Duration::from_secs(10))?;
+    for artefact in ["100%", "Downloading", "Fetching"] {
+        if text.contains(artefact) {
+            return Err(anyhow!("startup left {artefact:?} in the transcript:\n{text}"));
         }
-        Ok(())
-    })
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -1878,12 +806,20 @@ mod tests {
         for scenario in &table {
             assert!(!scenario.title.trim().is_empty(), "issue #{} has no title", scenario.issue);
             assert!(
-                seen.insert((scenario.issue, scenario.title)),
+                seen.insert((scenario.issue, scenario.title.clone())),
                 "issue #{} lists the scenario {:?} twice",
                 scenario.issue,
                 scenario.title
             );
         }
+    }
+
+    #[test]
+    fn yaml_table_parses_without_unknown_checks() {
+        let raw = include_str!("scenarios.yaml");
+        let table = parse_table(raw).expect("scenarios.yaml must parse");
+        assert_eq!(table.len(), all().len());
+        assert!(raw.contains("scenarios:"));
     }
 
     #[test]

@@ -13,9 +13,9 @@ enable-tui = ["dep:edit-tui"]
 enable-gui = ["dep:eframe", "enable-tui"]
 ```
 
-- The GUI reuses the TUI front-end (`crates/cli/src/tui.rs`) as its model layer, so `enable-gui` implies `enable-tui`; a GUI build is always REPL + TUI + GUI.
+- The GUI reuses the TUI front-end (`crates/cli/src/tui/`) as its model layer, so `enable-gui` implies `enable-tui`; a GUI build is always REPL + TUI + GUI.
 - `eframe`/`egui` stay **optional**, so a default build never compiles them.
-- `crates/cli/src/gui.rs` holds the window (`#[cfg(feature = "enable-gui")] mod imp`); `crates/cli/src/gui_view.rs` holds the pure parts (sidebar width, log palette) that `cargo test -p cli` covers without the feature.
+- `crates/cli/src/gui/` holds the window and its `imp` module (`#[cfg(feature = "enable-gui")]`); `crates/cli/src/gui_view.rs` holds the pure parts (sidebar width, log palette) that `cargo test -p cli` covers without the feature.
 - `main.rs` gates both the module and the `--gui` branch on `enable-gui`; a build without it prints `GUI support is not compiled in; …` and exits with status 1.
 
 ## Shared state machine
@@ -27,7 +27,7 @@ main() → load cli_standard → apply_rc_files()
        → (--tui)  tui::run(&wiring, auto_connect?)
 ```
 
-`Wiring` (`crates/cli/src/tui.rs`) owns every cli-core symbol: `run_command`, push drain, option getters, completion sources, registry queries, `set_tui_mode`, optional `set_gui_mode`, output drain. The host calls `tc_cli_set_gui_mode(true)` (together with `tc_cli_set_tui_mode(true)`) before startup rc files run, the window loop keeps it set while running, and clears it on exit, so cli-core's runtime `type` gating distinguishes the GUI from the TUI: `mode=tui` / `type: [tui]` do not match the GUI, `ui` matches both TUI and GUI. `Wiring::into_app()` builds the shared `App` (worker attached, sidebar sections seeded) and `App::pump()` performs one per-frame step: option snapshots, bottom fragments, queued pushes, live command output, finished jobs and deferred sidebar/registry refreshes.
+`Wiring` (`crates/cli/src/tui/runtime.rs`) owns every cli-core symbol: `run_command`, push drain, option getters, completion sources, registry queries, `set_tui_mode`, optional `set_gui_mode`, output drain. The host calls `tc_cli_set_gui_mode(true)` (together with `tc_cli_set_tui_mode(true)`) before startup rc files run, the window loop keeps it set while running, and clears it on exit, so cli-core's runtime `type` gating distinguishes the GUI from the TUI: `mode=tui` / `type: [tui]` do not match the GUI, `ui` matches both TUI and GUI. `Wiring::into_app()` builds the shared `App` (worker attached, sidebar sections seeded) and `App::pump()` performs one per-frame step: option snapshots, bottom fragments, queued pushes, live command output, finished jobs and deferred sidebar/registry refreshes.
 
 The GUI frame loop is therefore:
 
@@ -77,7 +77,7 @@ All visual defaults live in `imp::configure(ctx)`, called once before the first 
 The window itself is not unit-tested (it is egui's job to paint), but the two things that can regress are covered headlessly — no window, GPU or event loop:
 
 - `gui::imp::tests::frame_paints_the_tui_regions` builds a `Gui` with stub core symbols, runs one frame through `egui::Context::run` on an in-memory `RawInput`, walks the returned shapes for text, and asserts the prompt row, sidebar header, sidebar entry and log lines were painted.
-- `submitted_line_echoes_into_the_log` asserts Enter runs through `App::submit` and the `tc> …` echo line appears.
+- `submitted_line_echoes_into_the_log` asserts Enter runs through `App::submit` and the `tc/ …` echo line appears.
 - `gui_view` tests pin the 26-cell sidebar width and that every log line kind keeps a distinct colour.
 - `sidebar_cursor_marks_the_focused_row` asserts the `> ` gutter appears only while the sidebar owns the keyboard and that typing releases it.
 - `info_dialog_paints_as_a_window` asserts a registry dialog is a real window with its title and body.

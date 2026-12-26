@@ -1,0 +1,1132 @@
+# Issue regression scenarios parsed at runtime by crates/tester/src/issue/scenarios.rs.
+scenarios:
+  - issue: 1
+    title: "host version checked when loading a plugin"
+    kind: source
+    file: "crates/cli-core/src/plugins.rs"
+    needle: "check_host_version"
+  - issue: 2
+    title: "srv-standard mirrors the cli-standard layout"
+    kind: source
+    file: "crates/plugins/srv-standard/src/lib.rs"
+    needle: "mod handlers"
+  - issue: 3
+    title: "muting a member silences them"
+    kind: live
+    check: "s3_mute"
+  - issue: 4
+    title: "join notifications are pushed"
+    kind: live
+    check: "s4_join_push"
+  - issue: 5
+    title: "omit @IP when the name is unique"
+    kind: live
+    check: "s5_omit_ip"
+  - issue: 6
+    title: "`cd /` keeps the root name"
+    kind: live
+    check: "s6_cd_root"
+  - issue: 7
+    title: "msg falls back to the editor"
+    kind: source
+    file: "crates/plugins/cli-standard/src/commands/msg.rs"
+    needle: "crate::editor::open"
+  - issue: 8
+    title: "moderator count is per-mod"
+    kind: live
+    check: "s8_mod_count"
+  - issue: 9
+    title: "`away off` clears presence"
+    kind: live
+    check: "s9_away_off"
+  - issue: 10
+    title: "generated files carry and drop the cmd-gen tag"
+    kind: source
+    file: "crates/helper/cmd-gen/src/main.rs"
+    needle: "AUTO_GENERATED_TAG"
+  - issue: 11
+    title: "srv-standard uses plugin entry points"
+    kind: source
+    file: "crates/plugins/srv-standard/src/lib.rs"
+    needle: "on_init_plugin"
+  - issue: 12
+    title: "remote filesystem"
+    kind: live
+    check: "s12_remote_fs"
+  - issue: 13
+    title: "`create_freq -n` makes a mod-free freq"
+    kind: live
+    check: "s13_no_mod"
+  - issue: 14
+    title: "omit IP in command parameters"
+    kind: live
+    check: "s14_omit_ip_params"
+  - issue: 15
+    title: "pushes arrive over the long connection"
+    kind: live
+    check: "s15_push_no_poll"
+  - issue: 16
+    title: "show options reflects the real registry"
+    kind: cli
+    check: "c16_show_options"
+  - issue: 17
+    title: "--tui flag"
+    kind: source
+    file: "crates/cli/src/main_entry.rs"
+    needle: "--tui"
+  - issue: 18
+    title: "workspaces are independent environments"
+    kind: cli
+    check: "c18_workspaces"
+  - issue: 19
+    title: "notification coverage"
+    kind: live
+    check: "s19_notify_full"
+  - issue: 20
+    title: "QUIET suppresses pushes"
+    kind: cli
+    check: "c20_quiet"
+  - issue: 21
+    title: "upload/download a directory"
+    kind: live
+    check: "s21_upload_dir"
+  - issue: 22
+    title: "scheduled messages"
+    kind: live
+    check: "s22_schedule"
+  - issue: 23
+    title: "`show plugins`"
+    kind: cli
+    check: "c23_show_plugins"
+  - issue: 24
+    title: "cannot call yourself"
+    kind: live
+    check: "s24_call_self"
+  - issue: 25
+    title: "call only works inside a freq"
+    kind: live
+    check: "s25_call_needs_freq"
+  - issue: 26
+    title: "ignore/unignore"
+    kind: live
+    check: "s26_ignore"
+  - issue: 27
+    title: "session manager"
+    kind: cli
+    check: "c27_sessions"
+  - issue: 28
+    title: "completions"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::completes_command_prefix"
+  - issue: 29
+    title: "`disband -f`"
+    kind: live
+    check: "s29_disband_force"
+  - issue: 30
+    title: "call cooldown"
+    kind: live
+    check: "s30_call_cooldown"
+  - issue: 31
+    title: "namespace unload really unloads"
+    kind: cli
+    check: "c31_namespace_cycle"
+  - issue: 32
+    title: "log on/off and levels"
+    kind: cli
+    check: "c32_logs"
+  - issue: 33
+    title: "heartbeat command removed"
+    kind: cli
+    check: "c33_no_heartbeat"
+  - issue: 34
+    title: "msg delivers"
+    kind: live
+    check: "s34_msg"
+  - issue: 35
+    title: "`freq_info` defaults to the current freq"
+    kind: live
+    check: "s35_freq_info_default"
+  - issue: 36
+    title: "remote name equal to a directory name"
+    kind: live
+    check: "s36_name_clash"
+  - issue: 37
+    title: "`shell` command"
+    kind: cli
+    check: "c37_shell"
+  - issue: 38
+    title: "more remote file commands"
+    kind: live
+    check: "s38_more_fs"
+  - issue: 39
+    title: "TUI gates connection-dependent commands"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::form_action_blocked_when_not_connected"
+  - issue: 40
+    title: "TUI gates connection-dependent commands"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::needs_connection_classifies_cloud_and_local"
+  - issue: 41
+    title: "TUI menu entries are classified correctly"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::builtin_groups_hold_only_exit_and_info_dialogs"
+  - issue: 42
+    title: "TUI confirms destructive commands"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::dangerous_command_opens_confirm_without_running"
+  - issue: 43
+    title: "PREFER_COMMAND_LINE is honoured"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::effective_option_session_overrides_global"
+  - issue: 44
+    title: "chat history scrolls"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::chat_offset_follows_bottom_then_backtracks"
+  - issue: 45
+    title: "chat history scrolls"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::chat_scroll_clamps_at_zero"
+  - issue: 46
+    title: "all commands reachable from the interface"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::registry_form_spec_matches_single_and_compound_commands"
+  - issue: 47
+    title: "registered option registry"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::completes_registered_option_prefix_case_insensitive"
+  - issue: 48
+    title: "completion popup window"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::completion_view_shows_all_when_fewer_than_view"
+  - issue: 49
+    title: "REPL echoes the typed command"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tests::repl_echo_line_prefixes_command"
+  - issue: 50
+    title: "startup progress does not flicker"
+    kind: cli
+    check: "kind_banner"
+  - issue: 51
+    title: "prefer-cli prefills instead of running"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::form_action_prefills_when_prefer_cli"
+  - issue: 52
+    title: "modal width fits its title"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::info_dialog_button_is_centered_and_focused"
+  - issue: 53
+    title: "history recall and popup scrolling"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::history_prev_recalls_older_commands"
+  - issue: 54
+    title: "IPv4 clients reach the wildcard listener"
+    kind: live
+    check: "s54_ipv4_reachable"
+  - issue: 55
+    title: "Tab accepts a completion"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::tab_accept_completion_keeps_focus_in_input"
+  - issue: 56
+    title: "first RPC after connect does not abort"
+    kind: live
+    check: "s56_first_rpc"
+  - issue: 57
+    title: "built-in help opens a modal"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::builtin_help_opens_modal_not_log"
+  - issue: 58
+    title: "local-path completions"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::local_candidates_filters_and_marks_dirs"
+  - issue: 59
+    title: "upload reports failure outside a freq"
+    kind: live
+    check: "s59_upload_requires_freq"
+  - issue: 60
+    title: "help modal and Help menu"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::builtin_about_copyright_open_dialogs"
+  - issue: 61
+    title: "debug auto-connect seed"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::nickname_is_hf_two_lowercase_letters"
+  - issue: 62
+    title: "popup wheel scrolling"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::completion_window_follows_highlight_up"
+  - issue: 63
+    title: "missing args open the form"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::missing_arg_command_opens_form_when_not_prefer_cli"
+  - issue: 64
+    title: "info modal fits content"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::enter_on_info_button_closes_dialog"
+  - issue: 65
+    title: "kernel-level test injection"
+    kind: unit
+    pkg: "edit-tui"
+    target: "lib"
+    filter: "tui::testing_harness_tests::snapshot_reads_label_text_layout_and_focus"
+  - issue: 66
+    title: "commands run off the UI thread"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::command_dispatched_to_worker_runs_off_ui_thread"
+  - issue: 67
+    title: "Ctrl+C interrupts a running command"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::fire_interrupt_signals_core_and_notifies"
+  - issue: 68
+    title: "events pushed over the persistent connection"
+    kind: live
+    check: "s68_push_login"
+  - issue: 69
+    title: "roster includes members already in the freq"
+    kind: live
+    check: "s69_roster_after_join"
+  - issue: 70
+    title: "alternate-screen restore around subprocesses"
+    kind: unit
+    pkg: "edit-tui"
+    target: "lib"
+    filter: "tui::testing_harness_tests::force_full_redraw_emits_full_screen_output"
+  - issue: 71
+    title: "REPL banner and prompt"
+    kind: cli
+    check: "c71_banner"
+  - issue: 72
+    title: "subcommand completion advances"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::accept_subcommand_advances_past_separator"
+  - issue: 73
+    title: "results refresh without an extra keypress"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::background_refresh_stays_silent_but_typed_command_echoes"
+  - issue: 74
+    title: "dialog layout and credits"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::copyright_text_names_hfunction_author"
+  - issue: 75
+    title: "dialog close button and scroll track"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::esc_through_kernel_closes_confirm_dialog"
+  - issue: 76
+    title: "confirm button, completion, sessions, wheel"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::enter_on_confirm_button_confirms_dialog"
+  - issue: 77
+    title: "terminal hook ABI alignment"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "terminal_hooks::tests::hooks_run_when_registered_and_are_noop_when_cleared"
+  - issue: 213
+    title: "cli-first REPL dispatch runs the register_hook chain"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "run_commands::tests::cli_first_dispatch_runs_hook_chain"
+  - issue: 214
+    title: "release ships the transparent icon and embeds it on Windows"
+    kind: unit
+    pkg: "tester"
+    target: "bins"
+    filter: "issue::cases::issue_214::icon_assets_and_release_packaging"
+  - issue: 214
+    title: "Windows host builds embed the application icon"
+    kind: source
+    file: "crates/cli/build.rs"
+    needle: "winresource"
+  - issue: 215
+    title: "Ctrl+Z / Ctrl+Y undo and redo in the TUI prompt"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::ctrl_z_and_ctrl_y_undo_and_redo_the_input"
+  - issue: 215
+    title: "Ctrl+Z / Ctrl+Y undo and redo in the GUI prompt"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "gui::imp::tests::ctrl_z_and_ctrl_y_undo_and_redo_the_prompt"
+  - issue: 215
+    title: "GUI shows the root completion popup without an anchor"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "gui::imp::tests::root_completions_pop_without_an_anchor"
+  - issue: 211
+    title: "moderation actions notify the operated-on target"
+    kind: unit
+    pkg: "srv-standard"
+    target: "lib"
+    filter: "handlers::moderation::tests::moderation_actions_notify_the_operated_target"
+  - issue: 212
+    title: "a disabled front-end reports it in plain localized text"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "frontend_msg::tests::debug_builds_name_the_cargo_feature"
+  - issue: 212
+    title: "the disabled-front-end text goes through the host dictionary"
+    kind: source
+    file: "crates/cli/src/frontend_msg.rs"
+    needle: "cli.frontend.disabled"
+  - issue: 210
+    title: "status bar drops the sound/quiet segment"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "statusbar::tests::compose_line_has_no_sound_or_quiet_segment"
+  - issue: 210
+    title: "status bar timestamp renders human or raw"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "statusbar::tests::timestamp_renders_human_or_raw"
+  - issue: 210
+    title: "a failed frequency join leaves the status-bar snapshot alone"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::failed_join_keeps_the_previous_freq_snapshot"
+  - issue: 210
+    title: "clicking the status row toggles the timestamp"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::clicking_the_status_row_queues_a_clock_toggle"
+  - issue: 210
+    title: "the wheel over the sidebar does not scroll the chat log"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::wheel_over_the_sidebar_does_not_scroll_the_chat_log"
+  - issue: 209
+    title: "inline option=value applies temporarily and is restored"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "run_commands::tests::inline_options_apply_temporarily_and_restore"
+  - issue: 209
+    title: "unknown inline option is rejected"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "run_commands::tests::run_command_rejects_unknown_inline_option"
+  - issue: 209
+    title: "bare input routing follows PREFER_NAKED_COMMANDS"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "input_route::tests::plain_input_is_a_message_when_naked_commands_are_off"
+  - issue: 209
+    title: "TUI submit routes bare input to message or command"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::bare_input_is_a_literal_message_when_naked_commands_are_off"
+  - issue: 209
+    title: "inline option prefix keeps builtin detection"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::inline_option_prefix_keeps_builtin_detection"
+  - issue: 209
+    title: "msg without text opens a multi-line form"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::msg_without_text_opens_multiline_form_unless_external_editor_is_preferred"
+  - issue: 209
+    title: "multi-line form inserts newlines and submits on Ctrl+Enter"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::multiline_form_field_inserts_newlines_and_ctrl_enter_submits"
+  - issue: 215
+    title: "command YAML aliases route to the real subcommand"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "alias_tests::yaml_aliases_route_to_the_real_subcommand"
+  - issue: 208
+    title: "savedInstance put/get/list/delete round-trip under saved_instances/"
+    kind: unit
+    pkg: "tc-common"
+    target: "lib"
+    filter: "saved_instance_tests::put_get_list_delete_round_trip"
+  - issue: 208
+    title: "savedInstance clears only the target plugin folder"
+    kind: unit
+    pkg: "tc-common"
+    target: "lib"
+    filter: "saved_instance_tests::clear_removes_the_whole_plugin_folder"
+  - issue: 208
+    title: "core savedInstance hooks round-trip and clear per plugin"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "saved_instances::tests::hooks_round_trip_under_the_base_and_clear_only_that_plugin"
+  - issue: 208
+    title: "received messages are saved to cli-standard savedInstance"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "saved_instances::tests::received_messages_are_recorded_under_cli_standard_and_capped"
+  - issue: 208
+    title: "closing a session marks the user offline but keeps freq membership"
+    kind: unit
+    pkg: "srv-standard"
+    target: "lib"
+    filter: "saved_state_tests::session_close_marks_offline_keeps_membership_and_notifies_others"
+  - issue: 208
+    title: "offline notification backlog survives and keeps order"
+    kind: unit
+    pkg: "srv-standard"
+    target: "lib"
+    filter: "saved_state_tests::offline_backlog_is_kept_and_flush_preserves_order_on_failure"
+  - issue: 208
+    title: "server state and backlog round-trip; restored users start offline"
+    kind: unit
+    pkg: "srv-standard"
+    target: "lib"
+    filter: "saved_state_tests::saved_state_round_trips_and_restores_users_offline"
+  - issue: 208
+    title: "session lifecycle events reach registered callbacks"
+    kind: unit
+    pkg: "srv-core"
+    target: "lib"
+    filter: "sessions::tests::session_event_reaches_registered_callbacks"
+  - issue: 208
+    title: "plugin terminate is declared in the std command tree"
+    kind: source
+    file: "crates/plugins/cli-standard/commands.yaml"
+    needle: "name: terminate"
+  - issue: 208
+    title: "background no longer sends leave_freq"
+    kind: source
+    file: "crates/plugins/cli-standard/src/commands/background.rs"
+    needle: "rpc(\"leave_freq\""
+    present: false
+  - issue: 208
+    title: "macros are saved into cli-standard savedInstance"
+    kind: source
+    file: "crates/cli-core/src/macros.rs"
+    needle: "SAVED_MACROS_KEY"
+  - issue: 208
+    title: "plugin terminate clears the saved instance"
+    kind: source
+    file: "crates/plugins/cli-standard/src/commands/plugin/terminate.rs"
+    needle: "saved_instance_clear"
+  - issue: 78
+    title: "license dialog shows flat text"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::builtin_license_opens_plain_dialog"
+  - issue: 79
+    title: "LICENSE uses ASCII quotes"
+    kind: source
+    file: "LICENSE"
+    needle: "“"
+    present: false
+  - issue: 80
+    title: "roster is fresh after kick"
+    kind: live
+    check: "s80_roster_after_kick"
+  - issue: 81
+    title: "focus returns to the input after accepting"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::refocus_after_accept_returns_focus_to_input"
+  - issue: 82
+    title: "sidebar marks the current session"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::reconcile_parses_session_list_current_and_background"
+  - issue: 83
+    title: "collapsible sidebar sections"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::sidebar_section_header_collapses_and_expands_on_click"
+  - issue: 84
+    title: "sidebar headers keep their colour"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::registry_sidebar_renders_sections_and_dispatches_snapshot"
+  - issue: 85
+    title: "arg positions do not suggest every command"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::no_command_names_after_command_without_arg_source"
+  - issue: 86
+    title: "repaint after an external subprocess"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::tui_frame_snapshot_reads_sidebar_without_tty"
+  - issue: 87
+    title: "plugin grouping and sidebar insert"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::append_entry_to_input_adds_space_separated_name"
+  - issue: 88
+    title: "generated tags and cmd-gen routing"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_commands::tests::hidden_command_is_not_listed_as_completion"
+  - issue: 89
+    title: "silence scoped to background refreshes"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::info_command_prints_to_log_when_prefer_cli_and_pops_dialog_otherwise"
+  - issue: 90
+    title: "no leaked background-refresh lines"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::drain_background_honors_silent_flag"
+  - issue: 91
+    title: "form tests do not race on shared stubs"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::form_argv_join_omits_empty_password"
+  - issue: 92
+    title: "minimal example plugin"
+    kind: source
+    file: "crates/plugins/example/src/lib.rs"
+    needle: "tc_complete_arg"
+  - issue: 93
+    title: "global routing and registry teardown"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "plugins::tests::global_command_table_registers_and_unregisters"
+  - issue: 94
+    title: "unload clears cached menu groups"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::plugin_mutation_always_schedules_plugin_refresh"
+  - issue: 95
+    title: "completion from the core registry"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tests::repl_custom_arg_routes_to_plugin_callback"
+  - issue: 96
+    title: "help/about do not fall through"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::unknown_command_is_not_builtin"
+  - issue: 97
+    title: "`sleep` is not a host built-in"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_commands::tests::builtin_commands_listed_without_owner"
+  - issue: 98
+    title: "REPL stays on the main screen"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::builtin_exit_sets_flag"
+  - issue: 99
+    title: "flags are not positional args"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_commands::tests::flags_do_not_occupy_positional_arg_index"
+  - issue: 100
+    title: "unload leaves no stale candidates"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_commands::tests::detach_keeps_namespace_prefix_routing_and_completion"
+  - issue: 101
+    title: "namespace mount does not read namespaces.txt"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "plugins::tests::loaded_but_unmounted_is_not_routable_until_mounted"
+  - issue: 102
+    title: "dialog completion keeps focus"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::dialog_mouse_accept_completion_returns_focus_to_dialog_input"
+  - issue: 103
+    title: "Chinese/English i18n"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "i18n::tests::register_and_translate_picks_language_with_fallbacks"
+  - issue: 104
+    title: "clap about/help are localized"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "i18n_tests::help_metadata_entries_lookup_both_languages"
+  - issue: 105
+    title: "internal batches are not rejected as busy"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::silent_background_job_keeps_marker_after_completion"
+  - issue: 106
+    title: "locale auto-detection in Chinese"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "i18n::tests::parse_value_recognizes_chinese_aliases"
+  - issue: 107
+    title: "legacy load/unload marked deprecated"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "i18n_tests::deprecated_legacy_about_entries_both_languages"
+  - issue: 108
+    title: "mounted namespaces marked with `*`"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::sidebar_plugin_namespace_marks_active_with_star"
+  - issue: 109
+    title: "unused example plugins removed"
+    kind: source
+    file: "crates/plugins/ai-glm/Cargo.toml"
+    needle: "name"
+    present: false
+  - issue: 110
+    title: "plugin-local translations.toml"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "i18n_tests::four_language_lookup_sample"
+  - issue: 111
+    title: "restart reloads runtime state"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "restart::tests::request_sets_flag_then_take_clears_once"
+  - issue: 112
+    title: "content-addressed upload"
+    kind: unit
+    pkg: "srv-standard"
+    target: "lib"
+    filter: "storage::tests::store_chunk_rejects_mismatched_hash"
+  - issue: 113
+    title: "shell capture and finish line"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "commands::shell::tests::finish_line_formats_three_decimal_seconds_and_return_code"
+  - issue: 114
+    title: "headless no-pty test gate"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::tui_frame_snapshot_reads_sidebar_without_tty"
+  - issue: 115
+    title: "VFS persisted across sessions"
+    kind: live
+    check: "s115_persist_across_sessions"
+  - issue: 116
+    title: "regression: deprecated about entries"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "i18n_tests::deprecated_legacy_about_entries_both_languages"
+  - issue: 117
+    title: "regression: mounted namespace star"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::reconcile_plugins_from_core_marks_active_state"
+  - issue: 118
+    title: "detach keeps prefix routing"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::reconcile_plugins_from_core_clears_stale_star_after_detach"
+  - issue: 119
+    title: "collapse glyph under CJK titles"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::section_header_text_keeps_glyph_for_cjk_title"
+  - issue: 120
+    title: "static option-value completion"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_options::tests::builtin_language_and_yesno_seeds_have_static_values"
+  - issue: 121
+    title: "namespace alias subcommand completion"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_commands::tests::list_subcommands_expands_namespace_alias_to_top_level"
+  - issue: 122
+    title: "clap help follows LANGUAGE at runtime"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tests::i18n_lookup_en_zh_and_fallback"
+  - issue: 123
+    title: "Japanese and Traditional Chinese dictionaries"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "i18n_tests::zh_tw_and_ja_entries_populated"
+  - issue: 125
+    title: "release archives classify docs"
+    kind: source
+    file: ".github/workflows/release.yml"
+    needle: "docs/user"
+  - issue: 126
+    title: "tester crate and cargo aliases"
+    kind: source
+    file: ".cargo/config.toml"
+    needle: "runTest"
+  - issue: 127
+    title: "protos and i18n-build restructure"
+    kind: source
+    file: "crates/protos/standard-protos/Cargo.toml"
+    needle: "standard-protos"
+  - issue: 128
+    title: "tester never launches tc-client"
+    kind: source
+    file: "crates/tester/src/main.rs"
+    needle: "tc-client"
+    present: false
+  - issue: 129
+    title: "tester builds the workspace first"
+    kind: source
+    file: "crates/tester/src/main.rs"
+    needle: "\"--workspace\""
+  - issue: 130
+    title: "AES-256 transport encryption"
+    kind: unit
+    pkg: "net-frame"
+    target: "lib"
+    filter: "tests::encrypted_roundtrip_hides_plaintext"
+  - issue: 131
+    title: "ls does not glue the type letter to the name"
+    kind: live
+    check: "s131_ls_marks_dirs_with_a_slash"
+  - issue: 132
+    title: "unset option is not an unknown key"
+    kind: cli
+    check: "c132_absent_keys"
+  - issue: 147
+    title: "server access refusal explains itself to the client"
+    kind: live
+    check: "s147_refusal_reaches_the_client"
+  - issue: 153
+    title: "msg completion excludes the current user"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::member_completion_excludes_own_nickname"
+  - issue: 154
+    title: "built info shows detached hash instead of no branch"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tests::branch_label_strips_prefix_and_falls_back_to_detached_hash"
+  - issue: 156
+    title: "QUIET mutes pushes but not the user's own command result"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "print_content::tests::own_command_output_survives_quiet"
+  - issue: 155
+    title: "missing translation falls back to generic text without leaking the key"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "i18n::tests::missing_key_never_echoes_the_key"
+  - issue: 157
+    title: "Up/Down drive completion; Shift+Up/Down walk history"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::arrow_keys_split_completion_from_history"
+  - issue: 159
+    title: "registered options expose owner and description"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_options::tests::detailed_rows_expose_owner_and_description"
+  - issue: 160
+    title: "Windows-style aliases route to the file-operation commands"
+    kind: live
+    check: "s160_windows_aliases"
+  - issue: 162
+    title: "server shutdown notice maps to a friendly client message"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "network::tests::shutdown_frame_maps_to_the_server_message"
+  - issue: 179
+    title: "tcmd scaffolds client and server plugin templates"
+    kind: unit
+    pkg: "tcmd"
+    target: "bins"
+    filter: "scaffold::tests::cli_scaffold_creates_commented_templates_and_registers_member"
+  - issue: 161
+    title: "srv-core exports run the before/on/after hook chain"
+    kind: unit
+    pkg: "srv-core"
+    target: "lib"
+    filter: "channels::tests::has_channel_handler_runs_registered_after_hook"
+  - issue: 163
+    title: "tcsrvinit supports optional port and portable data dir mode"
+    kind: unit
+    pkg: "srv"
+    target: "bins"
+    filter: "init::tests::port_and_data_dir_merge_and_unknown_mode_is_rejected"
+  - issue: 149
+    title: "project conventions live in AGENTS.md"
+    kind: source
+    file: "AGENTS.md"
+    needle: "conventions"
+  - issue: 150
+    title: "per-issue tests split REPL and TUI scenarios"
+    kind: source
+    file: "crates/tester/src/issue/scenarios.rs"
+    needle: "pub enum Frontend"
+  - issue: 151
+    title: "sweep record for the closed checklist items"
+    kind: source
+    file: "docs/checklist-status.md"
+    needle: "#149-#151"
+  - issue: 152
+    title: "four-language dictionary completeness"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "i18n_tests::four_language_lookup_sample"
+  - issue: 158
+    title: "interpolated messages use formatted strings"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "i18n::tests::register_and_translate_picks_language_with_fallbacks"
+  - issue: 164
+    title: "plugin search order: exe/plugins, exe, data dir"
+    kind: source
+    file: "crates/cli-core/src/plugins.rs"
+    needle: "add_path(dir.join(\"plugins\"))"
+  - issue: 165
+    title: "rc files: #If mode gates and brace blocks"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "rc::tests::mode_gate_applies_to_next_command_or_block"
+  - issue: 166
+    title: "PORTABLE keeps the data dir under the cwd"
+    kind: source
+    file: "crates/plugins/cli-standard/src/local.rs"
+    needle: "PORTABLE"
+  - issue: 167
+    title: "source and mksource rc-file commands"
+    kind: source
+    file: "crates/plugins/cli-standard/src/commands/mksource.rs"
+    needle: "mksource"
+  - issue: 168
+    title: "LOGLEVEL option and log file under the data dir"
+    kind: source
+    file: "crates/plugins/cli-standard/src/lib.rs"
+    needle: "LOGLEVEL"
+  - issue: 169
+    title: "one enable-tui flag and commands.yaml command type"
+    kind: source
+    file: "crates/cli/src/tui_off.rs"
+    needle: "enable-tui"
+  - issue: 170
+    title: "shared helpers live once in tc-common"
+    kind: source
+    file: "crates/tc-common/src/lib.rs"
+    needle: "pub fn expand_path"
+  - issue: 171
+    title: "deprecated pb_len removed from PluginMetadata"
+    kind: source
+    file: "crates/cli-core-types/src/plugins.rs"
+    needle: "pb_len"
+    present: false
+  - issue: 172
+    title: "startup state is visible to plugins while rc runs"
+    kind: source
+    file: "crates/cli/src/main_repl.rs"
+    needle: "set_startup_state"
+  - issue: 173
+    title: "sidebar entries register click and double-click actions"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::sidebar_section_header_collapses_and_expands_on_click"
+  - issue: 174
+    title: "sidebar/statusbar toggles and alias rename"
+    kind: source
+    file: "crates/plugins/cli-standard/src/menu.rs"
+    needle: "#174"
+  - issue: 175
+    title: "unified file picker style and simple connect form"
+    kind: source
+    file: "crates/plugins/cli-standard/src/forms.rs"
+    needle: "LOCAL_PATH"
+  - issue: 176
+    title: "smaller binaries via fat LTO and stripping"
+    kind: source
+    file: "Cargo.toml"
+    needle: "lto = \"fat\""
+  - issue: 177
+    title: "remote edit locks, view does not lock"
+    kind: source
+    file: "crates/plugins/srv-standard/src/handlers/fs/mod.rs"
+    needle: "handle_lock_file"
+  - issue: 178
+    title: "packets.yaml grouping with a generated packets.lock"
+    kind: source
+    file: "crates/plugins/srv-standard/src/lib.rs"
+    needle: "packets_lock_matches_generated_table"
+  - issue: 180
+    title: "translation plugins load data-dir dictionaries"
+    kind: unit
+    pkg: "translation-cli"
+    target: "lib"
+    filter: "dict::tests::parse_dict_reads_entries_and_rejects_empty_keys"
+  - issue: 181
+    title: "tcpm registry, install and remove over channels"
+    kind: unit
+    pkg: "tcpm-srv"
+    target: "lib"
+    filter: "registry::tests::list_install_and_remove_roundtrip"
+  - issue: 182
+    title: "tcpm update channels and reserved core names"
+    kind: source
+    file: "crates/plugins/cli-standard/src/commands/tcpm/update.rs"
+    needle: "nightly"
+  - issue: 183
+    title: "the website lives in its own repository"
+    kind: source
+    file: "docs/client/user/README.md"
+    needle: "terminal-chat-web"
+  - issue: 184
+    title: "feedback endpoint option and crash recall"
+    kind: source
+    file: "crates/plugins/cli-standard/src/commands/feedback.rs"
+    needle: "FEEDBACK"
+  - issue: 185
+    title: "enable-gui window and the three-build matrix"
+    kind: source
+    file: "crates/cli/src/gui/imp_a.rs"
+    needle: "eframe"
+  - issue: 186
+    title: "README and three-layer docs kept in sync"
+    kind: source
+    file: "docs/client/user/README.md"
+    needle: "gui.md"
+  - issue: 216
+    title: "release workflow includes a native Linux ARM64 build"
+    kind: unit
+    pkg: "tester"
+    target: "bins"
+    filter: "issue::cases::issue_216::release_workflow_builds_linux_arm64"
+  - issue: 217
+    title: "SECURITY.md and CONTRIBUTING.md are complete and linked"
+    kind: unit
+    pkg: "tester"
+    target: "bins"
+    filter: "issue::cases::issue_217::security_and_contributing_docs_are_complete"
+  - issue: 218
+    title: "release workflow can backfill assets for an existing tag"
+    kind: unit
+    pkg: "tester"
+    target: "bins"
+    filter: "issue::cases::issue_218::release_workflow_can_backfill_existing_tag"
+  - issue: 219
+    title: "VERIFY_SERVER_CERTIFICATE validates server certificates"
+    kind: unit
+    pkg: "net-frame"
+    target: "lib"
+    filter: "cert::tests::signed_certificate_verifies_for_loopback_hosts"
+  - issue: 219
+    title: "certificate options are registered"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "option_tests::verify_certificate_options_are_registered"

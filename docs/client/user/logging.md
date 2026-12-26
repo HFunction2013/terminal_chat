@@ -5,11 +5,11 @@ The client can record what it does into a log file. Logging is off until you tur
 ## Turning it on and off
 
 ```
-tc> log on          # start recording at the current level (info by default)
-tc> log verbose     # start recording and include connection and push traffic
-tc> log silly       # most detail; useful when reporting a bug
-tc> log error       # keep only failures
-tc> log off         # stop recording
+tc/ log on          # start recording at the current level (info by default)
+tc/ log verbose     # start recording and include connection and push traffic
+tc/ log silly       # most detail; useful when reporting a bug
+tc/ log error       # keep only failures
+tc/ log off         # stop recording
 ```
 
 `logs` is an accepted alias for `log`, so older habits and older scripts keep working.

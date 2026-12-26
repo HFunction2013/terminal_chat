@@ -22,14 +22,14 @@ The three must come from the same build; the host loads the two libraries from t
 
 # 2. In another terminal, point a client at it
 tccli
-tc> setg USERNAME tester
-tc> setg SERVER 127.0.0.1
-tc> connect
+tc/ setg USERNAME tester
+tc/ setg SERVER 127.0.0.1
+tc/ connect
 
 # 3. Create a frequency and talk
-tc> create general
-tc> join general
-tc> msg hello everyone
+tc/ create general
+tc/ join general
+tc/ msg hello everyone
 ```
 
 After step 1 the server prints:

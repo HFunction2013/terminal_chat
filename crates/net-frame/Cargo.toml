@@ -14,6 +14,10 @@ aes-gcm = { workspace = true }
 x25519-dalek = { workspace = true }
 hkdf = { workspace = true }
 sha2 = { workspace = true }
+webpki-roots = "1.0"
+rustls-pki-types = { version = "1.15", features = ["std"] }
+rustls-webpki = { version = "0.103", default-features = false, features = ["std", "ring"] }
+ring = "0.17"
 
 [lints]
 workspace = true

@@ -180,7 +180,11 @@ use net_frame::frame_type;
 use net_frame::{SessionCipher, TcpFramed};
 
 /// 处理单个客户端连接：握手 → 会话注册 → 帧循环 → 断开清理。
-fn handle_client(stream: TcpStream, symbols: SrvSymbols) {
+fn handle_client(
+    stream: TcpStream,
+    symbols: SrvSymbols,
+    certificate: Option<Arc<net_frame::cert::ServerIdentity>>,
+) {
     let peer = match stream.peer_addr() {
         Ok(a) => a.to_string(),
         Err(_) => "unknown".to_string(),
@@ -212,27 +216,54 @@ fn handle_client(stream: TcpStream, symbols: SrvSymbols) {
                     // 协商会话密钥：客户端公钥 → 服务端临时密钥对 → HKDF 派生双向 AES-256 密钥。
                     match negotiate_keys(&req.ecdh_pubkey) {
                         Ok((server_public, keys)) => {
-                            let welcome = crate::i18n::t("srv.welcome")
-                                .replace("{user}", &username)
-                                .replace("{ip}", &peer_ip(&peer));
-                            let resp = protos::connect::ConnectResponse {
-                                status: protos::connect::ConnectStatus::ConnectSuccess as i32,
-                                message: Some(welcome),
-                                ecdh_pubkey: server_public.to_vec(),
+                            let transcript = net_frame::cert::certificate_transcript(
+                                &req.ecdh_pubkey,
+                                &server_public,
+                            );
+                            let signed = match &certificate {
+                                Some(identity) => identity.sign(&transcript).map(|signature| {
+                                    (identity.leaf().to_vec(), identity.intermediates(), signature)
+                                }),
+                                None => Ok((Vec::new(), Vec::new(), Vec::new())),
                             };
-                            // 握手帧必须保持明文，故在装配密钥之前写出。
-                            match framed
-                                .write_frame(frame_type::CONNECT_RESPONSE, &resp.encode_to_vec())
-                            {
-                                Ok(()) => {
-                                    session_keys = Some(keys);
-                                    true
+                            match signed {
+                                Ok((
+                                    server_certificate,
+                                    certificate_chain,
+                                    handshake_signature,
+                                )) => {
+                                    let welcome = crate::i18n::t("srv.welcome")
+                                        .replace("{user}", &username)
+                                        .replace("{ip}", &peer_ip(&peer));
+                                    let resp = protos::connect::ConnectResponse {
+                                        status: protos::connect::ConnectStatus::ConnectSuccess
+                                            as i32,
+                                        message: Some(welcome),
+                                        ecdh_pubkey: server_public.to_vec(),
+                                        server_certificate,
+                                        certificate_chain,
+                                        handshake_signature,
+                                    };
+                                    // 握手帧必须保持明文，故在装配密钥之前写出。
+                                    match framed.write_frame(
+                                        frame_type::CONNECT_RESPONSE,
+                                        &resp.encode_to_vec(),
+                                    ) {
+                                        Ok(()) => {
+                                            session_keys = Some(keys);
+                                            true
+                                        }
+                                        Err(e) => {
+                                            srv_log!(
+                                                Level::Info,
+                                                "[srv] failed to write ConnectResponse to {peer}: {e}"
+                                            );
+                                            false
+                                        }
+                                    }
                                 }
                                 Err(e) => {
-                                    srv_log!(
-                                        Level::Info,
-                                        "[srv] failed to write ConnectResponse to {peer}: {e}"
-                                    );
+                                    srv_log!(Level::Info, "[srv] certificate signing failed: {e}");
                                     false
                                 }
                             }
@@ -441,6 +472,9 @@ fn refuse_connection(stream: TcpStream, peer: &str) {
         status: protos::connect::ConnectStatus::ConnectError as i32,
         message: Some(crate::i18n::t("srv.refused.policy").to_string()),
         ecdh_pubkey: Vec::new(),
+        server_certificate: Vec::new(),
+        certificate_chain: Vec::new(),
+        handshake_signature: Vec::new(),
     };
     if let Err(err) = framed.write_frame(frame_type::CONNECT_RESPONSE, &resp.encode_to_vec()) {
         srv_log!(Level::Warn, "[srv] failed to send the refusal to {peer}: {err}");
@@ -497,6 +531,19 @@ fn main() -> Result<()> {
     logging::init();
     srv_log!(Level::Info, "{}", welcome_text());
     srv_log!(Level::Info, "[srv] config: {}", config.describe());
+    let certificate = match &config.certificate {
+        Some(cfg) => {
+            let cert_pem = std::fs::read_to_string(&cfg.cert)
+                .with_context(|| format!("failed to read certificate {}", cfg.cert.display()))?;
+            let key_pem = std::fs::read_to_string(&cfg.key)
+                .with_context(|| format!("failed to read private key {}", cfg.key.display()))?;
+            let identity = net_frame::cert::ServerIdentity::from_pem(&cert_pem, &key_pem)
+                .with_context(|| format!("invalid certificate/key in {}", cfg.cert.display()))?;
+            srv_log!(Level::Info, "[srv] server certificate loaded from {}", cfg.cert.display());
+            Some(Arc::new(identity))
+        }
+        None => None,
+    };
 
     // 插件清单来自配置；缺省或为空时回退到 srv_standard。
     for name in &config.plugins {
@@ -589,7 +636,8 @@ fn main() -> Result<()> {
                     _ => {}
                 }
                 let symbols = symbols;
-                thread::spawn(move || handle_client(stream, symbols));
+                let certificate = certificate.clone();
+                thread::spawn(move || handle_client(stream, symbols, certificate));
             }
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
                 thread::sleep(Duration::from_millis(50));

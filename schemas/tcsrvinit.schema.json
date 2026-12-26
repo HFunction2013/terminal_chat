@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/HFunction2013/terminal_chat/schemas/tcsrvinit.schema.json",
   "title": "tcsrvinit.toml",
-  "description": "Server startup configuration: plugins, access policy, optional port and data-directory mode.",
+  "description": "Server startup configuration: plugins, access policy, optional port, data-directory mode, and server certificate.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -58,6 +58,27 @@
         "non_portable"
       ],
       "description": "Data directory mode: non_portable keeps TC_SRV_DATA_DIR / ~/.terminal_chat/server; portable uses terminal_chat next to the executable."
+    },
+    "certificate": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional server X.509 certificate presented during the handshake (PEM; leaf first).",
+      "properties": {
+        "cert": {
+          "type": "string",
+          "minLength": 1,
+          "description": "PEM file with the server leaf certificate and optional intermediates."
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "PKCS#8 private key PEM file matching the leaf certificate."
+        }
+      },
+      "required": [
+        "cert",
+        "key"
+      ]
     }
   }
 }

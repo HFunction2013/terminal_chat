@@ -133,23 +133,23 @@ fn snapshot(sink: &Arc<Mutex<Vec<u8>>>, from: usize) -> String {
     strip_echo(&strip_ansi(&String::from_utf8_lossy(slice)))
 }
 
-/// Human-visible text including the `tc> …` echo lines.
+/// Human-visible text including the `tc/ …` echo lines.
 fn snapshot_echoed(sink: &Arc<Mutex<Vec<u8>>>, from: usize) -> String {
     let buf = sink.lock().unwrap();
     let slice = if from <= buf.len() { &buf[from..] } else { &buf[..] };
     strip_ansi(&String::from_utf8_lossy(slice))
 }
 
-/// Remove the REPL's own `tc> …` echo lines.
+/// Remove the REPL's own `tc/ …` echo lines.
 ///
-/// In pipe mode the host echoes every typed line as `tc> <line>` before the
+/// In pipe mode the host echoes every typed line as `tc/ <line>` before the
 /// command output. Leaving it in would let an assertion match its own command
 /// (for example looking for `hello` in `msg -m hello`), so observations drop
 /// those lines.
 fn strip_echo(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for line in text.split_inclusive('\n') {
-        if line.trim_start().starts_with("tc>") {
+        if line.trim_start().starts_with("tc/") {
             continue;
         }
         out.push_str(line);
@@ -357,7 +357,7 @@ impl Client {
 
     /// Send `line` and require `needle` in the echoed output it produces.
     ///
-    /// Prompt and echo checks need the `tc> <line>` prefix, which `run` strips
+    /// Prompt and echo checks need the `tc/ <line>` prefix, which `run` strips
     /// so assertions cannot match their own command.
     pub fn run_with_echo(&mut self, line: &str, needle: &str) -> Result<String> {
         let mark = self.mark();

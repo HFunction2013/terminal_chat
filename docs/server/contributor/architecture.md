@@ -6,7 +6,7 @@ The server is the same **host + core library + plugin** pattern as the client, w
 
 1. `tcsrv` resolves the `srv_core` library (`which_dylib`), loads it, and binds the `srv_core` symbols it needs: `load_plugin`, `on_recieve_packet`, `add_session`, `remove_session`, `session_count`, `tc_srv_pusher_register`, `tc_srv_pusher_unregister`.
 2. The logging module creates `<data>/logs/<date>/<pid>-<starttime>.log` and installs the level filter; from here every host line goes to stdout **and** the file.
-3. The `init` module merges `<data>/tcsrvinit.toml` and `./tcsrvinit.toml` (later wins per key) into `{ plugins, access }`. A parse or validation error exits here — see [the user guide](../user/configuration.md) for the grammar.
+3. The `init` module merges `<data>/tcsrvinit.toml` and `./tcsrvinit.toml` (later wins per key) into `{ plugins, access, port, data_dir, certificate }`. A parse or validation error exits here — see [the user guide](../user/configuration.md) for the grammar.
 4. Each name in `plugins` goes through `load_plugin`; the plugin registers its channels in `on_init_plugin`. An empty list falls back to `srv_standard`. The first failure exits non-zero.
 5. The listener binds `[::]:<port>` (argument → `SRV_PORT` → 50051).
 6. The accept loop starts. For each connection the peer address is checked against the access policy **before** the thread is spawned: a denied peer is closed on the spot, so it never reaches the handshake and never creates a session. Each accepted connection gets its own thread.
@@ -28,7 +28,7 @@ Because each connection has its own reader, handlers for different sessions run 
 
 `crates/net-frame` owns the handshake and cipher state. The server performs the same ECDH steps as the client, installs directional AES-256-GCM ciphers into `TcpFramed`, and from then on every `read_frame` / `write_frame` is transparently encrypted. Neither `srv-core` nor a plugin ever handles ciphertext or keys; they only see decoded protobuf bytes.
 
-The handshake frames themselves are plaintext by design (the client must learn the server's ephemeral key), which is why the docs warn about the connecting identity being observable and recommend tunnelling when that matters.
+The handshake frames themselves are plaintext by design (the client must learn the server's ephemeral key), which is why the docs warn about the connecting identity being observable and recommend tunnelling when that matters. When `[certificate]` is configured, `srv` loads the certificate chain and PKCS#8 key at startup and signs the handshake transcript with `net_frame::cert::ServerIdentity`; the verification side lives in `net-frame` and is enabled by the client option `VERIFY_SERVER_CERTIFICATE`.
 
 ## Packet routing
 

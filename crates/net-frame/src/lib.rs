@@ -17,6 +17,8 @@
 //! detected, and the handshake fields themselves (username, program version,
 //! system info) are visible on the wire.
 
+pub mod cert;
+
 use aes_gcm::aead::{Aead, AeadCore, OsRng, Payload};
 use aes_gcm::{Aes256Gcm, KeyInit};
 use anyhow::{Context, Result, anyhow, bail};

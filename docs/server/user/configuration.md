@@ -42,6 +42,10 @@ load = ["srv_standard"]
 [access]
 mode = "allow"
 ips = ["10.0.0.0/8", "203.0.113.7", "2001:db8::/32"]
+
+[certificate]
+cert = "/etc/terminal_chat/server.pem"
+key = "/etc/terminal_chat/server-key.pem"
 ```
 
 ### `port` and `data_dir`
@@ -69,6 +73,10 @@ Aliases are accepted for convenience: `blacklist`/`block` mean `deny`, `whitelis
 `ips` entries are single addresses (`203.0.113.7`) or CIDR blocks (`10.0.0.0/8`, `2001:db8::/32`), IPv4 or IPv6. Since the listener is dual-stack, an IPv4 peer arrives as `::ffff:1.2.3.4`; the server folds that form to plain IPv4, so one IPv4 rule matches both. A rule never matches across families: a `10.0.0.0/8` entry does not match a native IPv6 peer.
 
 Loopback is spared only in `allow` mode. That is deliberate: an empty or mistyped allow list must not lock the operator out of their own machine. In `deny` mode `127.0.0.1` is an ordinary address, so listing it blocks local clients too — useful for testing the filter.
+
+### `[certificate]` cert and key
+
+Optional. When both paths are present, the server loads the PEM certificate chain (leaf first, intermediates after) and the matching PKCS#8 private key at startup, and signs the handshake transcript in every `ConnectResponse`. Clients with `VERIFY_SERVER_CERTIFICATE=on` verify the chain (against the built-in Mozilla roots or `SERVER_CA_CERTIFICATE`), the host name, and that signature. Supported private keys are Ed25519, ECDSA P-256, and RSA in PKCS#8 (`BEGIN PRIVATE KEY`) form. Both keys must be configured together; a partial or invalid section is a startup error. Without this section the server sends no certificate, and clients with verification off keep connecting as before.
 
 Rejection happens after `accept` and before the handshake: no session is created and no plugin sees the peer. The server writes one plaintext `ConnectResponse` carrying the reason before closing, so the client prints
 

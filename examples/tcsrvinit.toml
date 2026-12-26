@@ -21,3 +21,9 @@ load = ["srv_standard"]
 mode = "off"
 # Single addresses and CIDR blocks, IPv4 or IPv6.
 ips = []
+
+# Optional server certificate for clients with VERIFY_SERVER_CERTIFICATE=on.
+# Both keys are required together; cert is leaf-first PEM, key is PKCS#8 PEM.
+# [certificate]
+# cert = "/etc/terminal_chat/server.pem"
+# key = "/etc/terminal_chat/server-key.pem"

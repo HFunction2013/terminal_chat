@@ -15,7 +15,7 @@ fn issue_179_is_tracked() {
 
     for scenario in found {
         assert!(!scenario.title.trim().is_empty(), "issue #179 scenario needs a title");
-        match scenario.kind {
+        match &scenario.kind {
             // A process-level check always drives the REPL.
             Kind::Live(_) | Kind::Cli(_) => assert_eq!(
                 scenario.frontend(),

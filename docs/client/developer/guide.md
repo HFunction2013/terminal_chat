@@ -252,8 +252,8 @@ cargo build --locked
 Start the client and load the plugin by name:
 
 ```
-tc> plugin load my-plugin
-tc> my hello world
+tc/ plugin load my-plugin
+tc/ my hello world
 ```
 
 `plugin list` should show `my-plugin`; `namespace list` shows the `my` namespace. If the library cannot be found, verify `dylib_name` matches the built cdylib stem and that the host's library search path includes the `target` directory.

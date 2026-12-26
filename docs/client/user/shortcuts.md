@@ -59,7 +59,7 @@ Launch without `--tui` for the REPL command line:
 - `Tab`: trigger completion for commands, subcommands, and arguments (member names, plugin names, namespaces, remote paths, etc.; candidates come from the current sidebar snapshot and registered options).
 - Press Enter after typing a command to run it; commands run one at a time, and the prompt comes back when the running command finishes, so its output never interleaves with the line you are typing.
 - Input routing matches the TUI: with the default `PREFER_NAKED_COMMANDS false`, bare text is sent as a message to the whole current frequency and a leading `-` marks a command; `KEY=value` prefixes set temporary options for that one command. The REPL has no form surface, so `msg`/`reply` without a body still open the external editor.
-- Keys typed while a command is still running are not lost: they are queued, complete lines are echoed as `tc> …` and run as soon as the command finishes, and a half-typed line is pre-filled into the next prompt for editing (Backspace and Ctrl+U work while typing ahead; Ctrl+C still interrupts the running command).
+- Keys typed while a command is still running are not lost: they are queued, complete lines are echoed as `tc/ …` and run as soon as the command finishes, and a half-typed line is pre-filled into the next prompt for editing (Backspace and Ctrl+U work while typing ahead; Ctrl+C still interrupts the running command).
 - Notifications keep their REPL semantics: static notifications print with their `!!` marker, and dynamic notifications (such as upload/download progress) never print intermediate steps — only the final static form appears.
 
 ![REPL: four clients on one frequency](../../images/repl.png)

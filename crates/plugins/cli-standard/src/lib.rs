@@ -112,6 +112,14 @@ const BUILTIN_OPTIONS: &[(&str, &str)] = &[
         "Show the notification badge and right-side message bar in the TUI and GUI (yes/no)",
     ),
     ("TIMESTAMP", "Status-bar timestamp format: human (default) or raw epoch seconds"),
+    (
+        "VERIFY_SERVER_CERTIFICATE",
+        "Verify the server certificate and handshake signature (on/off, default off)",
+    ),
+    (
+        "SERVER_CA_CERTIFICATE",
+        "PEM file with trusted CA certificates for VERIFY_SERVER_CERTIFICATE",
+    ),
 ];
 
 #[ffi_export]
@@ -224,6 +232,15 @@ pub fn list_remote_dir(
 #[ffi_export]
 pub fn is_connected() -> i32 {
     crate::connection::is_connected() as i32
+}
+
+#[cfg(test)]
+mod option_tests {
+    #[test]
+    fn verify_certificate_options_are_registered() {
+        assert!(crate::BUILTIN_OPTIONS.iter().any(|(key, _)| *key == "VERIFY_SERVER_CERTIFICATE"));
+        assert!(crate::BUILTIN_OPTIONS.iter().any(|(key, _)| *key == "SERVER_CA_CERTIFICATE"));
+    }
 }
 
 #[cfg(test)]

@@ -30,6 +30,8 @@ This guide is for everyday users. After reading it you should be able to connect
 | `SHOW_NOTIFICATION` | Default `true`: in the TUI/GUI show the `N [count]` notification badge, the middle dynamic status messages and the right-side notification bar; `ui component add|remove notification` toggles the same switch |
 | `LANGUAGE` | Client interface language: `en-us` (English), `zh-cn` (Simplified Chinese), `zh-tw` (Traditional Chinese) or `ja-jp` (Japanese); set with `setg LANGUAGE ja-jp`. Takes effect without restarting the TUI |
 | `HISTORY_FILE` | Path of the command history file, overriding the default `.tcclihistory` location (`setg HISTORY_FILE ~/my.history`); takes effect immediately in the REPL, TUI and GUI. `$TC_HISTORY_FILE` still takes precedence |
+| `VERIFY_SERVER_CERTIFICATE` | Default `off`: when set to `on`/`yes`/`true`/`1`, the client requires the server to present a valid X.509 certificate and a signature over the handshake transcript before deriving session keys. Requires the server to configure `[certificate]` in `tcsrvinit.toml` |
+| `SERVER_CA_CERTIFICATE` | Optional PEM file with trusted CA certificates for `VERIFY_SERVER_CERTIFICATE`. When unset, the built-in Mozilla root store is used |
 
 ## Startup script (`~/.tcclirc`)
 
@@ -88,9 +90,9 @@ Command names, option keys, paths, identifiers, plugin/namespace names and serve
 ### 1. Configure the connection
 
 ```
-tc> setg SERVER 127.0.0.1
-tc> setg PORT 50051
-tc> setg USERNAME hfxd
+tc/ setg SERVER 127.0.0.1
+tc/ setg PORT 50051
+tc/ setg USERNAME hfxd
 ```
 
 `setg` writes a global option that persists across restarts. You can also pass the address directly after `connect`: `connect 127.0.0.1:50051`.
@@ -98,7 +100,7 @@ tc> setg USERNAME hfxd
 ### 2. Connect
 
 ```
-tc> connect
+tc/ connect
 Connect: success welcome, hfxd@127.0.0.1.
 ```
 
@@ -107,8 +109,8 @@ Use `disconnect` to drop the current connection, `reconnect` to re-establish it 
 ### 3. Join or create a frequency
 
 ```
-tc> join_freq general
-tc> create_freq dev --max-people 20
+tc/ join_freq general
+tc/ create_freq dev --max-people 20
 ```
 
 - `join_freq <frequency>`: join an existing frequency; add the password argument if it has one.
@@ -118,9 +120,9 @@ tc> create_freq dev --max-people 20
 ### 4. Send messages
 
 ```
-tc> msg hello everyone
-tc> reply agreed
-tc> call alice@192.168.1.10
+tc/ msg hello everyone
+tc/ reply agreed
+tc/ call alice@192.168.1.10
 ```
 
 - `msg [message] [users...]`: send a message. Without users it goes to everyone in the current frequency; without a message body it opens the editor.
@@ -131,10 +133,10 @@ tc> call alice@192.168.1.10
 ### 5. Transfer files
 
 ```
-tc> upload ./notes.txt /notes.txt
-tc> download /notes.txt ./
-tc> ls
-tc> tree
+tc/ upload ./notes.txt /notes.txt
+tc/ download /notes.txt ./
+tc/ ls
+tc/ tree
 ```
 
 Remote file operations (`cd`/`pwd`/`ls`/`mkdir`/`rm`/`mv`/`cp`, etc.) act on the server's current directory; local directories use `lls`/`lcd`/`lpwd`.
@@ -142,12 +144,12 @@ Remote file operations (`cd`/`pwd`/`ls`/`mkdir`/`rm`/`mv`/`cp`, etc.) act on the
 ## Managing plugins
 
 ```
-tc> plugin list              # loaded plugins
-tc> plugin load <plugin>
-tc> plugin unload <plugin>
-tc> tcpm install <plugin>    # install from the registry
-tc> tcpm search <keyword>
-tc> tcpm list installed
+tc/ plugin list              # loaded plugins
+tc/ plugin load <plugin>
+tc/ plugin unload <plugin>
+tc/ tcpm install <plugin>    # install from the registry
+tc/ tcpm search <keyword>
+tc/ tcpm list installed
 ```
 
 `tcpm` (Terminal Chat Package Manager) handles plugin search, install, download, update, and uninstall. See the [plugins and package manager section](commands.md#plugins-and-package-management) in commands.md.

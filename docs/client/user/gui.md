@@ -7,7 +7,7 @@ The GUI build opens a normal desktop window instead of taking over the terminal.
 ├──────────────┬──────────────────────────────────────────┤
 │ 会话 / 成员   │  chat log (pushes + command records)      │  26-cell sidebar + log
 ├──────────────┴──────────────────────────────────────────┤
-│ > type a command                                        │  prompt row
+│ / type a command                                        │  prompt row
 ├─────────────────────────────────────────────────────────┤
 │ status bar (fragments · dynamic spinner · N badge)      │  status row
 └─────────────────────────────────────────────────────────┘
@@ -41,8 +41,8 @@ If your build has no GUI (plain `tccli`), `--gui` prints `GUI support is not com
 | --- | --- | --- |
 | Menu bar | Groups registered by plugins, plus `File → Exit` and the `Help` group; entries whose visibility toggle would be a no-op are hidden | menu buttons with drop-down items |
 | Sidebar (26 cells) | Sessions, members and plugins from the registry; the current session is green; `name*` marks a mounted namespace; a `>` gutter marks the row the keyboard is on | section headers that collapse, clickable rows |
-| Chat log | Command echoes (`tc> …`), command output and server pushes, coloured per line kind | scrollable text (monospace) |
-| Prompt row | `> ` plus the command being typed | single-line text field |
+| Chat log | Command echoes (`tc/ …`), command output and server pushes, coloured per line kind | scrollable text (monospace) |
+| Prompt row | `/ ` plus the command being typed | single-line text field |
 | Completion floater | Candidates for the current word, up to 5 rows, following the highlight | floating list of clickable rows |
 | Status bar | Left: the fragments plugins register through the bottom-fragment callback, joined with a pipe separator (click toggles the timestamp). Middle: dynamic notifications with an animated spinner in the remaining space. Right: `N [count]` (`99+` for 100+); click to open/close the notification bar | text row with clickable labels |
 | Notification bar | Right-side scrollable bar opened from the `N` badge; each entry has an `X` remove control and at most 3 preview lines with `…` when collapsed; single-click expands/collapses, double-click opens the full message | scrollable list of clickable labels |

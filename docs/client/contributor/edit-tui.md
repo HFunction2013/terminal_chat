@@ -11,12 +11,21 @@ The full-screen interface is not hand-rolled inside the client: it is built on *
 - the input model (key events normalized before dispatch) that the client's keymap assumes;
 - terminal state handling for suspend/resume, alternate screen and mouse capture.
 
+## Upstream baseline
+
+`crates/edit-tui` tracks upstream <https://github.com/microsoft/edit> at commit `c1c3a5437206fd9a929274532968cfd31455386f` (2026-12-24). Keep the upstream files in sync when updating; local-only additions that must be preserved across a merge are listed here:
+
+- `framebuffer.rs`: `force_full_redraw` and `testing_lines` hooks used by the headless snapshots.
+- `sys/unix.rs` / `sys/windows.rs`: `suspend_terminal` / `resume_terminal`.
+- `build/main.rs`: skip Windows resource compilation where the host build does not need it.
+- `tui.rs`: `editline_password`, `editline_multiline`, the `NodeSnapshot`/`testing_node` harness, `scroll_delta`, `mouse_click_activated`, `mouse_down_position`, `hover_in_classname`, `row_button`, and the sidebar scrollbar/ellipsis extensions.
+
 ## How the client consumes it
 
 | Layer | Location | Responsibility |
 | --- | --- | --- |
 | Framework | `crates/edit-tui` | Components, layout, framebuffer, input, terminal state |
-| Host shell | `crates/cli/src/tui.rs` | Application state, menus, dialogs, sidebar, status bar, completion popups, worker dispatch |
+| Host shell | `crates/cli/src/tui/` | Application state, menus, dialogs, sidebar, status bar, completion popups, worker dispatch (split into small `include!` pieces under `mod.rs`) |
 | Registries | `crates/cli-core/src/registered_ui.rs` | Plugin-registered menus, forms, sidebar sections/items, status-bar fragments |
 | Plugin UI | `crates/plugins/cli-standard/src/{menu,forms,sidebar,statusbar}.rs` | The concrete entries the standard plugin contributes |
 
