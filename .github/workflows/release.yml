@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to build and upload (for example v0.1.0-beta.1)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -42,6 +48,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -118,7 +126,8 @@ jobs:
 
           # Plugin registry bundle: `plugins/<name>/<version>/` consumed by `tcpm`
           # (see docs/client/user/tcpm.md), plus the standalone tcpm-dev package.
-          VER="${GITHUB_REF_NAME#v}"
+          RELEASE_TAG="${{ inputs.tag || github.ref_name }}"
+          VER="${RELEASE_TAG#v}"
           mkdir -p "$STAGE/registry/plugins/tcpm-dev/$VER" "$STAGE/registry/plugins/translation-cli/$VER"
           cp "$REL"/libtcpm_dev.* "$STAGE/registry/plugins/tcpm-dev/$VER/"
           cp "$REL"/libtranslation_cli.* "$STAGE/registry/plugins/translation-cli/$VER/"
@@ -180,7 +189,7 @@ jobs:
           Get-ChildItem -Path $Stage -Recurse -Filter *.d | Remove-Item -Force
 
           # Plugin registry bundle and the standalone tcpm-dev package.
-          $Ver = "${{ github.ref_name }}" -replace '^v', ''
+          $Ver = "${{ inputs.tag || github.ref_name }}" -replace '^v', ''
           $Registry = "$Stage/registry/plugins"
           New-Item -ItemType Directory -Force "$Registry/tcpm-dev/$Ver", "$Registry/translation-cli/$Ver" | Out-Null
           Copy-Item "$Rel/tcpm_dev.dll" "$Registry/tcpm-dev/$Ver/"
@@ -244,6 +253,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Download all archives
         uses: actions/download-artifact@v4
@@ -251,10 +262,12 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Create pre-release
+      - name: Create or update pre-release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
           prerelease: true
-          body_path: docs/release-notes/${{ github.ref_name }}.md
+          body_path: docs/release-notes/${{ inputs.tag || github.ref_name }}.md
           generate_release_notes: true
+          overwrite_files: true
           files: dist/*

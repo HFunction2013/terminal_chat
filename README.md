@@ -124,7 +124,7 @@ cargo test -p cli
 
 ## Pre-built releases
 
-Pre-built `cli` / `srv` archives for Linux, macOS (Apple Silicon and Intel), and Windows are published on the [releases page](https://github.com/HFunction2013/terminal_chat/releases). Each archive's contents are listed in the release notes; the host binary and its core/standard plugin dynamic libraries are placed side by side.
+Pre-built `cli` / `srv` archives for Linux (x86_64 and ARM64), macOS (Apple Silicon and Intel), and Windows (x86_64 and ARM64) are published on the [releases page](https://github.com/HFunction2013/terminal_chat/releases). Each archive's contents are listed in the release notes; the host binary and its core/standard plugin dynamic libraries are placed side by side.
 
 ## Repository layout (overview)
 
@@ -144,6 +144,7 @@ Pre-built `cli` / `srv` archives for Linux, macOS (Apple Silicon and Intel), and
 | `crates/helper/cmd-gen` | Helper that generates command skeletons from `commands.yaml` |
 | `crates/tester` | Dev-only helper: launches server/client instances in separate terminal windows and hosts the `issue` regression suite; not shipped in release archives |
 | `crates/helper/i18n-build` | Helper that parses a four-language (`en`/`zh`/`zh-tw`/`ja`) dictionary TOML and emits a lookup module; hosts and plugins compile theirs in `build.rs` into `$OUT_DIR/trans.rs`; no generated source is committed. Plugins register entries into the core runtime dictionary via the `register_i18n_entry` hook |
+| `crates/helper/icon-build` | Build-time icon generator: converts the single checked-in `docs/images/icon.png` into ICO and ICNS in `$OUT_DIR`; no binary icon formats are committed |
 
 For the full crate map and low-level implementation, see the [contributor documentation](docs/client/contributor/README.md).
 
@@ -162,7 +163,7 @@ Pick the entry point that matches your role:
 
 ## Contributing
 
-Issues and pull requests are welcome. Before making changes, read the [contributor workflow](docs/client/contributor/workflow.md), which covers the build/test/CI conventions, code style, and the `cmd-gen` command-skeleton rules.
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks, and PR conventions, and the [contributor workflow](docs/client/contributor/workflow.md) for build/test/CI details, code style, and the `cmd-gen` command-skeleton rules. For security issues, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
 ## Recent additions
 

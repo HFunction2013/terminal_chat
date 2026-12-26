@@ -1791,6 +1791,24 @@ pub fn all() -> Vec<Scenario> {
                 filter: "issue::cases::issue_216::release_workflow_builds_linux_arm64",
             },
         },
+        Scenario {
+            issue: 217,
+            title: "SECURITY.md and CONTRIBUTING.md are complete and linked",
+            kind: Kind::Unit {
+                pkg: "tester",
+                target: UnitTarget::Bins,
+                filter: "issue::cases::issue_217::security_and_contributing_docs_are_complete",
+            },
+        },
+        Scenario {
+            issue: 218,
+            title: "release workflow can backfill assets for an existing tag",
+            kind: Kind::Unit {
+                pkg: "tester",
+                target: UnitTarget::Bins,
+                filter: "issue::cases::issue_218::release_workflow_can_backfill_existing_tag",
+            },
+        },
     ]
 }
 
