@@ -18,6 +18,7 @@ members = [
     "crates/rs-fortune",
     "crates/cli-core-macros",
     "crates/helper/i18n-build",
+    "crates/helper/icon-build",
     "crates/lsh",
     "crates/edit-tui",
     "crates/tester",

@@ -11,26 +11,33 @@ fn icon_assets_and_release_packaging() {
     assert_eq!(u32::from_be_bytes(png[20..24].try_into().unwrap()), 1024);
     assert_eq!(png[25], 6, "icon.png must use RGBA (transparent corners)");
 
-    let ico = include_bytes!("../../../../../docs/images/icon.ico");
-    assert_eq!(ico[0..4], [0, 0, 1, 0], "icon.ico must start with ICONDIR");
-    assert_eq!(u16::from_le_bytes(ico[4..6].try_into().unwrap()), 7);
-    assert_eq!(ico[6], 16, "first ICO image is 16px wide");
-    assert_eq!(ico[6 + 6 * 16], 0, "last ICO entry is 256px (encoded as 0)");
+    // Only the PNG master is checked in; platform formats are generated at build time.
+    let icon_dir =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../docs/images");
+    assert!(!icon_dir.join("icon.ico").exists(), "icon.ico must not be checked in");
+    assert!(!icon_dir.join("icon.icns").exists(), "icon.icns must not be checked in");
 
-    let icns = include_bytes!("../../../../../docs/images/icon.icns");
-    assert_eq!(&icns[..4], b"icns", "icon.icns must start with the ICNS magic");
+    let helper = include_str!("../../../../../crates/helper/icon-build/src/lib.rs");
+    assert!(helper.contains("pub fn build_ico"));
+    assert!(helper.contains("pub fn build_icns"));
+    assert!(helper.contains("pub fn generate_all"));
+    assert!(helper.contains("ICO_SIZES"));
+    assert!(helper.contains("ICNS_CHUNKS"));
 
     let workflow = include_str!("../../../../../.github/workflows/release.yml");
     assert!(workflow.contains("prerelease: true"));
     assert!(workflow.contains("docs/images/*.png"));
     assert!(workflow.contains("$STAGE/srv/docs/images/"));
     assert!(workflow.contains("$Stage/srv/docs/images/"));
-    assert!(workflow.contains("docs/images/icon.icns"));
+    assert!(workflow.contains("find target/release/build -path '*/out/icon.icns'"));
+    assert!(!workflow.contains("docs/images/icon.icns"));
 
     let cli_build = include_str!("../../../../../crates/cli/build.rs");
     let srv_build = include_str!("../../../../../crates/srv/build.rs");
     for build in [cli_build, srv_build] {
         assert!(build.contains("winresource"));
-        assert!(build.contains("docs/images/icon.ico"));
+        assert!(build.contains("icon_build::generate_all"));
+        assert!(build.contains("docs/images/icon.png"));
+        assert!(build.contains("CARGO_CFG_TARGET_OS"));
     }
 }

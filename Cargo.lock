@@ -568,6 +568,7 @@ dependencies = [
  "eframe",
  "figlet-rs",
  "i18n-build",
+ "icon-build",
  "indicatif",
  "libc",
  "libloading 0.9.0",
@@ -1676,6 +1677,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f31827a206f56af32e590ba56d5d2d085f558508192593743f16b2306495269f"
 dependencies = [
  "cc",
+]
+
+[[package]]
+name = "icon-build"
+version = "0.1.0"
+dependencies = [
+ "image",
 ]
 
 [[package]]
@@ -3553,6 +3561,7 @@ dependencies = [
  "built",
  "ctrlc",
  "i18n-build",
+ "icon-build",
  "libloading 0.9.0",
  "net-frame",
  "prost",

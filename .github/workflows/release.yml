@@ -84,8 +84,11 @@ jobs:
           cp docs/images/*.png "$STAGE/cli/docs/images/"
           cp docs/images/*.png "$STAGE/srv/docs/images/"
           if [ "$ART_OS" = "macos" ]; then
-            cp docs/images/icon.icns "$STAGE/cli/icon.icns"
-            cp docs/images/icon.icns "$STAGE/srv/icon.icns"
+            # ICNS is generated at compile time from docs/images/icon.png by build.rs.
+            ICNS=$(find target/release/build -path '*/out/icon.icns' -print -quit)
+            test -n "$ICNS"
+            cp "$ICNS" "$STAGE/cli/icon.icns"
+            cp "$ICNS" "$STAGE/srv/icon.icns"
           fi
 
           # Server package: srv host + srv_core + srv_standard + server guide + license/readme
