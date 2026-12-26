@@ -19,6 +19,10 @@ jobs:
             arch: x86_64
             artifact_os: linux
             artifact_arch: x86_64
+          - os: ubuntu-24.04-arm
+            arch: aarch64
+            artifact_os: linux
+            artifact_arch: arm64
           - os: macos-15
             arch: aarch64
             artifact_os: macos
@@ -43,6 +47,14 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
+
+      - name: Install GUI system dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libx11-dev libxcursor-dev libxrandr-dev libxi-dev libxkbcommon-dev \
+            libwayland-dev libgl1-mesa-dev pkg-config
 
       - name: Build release artifacts
         run: cargo build --release --locked -p cli -p srv -p cli-core -p srv-core -p cli-standard -p srv-standard -p translation-cli -p translation-srv -p tcpm-srv -p tcpm-dev -p translation-cli -p translation-srv -p tcpm-dev -p tcpm-srv

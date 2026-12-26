@@ -130,7 +130,7 @@ Do not treat the following as failures introduced by your change:
 
 `.github/workflows/release.yml` triggers on pushing a `v*` tag.
 
-- A `build` job runs the same five-platform matrix as CI (Linux x86_64, macOS arm64/x86_64, Windows x86_64/ARM64), builds the release binaries plus the REPL-only and GUI client variants, and stages four archives per platform: client, server, standalone `tcpm-dev`, and the plugin registry bundle.
+- A `build` job runs a six-platform release matrix (Linux x86_64 on `ubuntu-latest`, Linux arm64 on `ubuntu-24.04-arm`, macOS arm64/x86_64, Windows x86_64/ARM64), builds the release binaries plus the REPL-only and GUI client variants, and stages four archives per platform: client, server, standalone `tcpm-dev`, and the plugin registry bundle. Linux jobs install the X11/Wayland development headers before building the GUI client.
 - **cli archive**: default REPL+TUI client plus `cli/repl-only/` and `cli/gui/` variants, `cli_core` and `cli_standard` dynamic libraries, the user documentation under `docs/user/`, plugin-developer documentation under `docs/developer/`, `LICENSE`, `README.md`, and `docs/images/*.png`.
 - **srv archive**: the `srv` host binary, `srv_core` and `srv_standard` dynamic libraries, the server guide under `docs/server/`, `LICENSE`, and `README.md`.
 - A `publish` job collects every platform archive and creates a pre-release. Release notes live under `docs/release-notes/<tag>.md` and are passed to the release via `body_path: docs/release-notes/${{ github.ref_name }}.md`.

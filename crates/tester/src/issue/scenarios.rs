@@ -1782,6 +1782,15 @@ pub fn all() -> Vec<Scenario> {
             title: "README and three-layer docs kept in sync",
             kind: source("docs/client/user/README.md", "gui.md"),
         },
+        Scenario {
+            issue: 216,
+            title: "release workflow includes a native Linux ARM64 build",
+            kind: Kind::Unit {
+                pkg: "tester",
+                target: UnitTarget::Bins,
+                filter: "issue::cases::issue_216::release_workflow_builds_linux_arm64",
+            },
+        },
     ]
 }
 
