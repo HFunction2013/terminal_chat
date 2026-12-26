@@ -58,6 +58,7 @@ means the core path exists but a follow-up remains tracked in its issue.
 | 70 | #214 | implemented | Release: `prerelease: true` kept; `docs/images` packaged (including `icon.png` for both archives); `icon.png` keeps the light outer frame with white background removed outside rounded corners and is the only checked-in icon source; `icon-build` generates ICO/ICNS at compile time; Windows PE icons embedded via `winresource`, macOS archives copy the generated `icon.icns`, Linux skips embedding |
 | 71 | #215 | implemented | Undo/redo `Ctrl+Z`/`Ctrl+Y` in all three front ends (TUI/GUI native, REPL one-step redo around rustyline's undo); GUI shows the root completion popup with or without a prompt anchor; `ls` on every `list`, removal verbs on `plugin unload` / `tcpm uninstall` / `workspace delete` / `ui component remove` |
 
-Items #150, #169, #170, #177, #178, #180, #181, #184, #185, #192–#205 are closed with a
-summary comment. The 2026-12-23 sweep (#206–#215) is tracked in the issues above; decoded requirements live in `docs/backlog/2026-12-23-checklist.md` and
-proposed defaults in `docs/deferred-decisions.md`.
+Items #150, #169, #170, #177, #178, #180, #181, #184, #185, #192–#205, and the 2026-12-23
+sweep #206–#215 are closed with summary comments. Decoded requirements live in
+`docs/backlog/2026-12-23-checklist.md`, proposed/confirmed defaults in `docs/deferred-decisions.md`,
+and release highlights in `docs/release-notes/`.

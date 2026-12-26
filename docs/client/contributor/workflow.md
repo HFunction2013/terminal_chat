@@ -130,10 +130,10 @@ Do not treat the following as failures introduced by your change:
 
 `.github/workflows/release.yml` triggers on pushing a `v*` tag.
 
-- A `build` job runs the same four-platform matrix as CI, builds with `cargo build --release`, and stages two archives per platform.
-- **cli archive**: the `cli` host binary, `cli_core` and `cli_standard` dynamic libraries, the user documentation under `docs/user/` and plugin-developer documentation under `docs/developer/`, `LICENSE`, and `README.md`.
+- A `build` job runs the same five-platform matrix as CI (Linux x86_64, macOS arm64/x86_64, Windows x86_64/ARM64), builds the release binaries plus the REPL-only and GUI client variants, and stages four archives per platform: client, server, standalone `tcpm-dev`, and the plugin registry bundle.
+- **cli archive**: default REPL+TUI client plus `cli/repl-only/` and `cli/gui/` variants, `cli_core` and `cli_standard` dynamic libraries, the user documentation under `docs/user/`, plugin-developer documentation under `docs/developer/`, `LICENSE`, `README.md`, and `docs/images/*.png`.
 - **srv archive**: the `srv` host binary, `srv_core` and `srv_standard` dynamic libraries, the server guide under `docs/server/`, `LICENSE`, and `README.md`.
-- A `publish` job collects every platform archive and creates a pre-release. Release notes live under `docs/release-notes/<tag>.md` and are passed to the release via `body_path`.
+- A `publish` job collects every platform archive and creates a pre-release. Release notes live under `docs/release-notes/<tag>.md` and are passed to the release via `body_path: docs/release-notes/${{ github.ref_name }}.md`.
 - **Application icon**: `docs/images/icon.png` is the only checked-in source icon (the README shows it); it keeps the supplied light outer frame and removes only the white background outside the rounded corners (alpha=0). The `icon-build` helper generates `icon.ico` (16–256 px PNG frames) and `icon.icns` (TOC + PNG chunks) into `$OUT_DIR` from that PNG during compilation via `crates/cli/build.rs` and `crates/srv/build.rs`; no ICO/ICNS binaries are committed. Windows builds embed the generated ICO into `tccli.exe` and `tcsrv.exe` with `winresource`; macOS archives copy the generated ICNS from `target/release/build/*/out/icon.icns` to the package root. Bare Unix executables cannot embed an icon on Linux, so that target falls back to shipping the PNG only. Both packages include all `docs/images/*.png` because the packaged `README.md` references the icon and screenshots.
 - Example-only plugins (`example`) are not shipped in the archives. Cargo dep-info `*.d` files are removed from the staging tree before archiving; only binaries, shared libraries, documentation, `LICENSE`, and `README.md` ship.
 
