@@ -43,6 +43,18 @@ zh = "显示状态栏"
 zh-tw = "顯示狀態列"
 ja = "ステータスバーを表示"
 
+[std.menu.view.hide_notification]
+en = "Hide notification bar"
+zh = "隐藏通知栏"
+zh-tw = "隱藏通知列"
+ja = "通知バーを隠す"
+
+[std.menu.view.show_notification]
+en = "Show notification bar"
+zh = "显示通知栏"
+zh-tw = "顯示通知列"
+ja = "通知バーを表示"
+
 [std.group.connection]
 en = "Connection"
 zh = "连接"

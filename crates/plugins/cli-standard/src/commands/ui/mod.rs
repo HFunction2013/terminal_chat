@@ -37,8 +37,11 @@ pub(crate) fn set_component(component: &str, visible: bool) -> Result<()> {
     let key = match component {
         "sidebar" => "SHOW_SIDEBAR",
         "statusbar" => "SHOW_STATUSBAR",
+        "notification" => "SHOW_NOTIFICATION",
         other => {
-            return Err(anyhow!("unknown UI component `{other}` (expected sidebar|statusbar)"));
+            return Err(anyhow!(
+                "unknown UI component `{other}` (expected sidebar|statusbar|notification)"
+            ));
         }
     };
     let lib = crate::LIB.get().expect("`cli-core` not initialized");

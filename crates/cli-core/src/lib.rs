@@ -7,6 +7,7 @@ mod i18n;
 mod init;
 mod macros;
 mod network;
+mod notifications;
 mod plugins;
 mod print_content;
 mod push_queue;

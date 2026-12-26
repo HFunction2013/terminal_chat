@@ -9,6 +9,20 @@ use sha2::{Digest, Sha256};
 /// 固定分块大小：256 KiB（与服务端内容寻址口径一致）。
 const CHUNK_SIZE: usize = 256 * 1024;
 
+const UPLOAD_ID: &str = "upload";
+
+fn upload_notify(text: String) {
+    let Some(lib) = crate::LIB.get() else { return };
+    cli_core_macros::load_core_symbols!(lib, notify_dynamic);
+    let _ = notify_dynamic(&UPLOAD_ID.into(), &text.into());
+}
+
+fn upload_finish(final_text: &str) {
+    let Some(lib) = crate::LIB.get() else { return };
+    cli_core_macros::load_core_symbols!(lib, notify_finish);
+    let _ = notify_finish(&UPLOAD_ID.into(), &final_text.into());
+}
+
 pub struct UploadCommand;
 
 impl UploadCommand {
@@ -16,14 +30,20 @@ impl UploadCommand {
         &self,
         local: &str,
         remote: String,
+        base: f64,
+        span: f64,
     ) -> Result<protos::remote::fs::UploadResponse> {
         let content = std::fs::read(local).map_err(|e| anyhow!("cannot read `{local}`: {e}"))?;
         // 切块并对每块算 SHA256；服务端按 hash 落盘内容，VFS 只存块 hash 索引。
+        let total_chunks = content.chunks(CHUNK_SIZE).count().max(1);
         let mut chunks = Vec::new();
-        for block in content.chunks(CHUNK_SIZE) {
+        for (idx, block) in content.chunks(CHUNK_SIZE).enumerate() {
+            let pct = base + span * (idx as f64 / total_chunks as f64);
+            upload_notify(format!("Uploading... ({pct:.1}%)"));
             let hash = format!("{:x}", Sha256::digest(block));
             chunks.push(protos::remote::fs::UploadChunkRef { hash, data: block.to_vec() });
         }
+        upload_notify(format!("Uploading... ({:.1}%)", base + span));
         let req = protos::remote::fs::UploadRequest {
             local_path: local.to_string(),
             remote_path: remote.clone(),
@@ -56,8 +76,6 @@ impl UploadCommand {
 
     #[allow(unused_variables)]
     pub fn execute(&self, local_path: String, remote_path: Option<String>) -> Result<()> {
-        let lib = crate::LIB.get().expect("`cli-core` not initialized");
-        cli_core_macros::load_core_symbols!(lib, print_content);
         let base_name = |p: &str| p.rsplit(['/', '\\']).next().unwrap_or("file").to_string();
         let meta = std::fs::metadata(&local_path)
             .map_err(|e| anyhow!("cannot stat `{local_path}`: {e}"))?;
@@ -66,37 +84,49 @@ impl UploadCommand {
             let base = remote_path.unwrap_or_else(|| base_name(&local_path));
             let mut files = Vec::new();
             Self::collect_files(std::path::Path::new(&local_path), "", &mut files)?;
+            let total = files.len().max(1) as f64;
+            upload_notify("Uploading... (0.0%)".to_string());
             let mut ok = 0usize;
-            for (rel, abs) in &files {
+            for (idx, (rel, abs)) in files.iter().enumerate() {
                 let remote = format!("{}/{}", base.trim_end_matches('/'), rel);
-                let resp = self.upload_one(abs, remote)?;
+                let resp =
+                    match self.upload_one(abs, remote, idx as f64 / total * 100.0, 100.0 / total) {
+                        Ok(r) => r,
+                        Err(e) => {
+                            upload_finish("");
+                            return Err(e);
+                        }
+                    };
                 if !resp.success {
-                    print_content(&format!("[!] {}", resp.message).into());
+                    upload_finish(&format!("[!] {}", resp.message));
                     return Ok(());
                 }
                 ok += 1;
             }
-            print_content(
-                &crate::tr("std.prompt.fs.uploaded_dir")
-                    .replace("{count}", &ok.to_string())
-                    .replace("{local_path}", &local_path)
-                    .replace("{base}", &base)
-                    .into(),
-            );
+            let msg = crate::tr("std.prompt.fs.uploaded_dir")
+                .replace("{count}", &ok.to_string())
+                .replace("{local_path}", &local_path)
+                .replace("{base}", &base);
+            upload_finish(&msg);
             Ok(())
         } else {
             let remote = remote_path.unwrap_or_else(|| base_name(&local_path));
-            let resp = self.upload_one(&local_path, remote.clone())?;
+            upload_notify("Uploading... (0.0%)".to_string());
+            let resp = match self.upload_one(&local_path, remote.clone(), 0.0, 100.0) {
+                Ok(r) => r,
+                Err(e) => {
+                    upload_finish("");
+                    return Err(e);
+                }
+            };
             if !resp.success {
-                print_content(&format!("[!] {}", resp.message).into());
+                upload_finish(&format!("[!] {}", resp.message));
                 return Ok(());
             }
-            print_content(
-                &crate::tr("std.prompt.fs.uploaded_one")
-                    .replace("{local_path}", &local_path)
-                    .replace("{remote}", &remote)
-                    .into(),
-            );
+            let msg = crate::tr("std.prompt.fs.uploaded_one")
+                .replace("{local_path}", &local_path)
+                .replace("{remote}", &remote);
+            upload_finish(&msg);
             Ok(())
         }
     }

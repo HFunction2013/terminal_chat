@@ -46,6 +46,18 @@ const RUN_ENTRIES: &[RunEntry] = &[
         accel: "V",
         argv: "ui component add statusbar",
     },
+    RunEntry {
+        label: "std.menu.view.hide_notification",
+        group: "std.group.view",
+        accel: "V",
+        argv: "ui component remove notification",
+    },
+    RunEntry {
+        label: "std.menu.view.show_notification",
+        group: "std.group.view",
+        accel: "V",
+        argv: "ui component add notification",
+    },
     // Connection (C)
     RunEntry {
         label: "std.menu.connection.connect",
@@ -198,6 +210,13 @@ pub fn register_menu(lib: &Library) {
 mod tests {
     use super::*;
     use std::collections::HashSet;
+
+    #[test]
+    fn notification_component_is_registered() {
+        assert!(crate::BUILTIN_OPTIONS.iter().any(|(key, _)| *key == "SHOW_NOTIFICATION"));
+        assert!(RUN_ENTRIES.iter().any(|e| e.argv == "ui component remove notification"));
+        assert!(RUN_ENTRIES.iter().any(|e| e.argv == "ui component add notification"));
+    }
 
     #[test]
     fn run_entries_are_well_formed() {

@@ -130,6 +130,23 @@ Query hooks `get_menu_items`, `get_side_sections`, `get_side_items` and `get_bot
 
 `BottomFragmentFn` is `unsafe extern "C" fn() -> safer_ffi::String`. Function-pointer deduplication uses `std::ptr::fn_addr_eq`.
 
+## Notifications
+
+Notification is a cli-core concept (#206): core owns the static stack, dynamic entries and the leading `!!` marker. A plugin reports notifications through these hooks; the host only reads snapshots every frame and renders them.
+
+| Hook | Signature | Purpose |
+| --- | --- | --- |
+| `notify_static` | `fn(&String) -> Result` | Push a static notification: core adds the `!! ` prefix if missing, appends it to the stack with a fresh id, and enqueues the line in the push queue so every front end prints it (UI also shows it in the stack) |
+| `notify_dynamic` | `fn(id: &String, text: &String) -> Result` | Create or update a dynamic notification by `id` (upsert); dynamic entries are UI-only and are not printed while running |
+| `notify_finish` | `fn(id: &String, final_text: &String) -> Result` | Remove the dynamic entry; a non-empty `final_text` is then pushed as a normal static notification (empty text just cancels it) |
+| `get_notifications` | `fn(Out<Vec<String>>) -> Result` | Static stack snapshot, oldest first: rows `id|expanded|text` (`expanded` is `0`/`1`, text may contain `|`) |
+| `get_dynamic_notifications` | `fn(Out<Vec<String>>) -> Result` | Dynamic snapshot: rows `id|text` |
+| `remove_notification` | `fn(&String) -> Result` | Remove one static entry by id |
+| `toggle_notification_expand` | `fn(&String) -> Result` | Flip the collapsed/expanded flag of one static entry |
+| `clear_notifications` | `fn() -> Result` | Clear the static stack and dynamic entries |
+
+Upload/download in `cli-standard` use dynamic ids `upload` / `download` (`Uploading... (x%)`, `Downloading... (x%)`) and finish with the final static message. All server pushes go through `notify_static` (message/join/leave/user events), with `QUIET` suppressing only the drain.
+
 ## i18n dictionary
 
 Core keeps a runtime dictionary keyed by i18n key. Cli-side plugins report their compiled-in entries during `on_init_plugin` (the srv-standard plugin resolves through its own generated module and does not populate this dictionary); UI registry entries store keys rather than translated snapshots, and query hooks translate them on every read using the current language.

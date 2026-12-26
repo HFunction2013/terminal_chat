@@ -9,7 +9,7 @@ The GUI build opens a normal desktop window instead of taking over the terminal.
 ├──────────────┴──────────────────────────────────────────┤
 │ > type a command                                        │  prompt row
 ├─────────────────────────────────────────────────────────┤
-│ status bar (registered bottom fragments)                │  status row
+│ status bar (fragments · dynamic spinner · N badge)      │  status row
 └─────────────────────────────────────────────────────────┘
 ```
 
@@ -44,7 +44,8 @@ If your build has no GUI (plain `tccli`), `--gui` prints `GUI support is not com
 | Chat log | Command echoes (`tc> …`), command output and server pushes, coloured per line kind | scrollable text (monospace) |
 | Prompt row | `> ` plus the command being typed | single-line text field |
 | Completion floater | Candidates for the current word, up to 5 rows, following the highlight | floating list of clickable rows |
-| Status bar | The fragments plugins register through the bottom-fragment callback, joined with a pipe separator | text row |
+| Status bar | Left: the fragments plugins register through the bottom-fragment callback, joined with a pipe separator (click toggles the timestamp). Middle: dynamic notifications with an animated spinner in the remaining space. Right: `N [count]` (`99+` for 100+); click to open/close the notification bar | text row with clickable labels |
+| Notification bar | Right-side scrollable bar opened from the `N` badge; each entry has an `X` remove control and at most 3 preview lines with `…` when collapsed; single-click expands/collapses, double-click opens the full message | scrollable list of clickable labels |
 | Dialogs | Connect (server, then nickname), command forms, danger confirmation, info | window with fields and buttons |
 
 ## Keys and mouse
@@ -57,7 +58,7 @@ If your build has no GUI (plain `tccli`), `--gui` prints `GUI support is not com
 | Tab | Accept the highlighted completion |
 | Esc | Close the completion floater; in a dialog, cancel |
 | Ctrl+Q | Close the window (same as the TUI quit key) |
-| Mouse | Click a menu, collapse a sidebar section, click an entry to insert its name (double-click runs its command), click a completion, scroll the log |
+| Mouse | Click a menu, collapse a sidebar section, click an entry to insert its name (double-click runs its command), click a completion, scroll the log, click the status-bar timestamp or `N` badge, click `X` to remove a notification, single-click to expand/collapse and double-click to open its full text |
 | Typing | Always reaches the prompt, even right after a sidebar click |
 
 The sidebar takes the keyboard when you click one of its entries: the clicked row gets the `> ` gutter and green background, ↑/↓ walk the entries and Enter runs the row's command. Typing, clicking the prompt or pressing Esc hands the keyboard back. This is the TUI list cursor, not a separate concept.

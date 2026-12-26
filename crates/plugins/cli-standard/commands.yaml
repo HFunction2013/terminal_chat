@@ -1119,11 +1119,11 @@ commands:
               - name: component
                 value_name: COMPONENT
                 required: true
-                help: sidebar or statusbar
+                help: sidebar, statusbar or notification
           - name: add
             about: Show a UI component
             args:
               - name: component
                 value_name: COMPONENT
                 required: true
-                help: sidebar or statusbar
+                help: sidebar, statusbar or notification

@@ -27,7 +27,7 @@ impl NotificationsCommand {
         }
         // `setg QUIET on` 时静音全部通知。
         let lib = crate::LIB.get().expect("`cli-core` not initialized");
-        cli_core_macros::load_core_symbols!(lib, print_content, get_global_option);
+        cli_core_macros::load_core_symbols!(lib, notify_static, get_global_option);
         let mut buf: ManuallyDrop<TaggedOption<safer_ffi::String>> =
             ManuallyDrop::new(TaggedOption::None);
         let _res = get_global_option(&"QUIET".into(), Out::from(&mut buf));
@@ -39,7 +39,7 @@ impl NotificationsCommand {
             }
         }
         for it in &resp.items {
-            print_content(&format!("!! [{}] {}", it.kind, it.text).into());
+            let _ = notify_static(&format!("[{}] {}", it.kind, it.text).into());
         }
         Ok(())
     }

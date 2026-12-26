@@ -5,6 +5,20 @@ use crate::commands::CommandExecutor;
 use anyhow::{Result, anyhow};
 use clap::ArgMatches;
 
+const DOWNLOAD_ID: &str = "download";
+
+fn download_notify(text: String) {
+    let Some(lib) = crate::LIB.get() else { return };
+    cli_core_macros::load_core_symbols!(lib, notify_dynamic);
+    let _ = notify_dynamic(&DOWNLOAD_ID.into(), &text.into());
+}
+
+fn download_finish(final_text: &str) {
+    let Some(lib) = crate::LIB.get() else { return };
+    cli_core_macros::load_core_symbols!(lib, notify_finish);
+    let _ = notify_finish(&DOWNLOAD_ID.into(), &final_text.into());
+}
+
 pub struct DownloadCommand;
 
 impl DownloadCommand {
@@ -15,18 +29,24 @@ impl DownloadCommand {
         local_path: Option<String>,
         recursive: bool,
     ) -> Result<()> {
-        let resp: protos::remote::fs::DownloadResponse = crate::connection::rpc(
+        download_notify("Downloading... (0.0%)".to_string());
+        let resp: protos::remote::fs::DownloadResponse = match crate::connection::rpc(
             "download",
             &protos::remote::fs::DownloadRequest {
                 remote_path: remote_path.clone(),
                 local_path: local_path.clone().unwrap_or_default(),
                 recursive,
             },
-        )?;
-        let lib = crate::LIB.get().expect("`cli-core` not initialized");
-        cli_core_macros::load_core_symbols!(lib, print_content);
+        ) {
+            Ok(r) => r,
+            Err(e) => {
+                download_finish("");
+                return Err(e);
+            }
+        };
+        download_notify("Downloading... (100.0%)".to_string());
         if !resp.found {
-            print_content(&format!("[!] {}", resp.message).into());
+            download_finish(&format!("[!] {}", resp.message));
             return Ok(());
         }
         if !resp.files.is_empty() {
@@ -39,21 +59,26 @@ impl DownloadCommand {
                     .unwrap_or("download")
                     .to_string()
             });
-            for f in resp.files.iter() {
+            let total = resp.files.len().max(1) as f64;
+            for (idx, f) in resp.files.iter().enumerate() {
+                let pct = (idx as f64 + 1.0) / total * 100.0;
+                download_notify(format!("Downloading... ({pct:.1}%)"));
                 let dest = format!("{}/{}", base.trim_end_matches('/'), f.path);
                 if let Some(parent) = std::path::Path::new(&dest).parent() {
-                    std::fs::create_dir_all(parent)
-                        .map_err(|e| anyhow!("cannot create `{}`: {e}", parent.display()))?;
+                    if let Err(e) = std::fs::create_dir_all(parent) {
+                        download_finish("");
+                        return Err(anyhow!("cannot create `{}`: {e}", parent.display()));
+                    }
                 }
-                std::fs::write(&dest, &f.content)
-                    .map_err(|e| anyhow!("cannot write `{dest}`: {e}"))?;
+                if let Err(e) = std::fs::write(&dest, &f.content) {
+                    download_finish("");
+                    return Err(anyhow!("cannot write `{dest}`: {e}"));
+                }
             }
-            print_content(
-                &crate::tr("std.prompt.fs.files_downloaded")
-                    .replace("{count}", &resp.files.len().to_string())
-                    .replace("{base}", &base)
-                    .into(),
-            );
+            let msg = crate::tr("std.prompt.fs.files_downloaded")
+                .replace("{count}", &resp.files.len().to_string())
+                .replace("{base}", &base);
+            download_finish(&msg);
             return Ok(());
         }
         let dest = local_path.unwrap_or_else(|| {
@@ -64,13 +89,14 @@ impl DownloadCommand {
                 .unwrap_or("download.bin")
                 .to_string()
         });
-        std::fs::write(&dest, &resp.content).map_err(|e| anyhow!("cannot write `{dest}`: {e}"))?;
-        print_content(
-            &crate::tr("std.prompt.fs.bytes_downloaded")
-                .replace("{count}", &resp.content.len().to_string())
-                .replace("{dest}", &dest)
-                .into(),
-        );
+        if let Err(e) = std::fs::write(&dest, &resp.content) {
+            download_finish("");
+            return Err(anyhow!("cannot write `{dest}`: {e}"));
+        }
+        let msg = crate::tr("std.prompt.fs.bytes_downloaded")
+            .replace("{count}", &resp.content.len().to_string())
+            .replace("{dest}", &dest);
+        download_finish(&msg);
         Ok(())
     }
 }

@@ -98,6 +98,20 @@ pub type ListViewsFn =
 pub type GetViewComponentsFn =
     unsafe extern "C" fn(Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result;
 
+/// 读取静态通知栈的 FFI 符号类型（cli-core `get_notifications`）。
+pub type GetNotificationsFn =
+    unsafe extern "C" fn(Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result;
+
+/// 读取动态通知列表的 FFI 符号类型（cli-core `get_dynamic_notifications`）。
+pub type GetDynamicNotificationsFn =
+    unsafe extern "C" fn(Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result;
+
+/// 移除一条静态通知（cli-core `remove_notification`）。
+pub type RemoveNotificationFn = unsafe extern "C" fn(&safer_ffi::String) -> Result;
+
+/// 展开/折叠一条静态通知（cli-core `toggle_notification_expand`）。
+pub type ToggleNotificationExpandFn = unsafe extern "C" fn(&safer_ffi::String) -> Result;
+
 pub(crate) fn opt_get(get: &GetOptionFn, key: &str) -> String {
     let mut buf: ManuallyDrop<TaggedOption<safer_ffi::String>> =
         ManuallyDrop::new(TaggedOption::None);

@@ -541,6 +541,18 @@ pub(crate) struct App {
     pub(crate) view_components: Vec<String>,
     /// View 列表查询回调；刷新补全与每帧快照用（#207）。
     pub(crate) list_views: Option<ui_registry::ListViewsFn>,
+    /// Static notification stack snapshot (core `get_notifications`, #206).
+    pub(crate) notifications: Vec<crate::notifications::NotificationEntry>,
+    /// Dynamic notification snapshot (core `get_dynamic_notifications`, #206).
+    pub(crate) dynamic_notifications: Vec<crate::notifications::DynamicEntry>,
+    /// Whether the right-side notification bar is open (toggled by status `N`).
+    pub(crate) notification_open: bool,
+    /// Spinner frame counter for dynamic notifications.
+    pub(crate) notification_frame: usize,
+    pub(crate) get_notifications: Option<GetNotificationsFn>,
+    pub(crate) get_dynamic_notifications: Option<GetDynamicNotificationsFn>,
+    pub(crate) remove_notification: Option<RemoveNotificationFn>,
+    pub(crate) toggle_notification_expand: Option<ToggleNotificationExpandFn>,
     /// Global option reader, used for runtime UI visibility toggles (#174).
     pub(crate) get_option: Option<GetOptionFn>,
     /// Deferred command submitted by a double-clicked sidebar entry.
@@ -630,6 +642,14 @@ impl App {
             views: Vec::new(),
             view_components: Vec::new(),
             list_views: None,
+            notifications: Vec::new(),
+            dynamic_notifications: Vec::new(),
+            notification_open: false,
+            notification_frame: 0,
+            get_notifications: None,
+            get_dynamic_notifications: None,
+            remove_notification: None,
+            toggle_notification_expand: None,
             username: String::new(),
             server: String::new(),
             prefer_cli: false,
@@ -1604,6 +1624,10 @@ pub(crate) struct Wiring {
     pub(crate) get_side_items: Option<ui_registry::GetSideItemsFn>,
     pub(crate) list_views: Option<ui_registry::ListViewsFn>,
     pub(crate) get_view_components: Option<ui_registry::GetViewComponentsFn>,
+    pub(crate) get_notifications: Option<GetNotificationsFn>,
+    pub(crate) get_dynamic_notifications: Option<GetDynamicNotificationsFn>,
+    pub(crate) remove_notification: Option<RemoveNotificationFn>,
+    pub(crate) toggle_notification_expand: Option<ToggleNotificationExpandFn>,
     pub(crate) get_all_plugins: Option<GetAllPluginsFn>,
     pub(crate) is_namespace_active: Option<IsNamespaceActiveFn>,
 }
@@ -1684,6 +1708,22 @@ impl Wiring {
                     .get::<ui_registry::GetViewComponentsFn>(b"get_view_components\0")
                     .ok()
                     .map(|s| *s),
+                get_notifications: lib
+                    .get::<GetNotificationsFn>(b"get_notifications\0")
+                    .ok()
+                    .map(|s| *s),
+                get_dynamic_notifications: lib
+                    .get::<GetDynamicNotificationsFn>(b"get_dynamic_notifications\0")
+                    .ok()
+                    .map(|s| *s),
+                remove_notification: lib
+                    .get::<RemoveNotificationFn>(b"remove_notification\0")
+                    .ok()
+                    .map(|s| *s),
+                toggle_notification_expand: lib
+                    .get::<ToggleNotificationExpandFn>(b"toggle_notification_expand\0")
+                    .ok()
+                    .map(|s| *s),
                 get_all_plugins: lib.get::<GetAllPluginsFn>(b"get_all_plugins\0").ok().map(|s| *s),
                 is_namespace_active: lib
                     .get::<IsNamespaceActiveFn>(b"is_namespace_active\0")
@@ -1711,6 +1751,15 @@ impl Wiring {
         app.get_option = Some(self.get_option);
         app.get_form_spec = self.get_form_spec;
         app.list_views = self.list_views;
+        app.get_notifications = self.get_notifications;
+        app.get_dynamic_notifications = self.get_dynamic_notifications;
+        app.remove_notification = self.remove_notification;
+        app.toggle_notification_expand = self.toggle_notification_expand;
+        app.notifications =
+            crate::notifications::fetch_notifications(self.get_notifications.as_ref());
+        app.dynamic_notifications = crate::notifications::fetch_dynamic_notifications(
+            self.get_dynamic_notifications.as_ref(),
+        );
         app.views = ui_registry::fetch_views(self.list_views.as_ref());
         app.view_components = ui_registry::fetch_view_components(self.get_view_components.as_ref());
         app.list_registered_options = self.registered_options;
@@ -1852,6 +1901,19 @@ impl App {
                 }
                 *groups = resolve_groups(w.get_menu_items.as_ref(), w.get_form_spec.as_ref());
             }
+        }
+
+        // Notification snapshots (#206): static stack + dynamic entries, refreshed
+        // every frame so UI and GUI render the same core state.
+        self.notification_frame = self.notification_frame.wrapping_add(1);
+        if w.get_notifications.is_some() {
+            self.notifications =
+                crate::notifications::fetch_notifications(w.get_notifications.as_ref());
+        }
+        if w.get_dynamic_notifications.is_some() {
+            self.dynamic_notifications = crate::notifications::fetch_dynamic_notifications(
+                w.get_dynamic_notifications.as_ref(),
+            );
         }
 
         // 把当前频点写入 cli-core 状态槽，供插件底部状态栏回调读取；再逐帧重取
@@ -2048,6 +2110,33 @@ impl App {
     pub(crate) fn show_statusbar(&self) -> bool {
         self.ui_component_visible("SHOW_STATUSBAR")
     }
+    pub(crate) fn show_notification(&self) -> bool {
+        self.ui_component_visible("SHOW_NOTIFICATION")
+    }
+    pub(crate) fn toggle_notification_open(&mut self) {
+        self.notification_open = !self.notification_open;
+    }
+    pub(crate) fn remove_notification_by_id(&mut self, id: &str) {
+        self.notifications.retain(|n| n.id != id);
+        if let Some(f) = self.remove_notification {
+            let _ = unsafe { f(&id.to_string().into()) };
+        }
+    }
+    pub(crate) fn toggle_notification_by_id(&mut self, id: &str) {
+        for n in &mut self.notifications {
+            if n.id == id {
+                n.expanded = !n.expanded;
+                break;
+            }
+        }
+        if let Some(f) = self.toggle_notification_expand {
+            let _ = unsafe { f(&id.to_string().into()) };
+        }
+    }
+    pub(crate) fn open_notification_full(&mut self, text: &str) {
+        let lines: Vec<String> = text.lines().map(ToString::to_string).collect();
+        self.open_info(crate::tr("dialog.notification.title").to_string(), lines);
+    }
 }
 
 impl App {
@@ -2157,7 +2246,12 @@ fn draw(
 /// Mutually exclusive visibility entries (#174) hide the entry that would be a
 /// no-op: "hide sidebar" disappears while the sidebar is already hidden, and so
 /// on. Shared by the TUI menu bar and the GUI menu bar so both agree.
-pub(crate) fn menu_item_visible(action: &Action, show_sidebar: bool, show_statusbar: bool) -> bool {
+pub(crate) fn menu_item_visible(
+    action: &Action,
+    show_sidebar: bool,
+    show_statusbar: bool,
+    show_notification: bool,
+) -> bool {
     let Action::Run(argv) = action else { return true };
     let cmd = argv.join(" ");
     match cmd.as_str() {
@@ -2165,6 +2259,8 @@ pub(crate) fn menu_item_visible(action: &Action, show_sidebar: bool, show_status
         "ui component add sidebar" => !show_sidebar,
         "ui component remove statusbar" => show_statusbar,
         "ui component add statusbar" => !show_statusbar,
+        "ui component remove notification" => show_notification,
+        "ui component add notification" => !show_notification,
         _ => true,
     }
 }
@@ -2193,7 +2289,12 @@ fn draw_menubar(
                 // Mutually exclusive visibility entries (#174) are filtered by the
                 // current visibility state; the rule itself lives in
                 // `menu_item_visible` so the GUI menu bar applies it identically.
-                if !menu_item_visible(&item.action, app.show_sidebar(), app.show_statusbar()) {
+                if !menu_item_visible(
+                    &item.action,
+                    app.show_sidebar(),
+                    app.show_statusbar(),
+                    app.show_notification(),
+                ) {
                     continue;
                 }
                 let clicked = ctx.menubar_menu_button(item.label.as_str(), '\0', vk::NULL);
@@ -2229,12 +2330,26 @@ fn draw_body(ctx: &mut Context, app: &mut App) {
     let reserved = if app.show_statusbar() { 3 } else { 2 };
     let body_height = (ctx.size().height - reserved).max(1);
 
+    let show_notification = app.show_notification() && app.notification_open;
     ctx.table_begin("body");
-    if show_sidebar {
-        ctx.table_set_columns(&[26, COORD_TYPE_SAFE_MAX]);
+    let mut columns: Vec<isize> = Vec::new();
+    if show_notification {
+        // The table's last `SAFE_MAX` column stretches to fill; compute explicit
+        // widths when a fixed right-hand bar is present (#206).
+        let screen = ctx.size().width;
+        let left_w = if show_sidebar { 26 } else { 0 };
+        if show_sidebar {
+            columns.push(26);
+        }
+        columns.push((screen - left_w - 34).max(1));
+        columns.push(34);
+    } else if show_sidebar {
+        columns.push(26);
+        columns.push(COORD_TYPE_SAFE_MAX);
     } else {
-        ctx.table_set_columns(&[COORD_TYPE_SAFE_MAX]);
+        columns.push(COORD_TYPE_SAFE_MAX);
     }
+    ctx.table_set_columns(&columns);
     ctx.attr_intrinsic_size(Size { width: COORD_TYPE_SAFE_MAX, height: body_height });
     ctx.table_next_row();
 
@@ -2282,7 +2397,61 @@ fn draw_body(ctx: &mut Context, app: &mut App) {
     }
     ctx.scrollarea_end();
 
+    if show_notification {
+        draw_notification_bar(ctx, app, body_height);
+    }
+
     ctx.table_end();
+}
+
+/// Right-side notification bar (#206): scrollable stack entries; each entry has
+/// an `X` remove control on the left, renders at most 3 lines when collapsed
+/// with an ellipsis, toggles expansion on single click, and opens the full text
+/// on double click.
+fn draw_notification_bar(ctx: &mut Context, app: &mut App, body_height: isize) {
+    let entries = app.notifications.clone();
+    let bw = app.menubar_bg;
+    let fg = app.menubar_fg;
+    ctx.block_begin("notification-bar");
+    ctx.attr_intrinsic_size(Size { width: 34, height: body_height });
+    ctx.attr_padding(Rect::two(0, 1));
+    ctx.scrollarea_begin("notification-scroll", Size { width: 34, height: body_height });
+    if entries.is_empty() {
+        ctx.label("notification-none", &format!("  {}", crate::tr("tui.none")));
+    }
+    for (i, n) in entries.iter().enumerate() {
+        ctx.next_block_id_mixin(i as u64);
+        ctx.styled_label_begin("notification-remove");
+        ctx.attr_background_rgba(bw);
+        ctx.attr_foreground_rgba(fg);
+        ctx.styled_label_add_text("X");
+        let remove = ctx.mouse_click_activated();
+        ctx.styled_label_end();
+        if remove {
+            app.remove_notification_by_id(&n.id);
+        }
+        let (lines, truncated) = crate::notifications::preview_lines(&n.text, n.expanded, 30);
+        ctx.next_block_id_mixin(10_000 + i as u64);
+        ctx.list_begin("notification-message");
+        let mut action: Option<(bool, bool)> = None;
+        for line in &lines {
+            match ctx.list_item(false, line) {
+                ListSelection::Activated => action = Some((false, true)),
+                ListSelection::Selected => action = Some((true, false)),
+                ListSelection::Unchanged => {}
+            }
+        }
+        ctx.list_end();
+        if let Some((single, double)) = action {
+            if double {
+                app.open_notification_full(&n.text);
+            } else if single && truncated {
+                app.toggle_notification_by_id(&n.id);
+            }
+        }
+    }
+    ctx.scrollarea_end();
+    ctx.block_end();
 }
 
 /// 注册表驱动侧栏：遍历插件登记的栏目壳，按 `source` 取宿主快照，模板回填条目外观。
@@ -2656,28 +2825,63 @@ fn draw_suggestions(ctx: &mut Context, app: &mut App) {
 /// 底部状态栏：整行文本由插件底部回调按当前状态生成。行内时间戳可点：点一下
 /// 在可读时间与原始秒数之间切换（`clock` 命令写 `TIMESTAMP` 选项，#210）。
 fn draw_status(ctx: &mut Context, app: &mut App) {
-    let text = status_text(&app.bottom_fragments);
+    let left = status_text(&app.bottom_fragments);
+    let show_notification = app.show_notification();
+    let badge = if show_notification {
+        crate::notifications::badge(app.notifications.len())
+    } else {
+        String::new()
+    };
+    let total = (ctx.size().width as usize).saturating_sub(2);
+    let left_w = display_width(&left);
+    let badge_w = display_width(&badge);
+    let mid_avail = total.saturating_sub(left_w + badge_w);
+    let dyn_line = if show_notification {
+        crate::notifications::dynamic_status_line(
+            &app.dynamic_notifications,
+            mid_avail,
+            app.notification_frame,
+        )
+    } else {
+        String::new()
+    };
+    let dyn_w = crate::notifications::text_width(&dyn_line);
+    let (before, after) = if dyn_w == 0 {
+        (0, 0)
+    } else {
+        let free = mid_avail.saturating_sub(dyn_w);
+        (free / 2, free - free / 2)
+    };
+    let combined = format!("{left}{}{dyn_line}{}{badge}", " ".repeat(before), " ".repeat(after));
 
     ctx.table_begin("status");
     ctx.attr_focus_well();
     ctx.attr_background_rgba(app.menubar_bg);
     ctx.attr_foreground_rgba(app.menubar_fg);
-    ctx.table_set_cell_gap(Size { width: 2, height: 0 });
     ctx.attr_intrinsic_size(Size { width: COORD_TYPE_SAFE_MAX, height: 1 });
     ctx.attr_padding(Rect::two(0, 1));
+    ctx.table_set_columns(&[COORD_TYPE_SAFE_MAX]);
     ctx.table_next_row();
     // 命中区就是整行。这里不能用 `ctx.button`：可聚焦按钮会在首帧抢走输入框
-    // 焦点，键入的字符就落到状态栏上（#210）。
-    let clicked = ctx.contains_mouse_down();
-    ctx.label("status", &text);
+    // 焦点，键入的字符就落到状态栏上（#210）。右端 N 徽标的命中区按鼠标 x 坐标
+    // 与徽标宽度判定：#206。
+    ctx.styled_label_begin("status");
+    ctx.styled_label_add_text(&combined);
+    let mouse = ctx.mouse_down_position();
+    let clicked = ctx.mouse_click_activated();
+    ctx.styled_label_end();
     ctx.table_end();
     if clicked {
-        // 走统一投递口（本帧末尾派发），与侧栏双击同一条通路。
-        app.pending_side_cmd = Some(vec!["clock".to_string(), "toggle".to_string()]);
+        let badge_left = (ctx.size().width - 1 - badge_w as isize).max(0);
+        if show_notification && mouse.x >= badge_left {
+            app.toggle_notification_open();
+        } else {
+            // 走统一投递口（本帧末尾派发），与侧栏双击同一条通路。
+            app.pending_side_cmd = Some(vec!["clock".to_string(), "toggle".to_string()]);
+        }
     }
 }
 
-/// 绘制 `connect` 缺配置时的居中询问弹窗（复用框架 modal）。
 fn draw_dialog(
     ctx: &mut Context,
     app: &mut App,
@@ -5830,6 +6034,116 @@ mod tests {
     }
 
     #[test]
+    fn notifications_status_bar_and_right_bar_render_headlessly() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        set_session(None);
+        set_global(None);
+        let mut tui = Tui::new().unwrap();
+        tui.set_size(Size { width: 120, height: 24 });
+        let mut app = App::new();
+        let groups = resolve_groups(None, None);
+        app.notifications = vec![
+            crate::notifications::NotificationEntry {
+                id: "1".into(),
+                expanded: false,
+                text: "!! [msg] line1\nline2\nline3\nline4\nline5".into(),
+            },
+            crate::notifications::NotificationEntry {
+                id: "2".into(),
+                expanded: false,
+                text: "!! [join] alice joined".into(),
+            },
+        ];
+        app.dynamic_notifications = vec![crate::notifications::DynamicEntry {
+            id: "job".into(),
+            text: "Downloading... (92.3%)".into(),
+        }];
+
+        let settle = |tui: &mut Tui, app: &mut App| {
+            draw(tui, None, app, &RECORD_RUN, &STUB_DRAIN, &groups);
+            while tui.needs_settling() {
+                draw(tui, None, app, &RECORD_RUN, &STUB_DRAIN, &groups);
+            }
+        };
+        draw(
+            &mut tui,
+            Some(Input::Resize(Size { width: 120, height: 24 })),
+            &mut app,
+            &RECORD_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+        }
+        let status_nodes = tui.testing_find("status");
+        assert!(
+            status_nodes.iter().any(|n| n.text.contains("N [2]")),
+            "badge painted: {status_nodes:?}"
+        );
+        assert!(
+            status_nodes.iter().any(|n| n.text.contains("Downloading... (92.3%)")),
+            "dynamic status painted: {status_nodes:?}"
+        );
+        assert!(
+            status_nodes.iter().any(|n| n.text.contains('⠋')),
+            "dynamic status carries spinner glyph: {status_nodes:?}"
+        );
+
+        // Click the N badge to open the right-side notification bar.
+        let node = status_nodes.into_iter().next().expect("status node");
+        let center = Point { x: node.x + node.width - 3, y: node.y + node.height / 2 };
+        for state in [input::InputMouseState::Left, input::InputMouseState::None] {
+            let mouse = input::InputMouse {
+                state,
+                modifiers: kbmod::NONE,
+                position: center,
+                scroll: Point { x: 0, y: 0 },
+                drag: false,
+            };
+            draw(&mut tui, Some(Input::Mouse(mouse)), &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+            while tui.needs_settling() {
+                draw(&mut tui, None, &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+            }
+        }
+        assert!(app.notification_open, "N badge toggled the notification bar open");
+        settle(&mut tui, &mut app);
+        assert!(!tui.testing_find("notification-bar").is_empty(), "right bar painted");
+        let xs = tui.testing_find("notification-remove");
+        assert_eq!(xs.len(), 2, "each entry renders an X control: {xs:?}");
+        let texts: Vec<String> = tui.testing_nodes().into_iter().map(|n| n.text).collect();
+        assert!(texts.iter().any(|t| t.contains("alice joined")), "{texts:?}");
+        assert!(texts.iter().any(|t| t.ends_with('…')), "collapsed preview ellipsized: {texts:?}");
+        assert!(
+            !texts.iter().any(|t| t.contains("line5")),
+            "collapsed preview max 3 lines: {texts:?}"
+        );
+
+        // Expanding the entry shows all lines.
+        app.toggle_notification_by_id("1");
+        app.notification_open = true;
+        settle(&mut tui, &mut app);
+        let texts: Vec<String> = tui.testing_nodes().into_iter().map(|n| n.text).collect();
+        assert!(texts.iter().any(|t| t.contains("line5")), "expanded shows full text: {texts:?}");
+
+        // SHOW_NOTIFICATION=no hides both the badge and the right-side bar.
+        unsafe extern "C" fn hide_notification(
+            key: &safer_ffi::String,
+            out: Out<'_, TaggedOption<safer_ffi::String>>,
+        ) -> cli_core_types::Result {
+            let value = if key.to_string() == "SHOW_NOTIFICATION" { Some("no") } else { None };
+            out.write(value.map(|v| safer_ffi::String::from(v)).into());
+            cli_core_types::Result::success()
+        }
+        app.get_option = Some(hide_notification);
+        settle(&mut tui, &mut app);
+        let texts: Vec<String> = tui.testing_nodes().into_iter().map(|n| n.text).collect();
+        assert!(!texts.iter().any(|t| t.contains("N [2]")), "badge hidden: {texts:?}");
+        assert!(!texts.iter().any(|t| t.contains("Downloading...")), "dynamic hidden: {texts:?}");
+        assert!(tui.testing_find("notification-bar").is_empty(), "bar hidden: {texts:?}");
+    }
+
+    #[test]
     fn builtin_ui_menu_uses_registered_forms_when_available() {
         let _guard = OPT_TEST_LOCK.lock().unwrap();
         STUB_FORM_CMDS.lock().unwrap().clear();
@@ -7194,16 +7508,20 @@ mod tests {
     #[test]
     fn view_menu_toggles_follow_the_ui_component_options() {
         let run = |cmd: &str| Action::Run(cmd.split(' ').map(String::from).collect());
-        assert!(menu_item_visible(&run("ui component remove sidebar"), true, true));
-        assert!(!menu_item_visible(&run("ui component add sidebar"), true, true));
-        assert!(!menu_item_visible(&run("ui component remove sidebar"), false, true));
-        assert!(menu_item_visible(&run("ui component add sidebar"), false, true));
-        assert!(menu_item_visible(&run("ui component remove statusbar"), true, true));
-        assert!(!menu_item_visible(&run("ui component add statusbar"), true, true));
-        assert!(!menu_item_visible(&run("ui component remove statusbar"), true, false));
-        assert!(menu_item_visible(&run("ui component add statusbar"), true, false));
+        assert!(menu_item_visible(&run("ui component remove sidebar"), true, true, true));
+        assert!(!menu_item_visible(&run("ui component add sidebar"), true, true, true));
+        assert!(!menu_item_visible(&run("ui component remove sidebar"), false, true, true));
+        assert!(menu_item_visible(&run("ui component add sidebar"), false, true, true));
+        assert!(menu_item_visible(&run("ui component remove statusbar"), true, true, true));
+        assert!(!menu_item_visible(&run("ui component add statusbar"), true, true, true));
+        assert!(!menu_item_visible(&run("ui component remove statusbar"), true, false, true));
+        assert!(menu_item_visible(&run("ui component add statusbar"), true, false, true));
+        assert!(menu_item_visible(&run("ui component remove notification"), true, true, true));
+        assert!(!menu_item_visible(&run("ui component add notification"), true, true, true));
+        assert!(!menu_item_visible(&run("ui component remove notification"), true, true, false));
+        assert!(menu_item_visible(&run("ui component add notification"), true, true, false));
         // The pre-rename command name is not filtered as a toggle any more.
-        assert!(menu_item_visible(&run("tui component add sidebar"), true, true));
-        assert!(menu_item_visible(&run("about"), false, false));
+        assert!(menu_item_visible(&run("tui component add sidebar"), true, true, true));
+        assert!(menu_item_visible(&run("about"), false, false, true));
     }
 }

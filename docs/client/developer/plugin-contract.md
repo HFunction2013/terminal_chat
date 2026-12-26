@@ -18,6 +18,7 @@ A plugin's `command_name` is its namespace. There are two load states:
 - **Code loaded** (`plugin load` / `load_plugin`): the dylib is opened, `on_init_plugin` runs, and the plugin record is kept; its commands are **not** written to the routing or command table.
 - **Namespace mounted** (`namespace load` / `mount_namespace`): core parses the top-level command names from the plugin `command_yaml` and registers them in the namespace map, global command table, and unified command table. Only mounted plugins are routable and appear in completion.
 - **Views and output components**: a client plugin may register a View (`register_view`) or attach to an existing one (`attach_view`) and register text components on its output area (`register_view_component`). Menu/sidebar/status registrations made while a View scope is active belong to that View. See `docs/client/developer/hooks.md#views`.
+- **Notifications**: a client plugin reports static/dynamic notifications through core hooks (`notify_static`, `notify_dynamic`, `notify_finish`); core owns the `!!` marker, the stack and push queue. See `docs/client/developer/hooks.md#notifications`.
 
 On dispatch the first token is matched against:
 

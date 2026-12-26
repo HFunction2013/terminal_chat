@@ -51,13 +51,14 @@ pub fn tc_cli_push_drain() -> safer_ffi::Vec<safer_ffi::String> {
     items.into_iter().map(|s| s.into()).collect::<Vec<_>>().into()
 }
 
+/// 串行化对全局队列的测试，避免并行用例互相污染。
+#[cfg(test)]
+pub(crate) static TEST_LOCK: LazyLock<Mutex<()>> = LazyLock::new(|| Mutex::new(()));
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::time::Duration;
-
-    /// 串行化对全局队列的测试，避免并行用例互相污染。
-    static TEST_LOCK: LazyLock<Mutex<()>> = LazyLock::new(|| Mutex::new(()));
 
     #[test]
     fn wait_wakes_on_enqueue() {

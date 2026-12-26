@@ -386,3 +386,9 @@ en = "View"
 zh = "视图"
 zh-tw = "檢視"
 ja = "ビュー"
+
+[dialog.notification.title]
+en = "Notification"
+zh = "通知"
+zh-tw = "通知"
+ja = "通知"

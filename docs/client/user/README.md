@@ -27,6 +27,7 @@ This guide is for everyday users. After reading it you should be able to connect
 | `PREFER_NAKED_COMMANDS` | Default `false`: bare input is a literal message sent to the whole current frequency, and a leading `-` marks a command (`-exit`, `-help`, `-ls`). Set to `true` for the classic behavior: bare input runs a command and a leading `-` is the literal message |
 | `PREFER_EXTERNAL_EDITOR` | Default `false`: in the TUI/GUI, `msg`, `reply` and `schedule_msg` without a message body open a scrollable multi-line form (`Enter` inserts a newline, `Ctrl+Enter` submits, `Esc` cancels). Set to `true` to open the external `EDITOR` instead. The REPL has no form and always uses the editor |
 | `TIMESTAMP` | Status-bar timestamp format: `human` (default, `2026-12-23 21:04:05`) or `raw` (epoch seconds). `clock` toggles it, and clicking the status bar does the same |
+| `SHOW_NOTIFICATION` | Default `true`: in the TUI/GUI show the `N [count]` notification badge, the middle dynamic status messages and the right-side notification bar; `ui component add|remove notification` toggles the same switch |
 | `LANGUAGE` | Client interface language: `en-us` (English), `zh-cn` (Simplified Chinese), `zh-tw` (Traditional Chinese) or `ja-jp` (Japanese); set with `setg LANGUAGE ja-jp`. Takes effect without restarting the TUI |
 | `HISTORY_FILE` | Path of the command history file, overriding the default `.tcclihistory` location (`setg HISTORY_FILE ~/my.history`); takes effect immediately in the REPL, TUI and GUI. `$TC_HISTORY_FILE` still takes precedence |
 

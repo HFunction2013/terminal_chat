@@ -354,6 +354,7 @@ mod imp {
                                         &item.action,
                                         show_sidebar,
                                         show_status,
+                                        self.app.show_notification(),
                                     ) {
                                         continue;
                                     }
@@ -378,12 +379,21 @@ mod imp {
             }
         }
 
-        /// Bottom status row: the registered bottom fragments joined with ` | `.
+        /// Bottom status row: registered bottom fragments on the left, dynamic
+        /// notifications in the remaining middle space with a spinner, and the
+        /// `N [count]` button at the right end (#206). Clicking the left part
+        /// toggles the timestamp; clicking `N` opens/closes the right message bar.
         fn status_bar(&mut self, ctx: &egui::Context) {
             if !self.app.show_statusbar() {
                 return;
             }
             let text = tui::status_text(&self.app.bottom_fragments);
+            let show_notification = self.app.show_notification();
+            let badge = if show_notification {
+                crate::notifications::badge(self.app.notifications.len())
+            } else {
+                String::new()
+            };
             egui::TopBottomPanel::bottom("tc-status")
                 .frame(
                     egui::Frame::default()
@@ -391,20 +401,59 @@ mod imp {
                         .inner_margin(egui::Margin::symmetric(6, 2)),
                 )
                 .show(ctx, |ui| {
-                    // Clickable: toggles the timestamp between human-readable and
-                    // raw epoch seconds, same as the TUI status row (#210).
-                    let resp = ui.add(
-                        egui::Label::new(
-                            egui::RichText::new(format!(" {text}"))
-                                .monospace()
-                                .color(egui::Color32::from_gray(215)),
+                    let full_w = ui.available_width();
+                    let badge_w = 8.0 * badge.chars().count() as f32 + 20.0;
+                    let dyn_budget = ((full_w - badge_w) / 8.0).max(4.0) as usize;
+                    let dyn_line = if show_notification {
+                        crate::notifications::dynamic_status_line(
+                            &self.app.dynamic_notifications,
+                            dyn_budget,
+                            self.app.notification_frame,
                         )
-                        .truncate()
-                        .sense(egui::Sense::click()),
-                    );
-                    if resp.clicked() {
-                        self.app.pending_side_cmd = Some(vec!["clock".into(), "toggle".into()]);
-                    }
+                    } else {
+                        String::new()
+                    };
+                    ui.horizontal(|ui| {
+                        // Clickable: toggles the timestamp between human-readable and
+                        // raw epoch seconds, same as the TUI status row (#210).
+                        let left = ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(format!(" {text}"))
+                                    .monospace()
+                                    .color(egui::Color32::from_gray(215)),
+                            )
+                            .truncate()
+                            .sense(egui::Sense::click()),
+                        );
+                        if left.clicked() {
+                            self.app.pending_side_cmd = Some(vec!["clock".into(), "toggle".into()]);
+                        }
+                        if !dyn_line.is_empty() {
+                            ui.add(
+                                egui::Label::new(
+                                    egui::RichText::new(&dyn_line)
+                                        .monospace()
+                                        .color(egui::Color32::from_gray(215)),
+                                )
+                                .truncate(),
+                            );
+                        }
+                        if show_notification && !badge.is_empty() {
+                            if ui
+                                .add(
+                                    egui::Label::new(
+                                        egui::RichText::new(&badge)
+                                            .monospace()
+                                            .color(egui::Color32::from_gray(230)),
+                                    )
+                                    .sense(egui::Sense::click()),
+                                )
+                                .clicked()
+                            {
+                                self.app.toggle_notification_open();
+                            }
+                        }
+                    });
                 });
         }
 
@@ -548,6 +597,29 @@ mod imp {
                     });
             }
 
+            if self.app.show_notification() && self.app.notification_open {
+                let cell = ctx
+                    .style()
+                    .text_styles
+                    .get(&egui::TextStyle::Monospace)
+                    .map(|f| f.size * 0.6)
+                    .unwrap_or(8.0);
+                egui::SidePanel::right("tc-notification")
+                    .resizable(false)
+                    .show_separator_line(false)
+                    .frame(
+                        egui::Frame::default()
+                            .fill(egui::Color32::from_rgb(0x12, 0x12, 0x14))
+                            .inner_margin(egui::Margin::symmetric(6, 2)),
+                    )
+                    .exact_width(34.0 * cell + 12.0)
+                    .show(ctx, |ui| {
+                        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                            self.notification_bar(ui);
+                        });
+                    });
+            }
+
             let mut follow = self.app.follow;
             let mut scrolled_up = false;
             egui::CentralPanel::default()
@@ -594,6 +666,55 @@ mod imp {
                 follow = false;
             }
             self.app.follow = follow;
+        }
+
+        /// Right-side notification bar (#206): each entry has an `X` remove
+        /// button on the left; collapsed entries show at most 3 lines with an
+        /// ellipsis, single click toggles expansion, double click opens the full
+        /// message. The whole bar scrolls vertically.
+        fn notification_bar(&mut self, ui: &mut egui::Ui) {
+            let entries = self.app.notifications.clone();
+            if entries.is_empty() {
+                ui.label(
+                    egui::RichText::new(format!("   {}", crate::tr("tui.none")))
+                        .monospace()
+                        .color(egui::Color32::from_gray(160)),
+                );
+                return;
+            }
+            let width_cells = ((ui.available_width() / 8.0) as usize).saturating_sub(3).max(4);
+            for n in &entries {
+                ui.horizontal(|ui| {
+                    let x = ui.add(
+                        egui::Label::new(
+                            egui::RichText::new("X")
+                                .monospace()
+                                .color(egui::Color32::from_gray(230)),
+                        )
+                        .sense(egui::Sense::click()),
+                    );
+                    if x.clicked() {
+                        self.app.remove_notification_by_id(&n.id);
+                    }
+                    let (lines, truncated) =
+                        crate::notifications::preview_lines(&n.text, n.expanded, width_cells);
+                    let body = lines.join("\n");
+                    let resp = ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(body)
+                                .monospace()
+                                .color(egui::Color32::from_gray(215)),
+                        )
+                        .sense(egui::Sense::click()),
+                    );
+                    if resp.double_clicked() {
+                        self.app.open_notification_full(&n.text);
+                    } else if resp.clicked() && truncated {
+                        self.app.toggle_notification_by_id(&n.id);
+                    }
+                });
+                ui.separator();
+            }
         }
 
         /// Registry-driven sidebar: every section header is a collapsible button,
@@ -1329,6 +1450,10 @@ mod imp {
                 get_side_items: None,
                 list_views: None,
                 get_view_components: None,
+                get_notifications: None,
+                get_dynamic_notifications: None,
+                remove_notification: None,
+                toggle_notification_expand: None,
                 get_all_plugins: None,
                 is_namespace_active: None,
             }
@@ -1464,7 +1589,7 @@ mod imp {
         fn submitted_line_echoes_into_the_log() {
             let mut gui = gui();
             let _ = painted_text(&mut gui);
-            gui.app.input = "zzz_probe".into();
+            gui.app.input = "-zzz_probe".into();
             gui.submit();
             assert!(
                 gui.app.log.iter().any(|l| l.kind == LineKind::Cmd && l.text.contains("zzz_probe"))
@@ -1685,6 +1810,47 @@ mod imp {
             assert!(texts.iter().any(|t| t.contains("view-output-hint")), "{texts:?}");
         }
 
+        /// #206: status bar shows dynamic messages with a spinner and the
+        /// `N [count]` badge; the right-side notification bar renders X controls,
+        /// collapsed previews with an ellipsis, and expanded full text.
+        #[test]
+        fn notification_status_and_right_bar_render() {
+            let mut gui = gui();
+            gui.app.notifications = vec![
+                crate::notifications::NotificationEntry {
+                    id: "1".into(),
+                    expanded: false,
+                    text: "!! [msg] line1\nline2\nline3\nline4\nline5".into(),
+                },
+                crate::notifications::NotificationEntry {
+                    id: "2".into(),
+                    expanded: false,
+                    text: "!! [join] alice joined".into(),
+                },
+            ];
+            gui.app.dynamic_notifications = vec![crate::notifications::DynamicEntry {
+                id: "job".into(),
+                text: "Downloading... (92.3%)".into(),
+            }];
+            gui.app.notification_open = true;
+            let texts = painted_text(&mut gui);
+            let all = texts.join("\n");
+            assert!(all.contains("N [2]"), "badge painted: {all}");
+            assert!(all.contains("Downloading... (92.3%)"), "dynamic painted: {all}");
+            assert!(all.chars().any(|c| "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏".contains(c)), "spinner painted: {all}");
+            assert!(texts.iter().any(|t| t.contains("alice joined")), "{texts:?}");
+            assert!(
+                texts.iter().any(|t| t.ends_with('…')),
+                "collapsed preview ellipsized: {texts:?}"
+            );
+            assert!(!texts.iter().any(|t| t.contains("line5")), "collapsed max 3 lines: {texts:?}");
+            assert!(texts.iter().any(|t| t == "X"), "X remove control painted: {texts:?}");
+
+            gui.app.toggle_notification_by_id("1");
+            let texts = painted_text(&mut gui);
+            assert!(texts.iter().any(|t| t.contains("line5")), "expanded text painted: {texts:?}");
+        }
+
         /// `ui component remove|add sidebar|statusbar` works in the window: the
         /// GUI reads SHOW_SIDEBAR / SHOW_STATUSBAR every frame, so the options
         /// written by the command hide and restore the regions (#203).
@@ -1716,6 +1882,35 @@ mod imp {
                 texts.iter().any(|t| t.contains("STATUSBAR")),
                 "status bar restored: {texts:?}"
             );
+            GUI_OPTIONS.lock().unwrap().clear();
+        }
+
+        /// #206: removing the `notification` UI component hides the badge, the
+        /// dynamic status line, and the right-side bar until restored.
+        #[test]
+        fn notification_component_option_hides_badge_and_bar() {
+            let mut gui = gui();
+            gui.app.get_option = Some(stub_option_by_key);
+            gui.app.notifications = vec![crate::notifications::NotificationEntry {
+                id: "1".into(),
+                expanded: false,
+                text: "!! hello".into(),
+            }];
+            gui.app.dynamic_notifications = vec![crate::notifications::DynamicEntry {
+                id: "job".into(),
+                text: "Uploading... (50.0%)".into(),
+            }];
+            gui.app.notification_open = true;
+            {
+                let mut options = GUI_OPTIONS.lock().unwrap();
+                options.clear();
+                options.push(("SHOW_NOTIFICATION".into(), "no".into()));
+            }
+            let texts = painted_text(&mut gui);
+            let all = texts.join("\n");
+            assert!(!all.contains("N [1]"), "badge hidden: {all}");
+            assert!(!all.contains("Uploading..."), "dynamic hidden: {all}");
+            assert!(!texts.iter().any(|t| t == "X"), "bar hidden: {all}");
             GUI_OPTIONS.lock().unwrap().clear();
         }
     }

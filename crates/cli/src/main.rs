@@ -224,6 +224,8 @@ mod gui_view;
 mod history;
 mod host_api;
 mod input_route;
+#[cfg(feature = "enable-tui")]
+mod notifications;
 mod prompt_keys;
 mod rc;
 mod tasks;

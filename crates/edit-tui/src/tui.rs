@@ -1869,6 +1869,23 @@ impl<'a> Context<'a, '_> {
         self.tui.was_mouse_down_on_subtree(&last_node)
     }
 
+    /// Position of the current mouse-down event (for hit regions inside one label).
+    pub fn mouse_down_position(&self) -> Point {
+        self.tui.mouse_down_position
+    }
+
+    /// True once for a fresh mouse press on the current node. Unlike
+    /// `contains_mouse_down`, this is edge-triggered and consumes the click, so
+    /// redraw settling frames do not re-trigger the action (#206).
+    pub fn mouse_click_activated(&mut self) -> bool {
+        if !self.input_consumed && self.input_mouse_click != 0 && self.contains_mouse_down() {
+            self.set_input_consumed();
+            true
+        } else {
+            false
+        }
+    }
+
     /// Whether the hovered node, or any ancestor on its hover path, carries the
     /// given classname. Used to route hover-sensitive input (e.g. the wheel) to
     /// the popup under the cursor instead of the whole window.
