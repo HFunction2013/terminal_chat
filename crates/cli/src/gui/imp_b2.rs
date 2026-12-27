@@ -136,15 +136,19 @@
             };
             let bg = cursor.then_some(egui::Color32::from_rgb(0x24, 0x33, 0x28));
             let resp = painted_row(ui, ("tc-side-row", idx), &format!("{gutter}{text}"), color, bg);
-            if resp.clicked() {
-                self.side_cursor = idx;
-                self.side_focus = true;
-                return true;
-            }
+            // Check double click first: egui reports clicked() on the second
+            // click of a double click as well, and returning early here used to
+            // swallow every double-click action.
             if resp.double_clicked() {
                 self.side_cursor = idx;
                 self.side_focus = true;
                 self.activate_side_row(true);
+                return false;
+            }
+            if resp.clicked() {
+                self.side_cursor = idx;
+                self.side_focus = true;
+                return true;
             }
             false
         }
@@ -158,8 +162,14 @@
                     self.app.handle_side_action(tpl.as_ref(), "", &ns, activate);
                 }
                 SideKind::View => {
-                    self.app.input = format!("ui view switch {name}");
-                    self.submit();
+                    let command = format!("/ui view switch {name}");
+                    if activate {
+                        self.app.input = command;
+                        self.submit();
+                    } else {
+                        self.app.input = format!("{command} ");
+                        self.focus_input = true;
+                    }
                 }
                 _ => self.app.handle_side_action(tpl.as_ref(), &name, "", activate),
             }

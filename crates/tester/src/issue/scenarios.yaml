@@ -1130,3 +1130,63 @@ scenarios:
     pkg: "cli-standard"
     target: "lib"
     filter: "option_tests::verify_certificate_options_are_registered"
+  - issue: 225
+    title: "slash command routing, prompt symbols and PREFER_NAKED_COMMANDS"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "input_route::tests::plain_input_is_a_message_when_naked_commands_are_off"
+  - issue: 225
+    title: "TUI submit routes slash commands and bare messages"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::bare_input_is_a_literal_message_when_naked_commands_are_off"
+  - issue: 225
+    title: "slash-prefixed completion keeps the slash and completes subcommands"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::slash_prefix_completes_subcommands_after_trailing_space"
+  - issue: 226
+    title: "GUI menu titles and entries use pure white text"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "gui::imp::tests::menu_entries_use_pure_white_text"
+  - issue: 227
+    title: "View sidebar single click prefills and double click runs"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "gui::imp::tests::view_sidebar_single_click_prefills_and_double_click_runs"
+  - issue: 227
+    title: "TUI View sidebar click behavior"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::views_sidebar_and_output_component_work_headlessly"
+  - issue: 227
+    title: "built-in sidebar items register click and double-click actions"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "sidebar::tests::every_side_item_has_registered_click_and_double_click_actions"
+  - issue: 228
+    title: "nested subcommand paths list and complete their children"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_commands::tests::nested_subcommand_paths_list_their_direct_children"
+  - issue: 228
+    title: "ui component completion under a slash prefix"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::nested_subcommand_paths_complete_for_ui_component"
+  - issue: 229
+    title: "GUI notification badge is right-aligned and click opens the bar"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "gui::imp::tests::notification_badge_is_right_aligned_and_click_opens_the_bar"

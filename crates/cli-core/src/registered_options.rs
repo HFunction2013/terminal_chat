@@ -62,7 +62,7 @@ fn builtin_seeds() -> HashMap<String, Entry> {
             owner: String::new(),
             kind: ValueKind::YesNo,
             values: Vec::new(),
-            description: "Treat bare input as a command; '-' marks a literal message".to_string(),
+            description: "Treat bare input as a command while '/' remains a command marker; '-' marks a literal message".to_string(),
         },
     );
     map.insert(

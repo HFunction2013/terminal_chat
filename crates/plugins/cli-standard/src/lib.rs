@@ -126,7 +126,12 @@ const BUILTIN_OPTIONS: &[(&str, &str)] = &[
 pub fn on_init_plugin(h_meta: HostMetadata) -> PluginResult {
     let lib = init_library(&h_meta.cli_core_path);
     // 把内置选项登记进宿主注册表；未注册的 key 在 set/setg 时会被拒绝。
-    cli_core_macros::load_core_symbols!(lib, register_option, register_i18n_entry);
+    cli_core_macros::load_core_symbols!(
+        lib,
+        register_option,
+        register_i18n_entry,
+        register_completion_category
+    );
     // savedInstance 基准目录跟随标准插件的本地数据目录（portable/TC_DATA_DIR 一致，#208）。
     if let Ok(set_base) =
         unsafe { lib.get::<cli_core_types::SetSavedInstanceBaseFn>(b"set_saved_instance_base\0") }
@@ -137,6 +142,10 @@ pub fn on_init_plugin(h_meta: HostMetadata) -> PluginResult {
         let _ =
             register_option(&safer_ffi::String::from(*key), &safer_ffi::String::from(*description));
     }
+    let _ = register_completion_category(
+        &"UI_COMPONENT".into(),
+        &"sidebar,statusbar,notification".into(),
+    );
     // 上报编译期词典条目；归属由 core 初始化上下文记为 `cli-standard`，
     // 卸载时随 `unregister_by_owner` 一并清理，插件侧不手写清理表。
     for (key, en, zh, zh_tw, ja) in crate::i18n::entries() {

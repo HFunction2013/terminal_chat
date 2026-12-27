@@ -333,8 +333,15 @@ fn render_views_list(ctx: &mut Context, app: &mut App) {
         let marker = if v.current { "·" } else { " " };
         let text = format!("{marker} {}", v.display_title());
         match ctx.list_item(false, &text) {
-            // 单击与双击都视为选中该 View（#207）。
-            ListSelection::Selected | ListSelection::Activated => {
+            // Single click puts the switch command into the prompt; double
+            // click executes it immediately.
+            ListSelection::Selected => {
+                if app.dialog.is_none() {
+                    app.input = format!("/ui view switch {} ", v.name);
+                    app.refocus_input = true;
+                }
+            }
+            ListSelection::Activated => {
                 app.pending_side_cmd = Some(vec![
                     "ui".to_string(),
                     "view".to_string(),
@@ -530,7 +537,7 @@ fn draw_input(
     // 与侧栏 / 状态栏共用左右各 1 格内边距，提示符与下方状态栏左缘对齐。
     ctx.attr_padding(Rect::two(0, 1));
     ctx.table_next_row();
-    ctx.label("prompt", "/");
+    ctx.label("prompt", ">");
 
     ctx.editline("cmd", &mut app.input);
     ctx.attr_intrinsic_size(Size { width: COORD_TYPE_SAFE_MAX, height: 1 });

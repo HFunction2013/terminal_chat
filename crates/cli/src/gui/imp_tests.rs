@@ -121,6 +121,13 @@
             }
         }
 
+        /// Input at an explicit timestamp, used for click/double-click sequences.
+        fn raw_input_at(events: Vec<egui::Event>, time: f64) -> egui::RawInput {
+            let mut input = raw_input(events);
+            input.time = Some(time);
+            input
+        }
+
         /// Same as [`painted_text`], with synthetic input events for key handling.
         fn painted_text_with(gui: &mut Gui, events: Vec<egui::Event>) -> Vec<String> {
             let ctx = egui::Context::default();
@@ -146,6 +153,82 @@
                 }
                 _ => {}
             }
+        }
+
+        #[derive(Clone, Debug)]
+        struct Painted {
+            text: String,
+            rect: egui::Rect,
+            color: egui::Color32,
+        }
+
+        fn collect_painted(shape: &egui::epaint::Shape, out: &mut Vec<Painted>) {
+            match shape {
+                egui::epaint::Shape::Text(t) => {
+                    let mut color = t.override_text_color.unwrap_or_else(|| {
+                        t.galley
+                            .job
+                            .sections
+                            .first()
+                            .map(|s| s.format.color)
+                            .unwrap_or(t.fallback_color)
+                    });
+                    if color == egui::Color32::PLACEHOLDER {
+                        color = t.fallback_color;
+                    }
+                    out.push(Painted {
+                        text: t.galley.text().to_string(),
+                        rect: t.galley.rect.translate(t.pos.to_vec2()),
+                        color,
+                    });
+                }
+                egui::epaint::Shape::Vec(shapes) => {
+                    for s in shapes {
+                        collect_painted(s, out);
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        fn painted_items(output: &egui::FullOutput) -> Vec<Painted> {
+            let mut out = Vec::new();
+            for clipped in &output.shapes {
+                collect_painted(&clipped.shape, &mut out);
+            }
+            out
+        }
+
+        fn frame_at(
+            ctx: &egui::Context,
+            gui: &mut Gui,
+            events: Vec<egui::Event>,
+            time: f64,
+        ) -> egui::FullOutput {
+            ctx.run(raw_input_at(events, time), |ctx| gui.frame(ctx))
+        }
+
+        /// Press and release the primary button at `pos` over three frames.
+        fn click_at(ctx: &egui::Context, gui: &mut Gui, pos: egui::Pos2, time: f64) {
+            let moved = vec![egui::Event::PointerMoved(pos)];
+            let _ = frame_at(ctx, gui, moved, time);
+            let press = vec![
+                egui::Event::PointerMoved(pos),
+                egui::Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed: true,
+                    modifiers: egui::Modifiers::NONE,
+                },
+            ];
+            let _ = frame_at(ctx, gui, press, time + 0.02);
+            let release = vec![egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: egui::Modifiers::NONE,
+            }];
+            let _ = frame_at(ctx, gui, release, time + 0.04);
         }
 
         /// Ctrl+Z / Ctrl+Y undo and redo in the prompt, like the TUI (#215).
@@ -180,7 +263,7 @@
                 "
 ",
             );
-            assert!(all.contains('/'), "input prompt row painted: {all}");
+            assert!(texts.iter().any(|t| t == ">"), "input prompt row painted: {all}");
             assert!(all.contains("Sessions"), "sidebar section header painted: {all}");
             assert!(all.contains("lobby"), "sidebar entry painted: {all}");
             assert!(
@@ -197,7 +280,7 @@
         fn submitted_line_echoes_into_the_log() {
             let mut gui = gui();
             let _ = painted_text(&mut gui);
-            gui.app.input = "-zzz_probe".into();
+            gui.app.input = "/zzz_probe".into();
             gui.submit();
             assert!(
                 gui.app.log.iter().any(|l| l.kind == LineKind::Cmd && l.text.contains("zzz_probe"))
@@ -520,4 +603,138 @@
             assert!(!all.contains("Uploading..."), "dynamic hidden: {all}");
             assert!(!texts.iter().any(|t| t == "X"), "bar hidden: {all}");
             GUI_OPTIONS.lock().unwrap().clear();
+        }
+
+        /// #226: every menu bar title and dropdown entry is painted pure white.
+        #[test]
+        fn menu_entries_use_pure_white_text() {
+            let mut gui = gui();
+            gui.groups = vec![crate::tui::MenuGroup {
+                name: "File".into(),
+                accel: 'F',
+                items: vec![crate::tui::MenuItem {
+                    label: "Connect".into(),
+                    action: crate::tui::Action::Run(vec!["connect".into()]),
+                }],
+            }];
+            let ctx = egui::Context::default();
+            let _ = frame_at(&ctx, &mut gui, Vec::new(), 0.0);
+            let output = frame_at(&ctx, &mut gui, Vec::new(), 0.1);
+            let items = painted_items(&output);
+            let title = items
+                .iter()
+                .find(|p| p.text.contains("File(F)"))
+                .expect("menu title painted");
+            assert_eq!(title.color, egui::Color32::WHITE, "menu title is pure white");
+            let title_pos = title.rect.center();
+            click_at(&ctx, &mut gui, title_pos, 0.2);
+            let output = frame_at(&ctx, &mut gui, Vec::new(), 0.4);
+            let items = painted_items(&output);
+            let entry = items
+                .iter()
+                .find(|p| p.text == "Connect")
+                .expect("opened menu entry painted");
+            assert_eq!(entry.color, egui::Color32::WHITE, "menu entry is pure white");
+        }
+
+        /// #227: single click on a View prefills the switch command with its
+        /// name; double click executes it instead of being swallowed by the
+        /// single-click branch.
+        #[test]
+        fn view_sidebar_single_click_prefills_and_double_click_runs() {
+            let mut gui = gui();
+            gui.app.side_sections = vec![ui_registry::RegSideSection {
+                id: "sec-views".into(),
+                title: "View".into(),
+                source: "views".into(),
+                default_open: true,
+            }];
+            gui.app.views = vec![
+                ui_registry::RegView {
+                    name: "main".into(),
+                    title: "Main".into(),
+                    removed: false,
+                    current: true,
+                    added: false,
+                    owner: String::new(),
+                },
+                ui_registry::RegView {
+                    name: "files".into(),
+                    title: "Files".into(),
+                    removed: false,
+                    current: false,
+                    added: false,
+                    owner: "cli-standard".into(),
+                },
+            ];
+            let ctx = egui::Context::default();
+            let _ = frame_at(&ctx, &mut gui, Vec::new(), 0.0);
+            let output = frame_at(&ctx, &mut gui, Vec::new(), 0.1);
+            let items = painted_items(&output);
+            let row = items
+                .iter()
+                .find(|p| p.text.contains("Files"))
+                .expect("Files sidebar row painted");
+            let pos = row.rect.center();
+            click_at(&ctx, &mut gui, pos, 0.2);
+            assert_eq!(gui.app.input, "/ui view switch files ");
+            assert!(gui.side_rows.iter().any(|r| r.kind == SideKind::View && r.name == "files"));
+            assert!(
+                !gui.app.log.iter().any(|l| l.text.contains("ui view switch files")),
+                "single click must not execute yet"
+            );
+
+            // Immediate second click (within the double-click window) executes.
+            click_at(&ctx, &mut gui, pos, 0.27);
+            assert!(
+                gui.app.log.iter().any(|l| l.kind == LineKind::Cmd
+                    && l.text.contains("ui view switch files")),
+                "double click executes the switch command: {:?}",
+                gui.app.log.iter().map(|l| l.text.clone()).collect::<Vec<_>>()
+            );
+        }
+
+        /// #229: the N [count] badge is anchored to the right edge and clicking
+        /// it opens the notification bar.
+        #[test]
+        fn notification_badge_is_right_aligned_and_click_opens_the_bar() {
+            let mut gui = gui();
+            gui.app.notifications = vec![crate::notifications::NotificationEntry {
+                id: "1".into(),
+                expanded: false,
+                text: "!! [join] alice joined".into(),
+            }];
+            gui.app.dynamic_notifications = vec![crate::notifications::DynamicEntry {
+                id: "job".into(),
+                text: "Downloading... (92.3%)".into(),
+            }];
+            gui.wiring.get_bottom_fragments = Some(stub_bottom);
+            gui.app.notification_open = false;
+            let ctx = egui::Context::default();
+            let _ = frame_at(&ctx, &mut gui, Vec::new(), 0.0);
+            let output = frame_at(&ctx, &mut gui, Vec::new(), 0.1);
+            let items = painted_items(&output);
+            let badge = items
+                .iter()
+                .find(|p| p.text == "N [1]")
+                .expect("badge painted");
+            assert!(
+                badge.rect.right() > 1050.0,
+                "badge sits at the right edge, got {:?}",
+                badge.rect
+            );
+            let texts: Vec<String> = items.iter().map(|p| p.text.clone()).collect();
+            let left = items
+                .iter()
+                .find(|p| p.text.contains("STATUSBAR"))
+                .unwrap_or_else(|| panic!("left status fragment painted: {texts:?}"));
+            assert!(left.rect.left() < 100.0, "left fragment stays on the left: {:?}", left.rect);
+            click_at(&ctx, &mut gui, badge.rect.center(), 0.2);
+            assert!(gui.app.notification_open, "clicking the badge opens the bar");
+            let output = frame_at(&ctx, &mut gui, Vec::new(), 0.4);
+            let texts: Vec<String> = painted_items(&output).into_iter().map(|p| p.text).collect();
+            assert!(
+                texts.iter().any(|t| t.contains("alice joined")),
+                "notification bar content painted: {texts:?}"
+            );
         }

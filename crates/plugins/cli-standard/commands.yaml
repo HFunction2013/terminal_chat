@@ -1117,6 +1117,7 @@ commands:
               - delete
             args:
               - name: component
+                type: UI_COMPONENT
                 value_name: COMPONENT
                 required: true
                 help: sidebar, statusbar or notification
@@ -1124,6 +1125,7 @@ commands:
             about: Show a UI component
             args:
               - name: component
+                type: UI_COMPONENT
                 value_name: COMPONENT
                 required: true
                 help: sidebar, statusbar or notification

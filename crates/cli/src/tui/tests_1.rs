@@ -686,6 +686,52 @@
     }
 
     #[test]
+    fn slash_prefix_completes_commands_and_keeps_the_slash() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        let mut app = App::new();
+        stub_command_table(&mut app);
+        *STUB_COMMANDS.lock().unwrap() = vec!["connect".to_string(), "copyright".to_string()];
+        app.input = "/con".into();
+        app.refresh_completions();
+        assert_eq!(app.completions, vec!["connect".to_string()]);
+        app.accept_completion();
+        assert_eq!(app.input, "/connect ");
+    }
+
+    #[test]
+    fn slash_prefix_completes_subcommands_after_trailing_space() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        let mut app = App::new();
+        stub_command_table(&mut app);
+        *STUB_SUBS.lock().unwrap() =
+            vec![("workspace".to_string(), vec!["list".to_string(), "new".to_string()])];
+        app.input = "/workspace ".into();
+        app.refresh_completions();
+        assert_eq!(app.completions, vec!["list".to_string(), "new".to_string()]);
+        app.accept_completion();
+        assert_eq!(app.input, "/workspace list ");
+    }
+
+    #[test]
+    fn nested_subcommand_paths_complete_for_ui_component() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        let mut app = App::new();
+        stub_command_table(&mut app);
+        *STUB_SUBS.lock().unwrap() = vec![(
+            "ui component".to_string(),
+            vec!["add".to_string(), "remove".to_string()],
+        )];
+        app.input = "/ui component ".into();
+        app.refresh_completions();
+        assert_eq!(app.completions, vec!["add".to_string(), "remove".to_string()]);
+        app.input = "/ui component a".into();
+        app.refresh_completions();
+        assert_eq!(app.completions, vec!["add".to_string()]);
+        app.accept_completion();
+        assert_eq!(app.input, "/ui component add ");
+    }
+
+    #[test]
     fn completes_subcommand_after_compound_prefix() {
         let _guard = OPT_TEST_LOCK.lock().unwrap();
         let mut app = App::new();

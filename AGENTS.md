@@ -75,6 +75,14 @@ conventions and known pitfalls that are easy to rediscover the hard way.
   config and must not be deleted on unload.
 - Background backfill polling (member list, session list, plugin list) updates the sidebar
   snapshot only; it must not echo anything into the output area.
+- Command-line input: the prompt is `>` (REPL `tc>`) and `/` is the command prefix, not part of
+  the prompt. `/` always starts a command; with `PREFER_NAKED_COMMANDS` off (default) bare input
+  is a literal message to the current frequency, while with it on bare input is a command too
+  and a leading `-` is a literal message. TUI/GUI completion accepts `/`-prefixed lines and
+  nested subcommand paths (`ui component`); sidebar single click inserts text/command prefill,
+  double click activates the section action (GUI must test `double_clicked()` before
+  `clicked()`); the GUI status-bar `N [count]` badge is right-aligned and toggles the
+  notification bar.
 - Completion candidates reuse the existing sidebar/core snapshot (member names, plugin names,
   namespaces); do not rebuild a separate candidate source and do not fall back to
   `NoCompletion` for those cases.
@@ -97,8 +105,9 @@ conventions and known pitfalls that are easy to rediscover the hard way.
   completion and snapshot backfill can be asserted headlessly.
 - Boundaries that still need a real environment: plugin cdylib command body execution,
   dlopen core symbols, Win32 system language, process self-relaunch `exec`.
-- TUI and REPL scenarios are tracked separately; GUI reuses the TUI harness and has no
-  separate test suite.
+- TUI and REPL scenarios are tracked separately; GUI reuses the TUI harness and has headless
+  egui layout/input tests in `crates/cli/src/gui/imp_tests.rs` (widget rects, pointer clicks,
+  menu text colors).
 
 ## Common commands
 

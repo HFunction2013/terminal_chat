@@ -2,7 +2,7 @@
 //!
 //! Two concerns live here:
 //! - `PREFER_NAKED_COMMANDS`: decides whether a submitted line is a command or
-//!   a literal chat message.
+//!   a literal chat message; `/` always marks a command.
 //! - Inline `option=value` prefixes: the host only needs the *effective* argv
 //!   for its own checks (builtins, forms, confirmations); the actual temporary
 //!   option override is applied and restored in cli-core's `run_command`.
@@ -10,7 +10,7 @@
 /// What a submitted input line means.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Routed {
-    /// A command line (without the leading dash marker).
+    /// A command line (without the leading `/` marker).
     Command(String),
     /// Literal chat message text to send to the current frequency.
     Message(String),
@@ -18,10 +18,10 @@ pub(crate) enum Routed {
 
 /// Decide whether `line` is a command or a literal message.
 ///
-/// * `prefer_naked` (`PREFER_NAKED_COMMANDS` on): bare input is a command,
-///   a leading `-` marks the literal message.
-/// * off (default): bare input is a literal message, a leading `-` starts a
-///   command (the dash is stripped).
+/// * A leading `/` always starts a command (the slash is stripped).
+/// * `prefer_naked` (`PREFER_NAKED_COMMANDS` on): bare input is a command;
+///   a leading `-` marks the literal message (the dash is stripped).
+/// * off (default): bare input is a literal message.
 ///
 /// An empty remainder is returned as `None`.
 pub(crate) fn route_input(line: &str, prefer_naked: bool) -> Option<Routed> {
@@ -29,19 +29,18 @@ pub(crate) fn route_input(line: &str, prefer_naked: bool) -> Option<Routed> {
     if trimmed.is_empty() {
         return None;
     }
-    let stripped = trimmed.strip_prefix('-');
-    match (prefer_naked, stripped) {
-        (true, Some(rest)) => {
-            let text = rest.trim();
-            if text.is_empty() { None } else { Some(Routed::Message(text.to_string())) }
-        }
-        (true, None) => Some(Routed::Command(trimmed.to_string())),
-        (false, Some(rest)) => {
-            let cmd = rest.trim();
-            if cmd.is_empty() { None } else { Some(Routed::Command(cmd.to_string())) }
-        }
-        (false, None) => Some(Routed::Message(trimmed.to_string())),
+    if let Some(rest) = trimmed.strip_prefix('/') {
+        let cmd = rest.trim();
+        return if cmd.is_empty() { None } else { Some(Routed::Command(cmd.to_string())) };
     }
+    if prefer_naked {
+        if let Some(rest) = trimmed.strip_prefix('-') {
+            let text = rest.trim();
+            return if text.is_empty() { None } else { Some(Routed::Message(text.to_string())) };
+        }
+        return Some(Routed::Command(trimmed.to_string()));
+    }
+    Some(Routed::Message(trimmed.to_string()))
 }
 
 /// argv that sends `text` as a literal message via the initial plugin's
@@ -94,18 +93,21 @@ mod tests {
     fn plain_input_is_a_command_when_naked_commands_are_preferred() {
         assert_eq!(route_input("msg hi", true), Some(Routed::Command("msg hi".into())));
         assert_eq!(route_input("-hello world", true), Some(Routed::Message("hello world".into())));
+        assert_eq!(route_input("/connect", true), Some(Routed::Command("connect".into())));
     }
 
     #[test]
     fn plain_input_is_a_message_when_naked_commands_are_off() {
         assert_eq!(route_input("hello world", false), Some(Routed::Message("hello world".into())));
-        assert_eq!(route_input("-msg hi", false), Some(Routed::Command("msg hi".into())));
+        assert_eq!(route_input("/msg hi", false), Some(Routed::Command("msg hi".into())));
+        assert_eq!(route_input("-hello", false), Some(Routed::Message("-hello".into())));
     }
 
     #[test]
-    fn empty_and_dash_only_input_is_ignored() {
+    fn empty_and_marker_only_input_is_ignored() {
         assert_eq!(route_input("   ", false), None);
-        assert_eq!(route_input("-", false), None);
+        assert_eq!(route_input("/", false), None);
+        assert_eq!(route_input(" / ", true), None);
         assert_eq!(route_input(" - ", true), None);
     }
 

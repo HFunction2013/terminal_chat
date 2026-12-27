@@ -604,8 +604,8 @@ fn c71_banner(c: &mut Client) -> Result<()> {
         }
     }
     // In pipe mode the prompt is not painted on its own line; it shows up as
-    // the `tc/ <line>` prefix the host writes for every typed command.
-    let echoed = c.run_with_echo("version", "tc/ version")?;
+    // the `tc> <line>` prefix the host writes for every typed command.
+    let echoed = c.run_with_echo("version", "tc> /version")?;
     if !echoed.contains("cli 0.1.0") {
         return Err(anyhow!("`version` did not reprint the banner:\n{echoed}"));
     }

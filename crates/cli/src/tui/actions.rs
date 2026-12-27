@@ -634,7 +634,7 @@ pub(crate) fn run_argv(
         app.silent_refresh = silent;
         if !silent {
             let display = argv.join(" ");
-            app.push_line(format!("tc/ {display}"), LineKind::Cmd);
+            app.push_line(format!("tc> {display}"), LineKind::Cmd);
         }
         worker.submit(argv.to_vec(), silent);
         app.follow_latest();
@@ -645,7 +645,7 @@ pub(crate) fn run_argv(
     app.silent_refresh = silent;
     if !silent {
         let display = argv.join(" ");
-        app.push_line(format!("tc/ {display}"), LineKind::Cmd);
+        app.push_line(format!("tc> {display}"), LineKind::Cmd);
     }
     run_argv_sync(app, run_command, output_drain, argv, silent);
 }

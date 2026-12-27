@@ -219,9 +219,9 @@ fn option_candidates(
     options.iter().filter(|o| o.to_uppercase().starts_with(&needle)).cloned().collect()
 }
 
-/// 构造 REPL 命令回显行，对齐 TUI 的 `tc/ <cmd>` 口径。
+/// 构造 REPL 命令回显行，对齐 TUI 的 `tc> <cmd>` 口径。
 fn repl_echo_line(input: &str) -> String {
-    format!("tc/ {input}")
+    format!("tc> {input}")
 }
 
 /// rustyline Helper：桥接 `clap_complete`，并叠加 core 命令表 / 参数规格补全。

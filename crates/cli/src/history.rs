@@ -30,6 +30,7 @@ pub(crate) fn truthy(value: &str) -> bool {
 /// just deleted.
 pub(crate) fn is_history_builtin(command: &str) -> bool {
     let command = command.trim();
+    let command = command.strip_prefix('/').unwrap_or(command);
     command == "history" || command.starts_with("history ")
 }
 

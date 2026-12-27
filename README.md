@@ -52,13 +52,13 @@ cargo run -p cli -- --tui
 cargo run -p cli --features enable-gui -- --gui
 ```
 
-After startup, connect to the server from the client (address format `HOST[:PORT]`):
+The prompt is `tc>` in the REPL (`>` in the TUI and GUI); commands are prefixed with `/` (see [Input routing](docs/client/user/README.md#basic-concepts)). After startup, connect to the server from the client (address format `HOST[:PORT]`):
 
 ```
-tc/ setg SERVER 127.0.0.1
-tc/ setg PORT 50051
-tc/ setg USERNAME hfxd
-tc/ connect
+tc> /setg SERVER 127.0.0.1
+tc> /setg PORT 50051
+tc> /setg USERNAME hfxd
+tc> /connect
 ```
 
 ### Command history
@@ -66,10 +66,10 @@ tc/ connect
 Every front end records the commands you submit into one `.tcclihistory` file (one command per line, adjacent duplicates collapsed, 500 entries kept), so a session started in the REPL can be picked up in the TUI or the GUI:
 
 ```
-tc/ history                    # numbered list of the recorded commands
-tc/ history 2                  # only the last 2 entries
-tc/ history search sleep       # entries containing the keyword
-tc/ history clear              # drop the in-memory ring and delete the file
+tc> /history                    # numbered list of the recorded commands
+tc> /history 2                  # only the last 2 entries
+tc> /history search sleep       # entries containing the keyword
+tc> /history clear              # drop the in-memory ring and delete the file
 ```
 
 These built-ins (`history …` and `history clear`) are never recorded themselves. The file lives, in order of precedence, at `$TC_HISTORY_FILE` (full path), the `HISTORY_FILE` option (`setg HISTORY_FILE <path>`, takes effect immediately), `<cwd>/terminal_chat/.tcclihistory` when `setg PORTABLE yes`, `$TC_DATA_DIR/.tcclihistory`, or `~/.terminal_chat/.tcclihistory` (the platform data directory) otherwise.

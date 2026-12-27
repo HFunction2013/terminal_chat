@@ -94,7 +94,7 @@ Design notes worth keeping when adding scenarios:
 
 - Each scenario drives the real `target/debug/srv` and `target/debug/cli` binaries. Nothing is re-implemented in the test, so an assertion matches what a user sees.
 - Every child process gets a private `HOME` under the suite's temp root. The server persists its virtual filesystem and the client persists workspaces and history, so a shared home makes runs order-dependent ("already exists", stale workspaces).
-- The client echoes every typed line as `tc/ <line>` in pipe mode, and the harness strips those lines before matching; otherwise an assertion would match its own command. Prompt/banner checks use `run_with_echo`.
+- The client echoes every typed line as `tc> /<line>` in pipe mode, and the harness strips those lines before matching; otherwise an assertion would match its own command. Prompt/banner checks use `run_with_echo`.
 - Commands are also retried when the REPL answers `Previous command still running`, because tests type faster than the serial worker finishes.
 - `Unit` scenarios resolve to a full module path (`tests::name`, `tui::tests::name`) and the run fails when the name disappears, instead of silently running zero tests.
 

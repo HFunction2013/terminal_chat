@@ -103,9 +103,11 @@ Front-end terms used below: **REPL**, **TUI**, **GUI**. "UI mode" means TUI or G
 
 ### D.1 `PREFER_NAKED_COMMANDS`
 1. Global option, default off.
-2. When on, input without a leading dash is treated as a command; a leading dash
-   marks the literal text message. When off, the reverse holds: bare input is a
-   literal message and a leading dash marks a command (built-ins included).
+2. `/` is the command prefix in all modes (prompt is `>` / REPL `tc>`). When
+   `PREFER_NAKED_COMMANDS` is on, input without a leading slash is treated as a
+   command, `/` still marks a command, and a leading dash marks the literal
+   text message. When off (default), bare input is a literal message and `/`
+   marks a command (built-ins included).
 3. REPL sends naked input to the initial plugin; UI sends it to the current View.
    For cli-standard's main View (and itself), the default action sends to the whole
    current frequency; when on, behavior matches today.

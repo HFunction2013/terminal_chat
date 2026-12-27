@@ -92,7 +92,9 @@
                             } else {
                                 format!("{}({})", group.name, group.accel.to_ascii_uppercase())
                             };
-                            ui.menu_button(title, |ui| {
+                            ui.menu_button(
+                                egui::RichText::new(title).color(egui::Color32::WHITE),
+                                |ui| {
                                 for item in &group.items {
                                     if !tui::menu_item_visible(
                                         &item.action,
@@ -102,12 +104,19 @@
                                     ) {
                                         continue;
                                     }
-                                    if ui.button(&item.label).clicked() {
+                                    if ui
+                                        .button(
+                                            egui::RichText::new(&item.label)
+                                                .color(egui::Color32::WHITE),
+                                        )
+                                        .clicked()
+                                    {
                                         chosen = Some(item.action.clone());
                                         ui.close_menu();
                                     }
                                 }
-                            });
+                            },
+                            );
                         }
                     });
                 });
@@ -146,8 +155,9 @@
                 )
                 .show(ctx, |ui| {
                     let full_w = ui.available_width();
+                    let left_w = 8.0 * format!(" {text}").chars().count() as f32;
                     let badge_w = 8.0 * badge.chars().count() as f32 + 20.0;
-                    let dyn_budget = ((full_w - badge_w) / 8.0).max(4.0) as usize;
+                    let dyn_budget = ((full_w - left_w - badge_w) / 8.0).max(4.0) as usize;
                     let dyn_line = if show_notification {
                         crate::notifications::dynamic_status_line(
                             &self.app.dynamic_notifications,
@@ -166,7 +176,6 @@
                                     .monospace()
                                     .color(egui::Color32::from_gray(215)),
                             )
-                            .truncate()
                             .sense(egui::Sense::click()),
                         );
                         if left.clicked() {
@@ -178,24 +187,32 @@
                                     egui::RichText::new(&dyn_line)
                                         .monospace()
                                         .color(egui::Color32::from_gray(215)),
-                                )
-                                .truncate(),
+                                ),
                             );
                         }
-                        if show_notification && !badge.is_empty() {
-                            if ui
-                                .add(
-                                    egui::Label::new(
-                                        egui::RichText::new(&badge)
-                                            .monospace()
-                                            .color(egui::Color32::from_gray(230)),
+                        // The N badge belongs to the far right edge regardless
+                        // of how wide the left fragments or dynamic line are.
+                        let badge_clicked = ui
+                            .with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    if !show_notification || badge.is_empty() {
+                                        return false;
+                                    }
+                                    ui.add(
+                                        egui::Label::new(
+                                            egui::RichText::new(&badge)
+                                                .monospace()
+                                                .color(egui::Color32::from_gray(230)),
+                                        )
+                                        .sense(egui::Sense::click()),
                                     )
-                                    .sense(egui::Sense::click()),
-                                )
-                                .clicked()
-                            {
-                                self.app.toggle_notification_open();
-                            }
+                                    .clicked()
+                                },
+                            )
+                            .inner;
+                        if badge_clicked {
+                            self.app.toggle_notification_open();
                         }
                     });
                 });
@@ -222,7 +239,7 @@
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(
-                            egui::RichText::new("/")
+                            egui::RichText::new(">")
                                 .monospace()
                                 .color(egui::Color32::from_gray(200)),
                         );

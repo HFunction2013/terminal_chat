@@ -239,13 +239,31 @@
             "fixed UI menu present"
         );
 
-        // Click the Files row: single click selects that View.
+        // Single click on the Files row puts the switch command, including
+        // the View name, into the prompt without running it yet.
         let files_node =
             tui.testing_nodes().into_iter().find(|n| n.text.trim() == "Files").expect("Files row");
         let center = Point {
             x: files_node.x + files_node.width / 2,
             y: files_node.y + files_node.height / 2,
         };
+        for state in [input::InputMouseState::Left, input::InputMouseState::None] {
+            let mouse = input::InputMouse {
+                state,
+                modifiers: kbmod::NONE,
+                position: center,
+                scroll: Point { x: 0, y: 0 },
+                drag: false,
+            };
+            draw(&mut tui, Some(Input::Mouse(mouse)), &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+            while tui.needs_settling() {
+                draw(&mut tui, None, &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+            }
+        }
+        assert_eq!(app.input, "/ui view switch files ");
+        assert_eq!(RAN_ARGV.lock().unwrap().last().cloned(), None);
+
+        // A quick second click (double click) executes the switch directly.
         for state in [input::InputMouseState::Left, input::InputMouseState::None] {
             let mouse = input::InputMouse {
                 state,
@@ -876,7 +894,7 @@
             false,
         );
         // 命令回显行先落到聊天记录（UI 线程不等待执行完成）。
-        assert!(app.log.iter().any(|l| l.text.starts_with("tc/ sleep")));
+        assert!(app.log.iter().any(|l| l.text.starts_with("tc> sleep")));
 
         // 轮询 worker 结果槽：命令在后台线程执行完毕后结果回流。结果槽被写入
         // 即证明 worker 线程确实执行了命令（闭包在 FFI 返回后才写槽）。

@@ -77,7 +77,7 @@ All visual defaults live in `imp::configure(ctx)`, called once before the first 
 The window itself is not unit-tested (it is egui's job to paint), but the two things that can regress are covered headlessly — no window, GPU or event loop:
 
 - `gui::imp::tests::frame_paints_the_tui_regions` builds a `Gui` with stub core symbols, runs one frame through `egui::Context::run` on an in-memory `RawInput`, walks the returned shapes for text, and asserts the prompt row, sidebar header, sidebar entry and log lines were painted.
-- `submitted_line_echoes_into_the_log` asserts Enter runs through `App::submit` and the `tc/ …` echo line appears.
+- `submitted_line_echoes_into_the_log` asserts Enter runs through `App::submit` and the `tc> /…` echo line appears.
 - `gui_view` tests pin the 26-cell sidebar width and that every log line kind keeps a distinct colour.
 - `sidebar_cursor_marks_the_focused_row` asserts the `> ` gutter appears only while the sidebar owns the keyboard and that typing releases it.
 - `info_dialog_paints_as_a_window` asserts a registry dialog is a real window with its title and body.

@@ -246,7 +246,7 @@ fn option_candidates_empty_wrong_command_or_position() {
 
 #[test]
 fn repl_echo_line_prefixes_command() {
-    assert_eq!(repl_echo_line("unload plugin cli-standard"), "tc/ unload plugin cli-standard");
+    assert_eq!(repl_echo_line("unload plugin cli-standard"), "tc> unload plugin cli-standard");
 }
 
 #[test]

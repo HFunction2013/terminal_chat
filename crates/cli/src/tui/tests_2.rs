@@ -74,7 +74,7 @@
             run_argv(&mut app, &STUB_RUN, &STUB_DRAIN, argv, false, false);
         }
         assert!(
-            app.log.iter().any(|l| l.text.starts_with("tc/ plugin list")),
+            app.log.iter().any(|l| l.text.starts_with("tc> plugin list")),
             "a typed refresh command must echo its command line"
         );
     }
@@ -403,7 +403,10 @@
         // Default (off): bare input goes out as a message to the whole frequency.
         app.input = "hello world".into();
         submit(&mut app, &RECORD_RUN, &STUB_DRAIN);
-        // A leading dash marks a command instead.
+        // A leading slash always marks a command.
+        app.input = "/reply hi".into();
+        submit(&mut app, &RECORD_RUN, &STUB_DRAIN);
+        // A leading dash is a literal message escape when naked commands are off.
         app.input = "-reply hi".into();
         submit(&mut app, &RECORD_RUN, &STUB_DRAIN);
         let ran = RAN_ARGV.lock().unwrap().clone();
@@ -412,6 +415,7 @@
             vec![
                 vec!["msg".to_string(), "hello world".to_string()],
                 vec!["reply".to_string(), "hi".to_string()],
+                vec!["msg".to_string(), "-reply hi".to_string()],
             ]
         );
     }
@@ -426,6 +430,8 @@
 
         app.input = "reply hi".into();
         submit(&mut app, &RECORD_RUN, &STUB_DRAIN);
+        app.input = "/reply there".into();
+        submit(&mut app, &RECORD_RUN, &STUB_DRAIN);
         app.input = "-hello world".into();
         submit(&mut app, &RECORD_RUN, &STUB_DRAIN);
         let ran = RAN_ARGV.lock().unwrap().clone();
@@ -433,6 +439,7 @@
             ran,
             vec![
                 vec!["reply".to_string(), "hi".to_string()],
+                vec!["reply".to_string(), "there".to_string()],
                 vec!["msg".to_string(), "hello world".to_string()],
             ]
         );
@@ -899,7 +906,7 @@
     }
 
     fn has_cmd_line(app: &App, text: &str) -> bool {
-        app.log.iter().any(|l| l.kind == LineKind::Cmd && l.text == format!("tc/ {text}"))
+        app.log.iter().any(|l| l.kind == LineKind::Cmd && l.text == format!("tc> {text}"))
     }
 
     #[test]

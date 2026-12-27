@@ -302,9 +302,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Ok(queued)
         } else if pending.has_partial() {
             let partial = pending.take_partial();
-            rl.readline_with_initial("tc/ ", (&partial, ""))
+            rl.readline_with_initial("tc> ", (&partial, ""))
         } else {
-            rl.readline("tc/ ")
+            rl.readline("tc> ")
         };
         let input = match read {
             Ok(line) => line,
@@ -341,7 +341,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             rl.add_history_entry(input)?;
             crate::history::append(&history_file, input);
         }
-        // TTY 下 rustyline 已在终端留下 `tc/ <输入>` 行，不再重复回显；
+        // TTY 下 rustyline 已在终端留下 `tc> <输入>` 行，不再重复回显；
         // 管道 / 重定向下 rustyline 不渲染提示符，补打一行保持口径一致。
         // 排队回放的行已在上面补过回显，不再打第二遍。
         if !io::stdout().is_terminal() && !pre_echoed {
@@ -477,7 +477,7 @@ Because everyone deserves a good cup of coffee."
             continue;
         }
         // 先占槽位再投递：worker 会在收下命令后立刻置位，但这里若留出窗口，
-        // 主线程可能抢在 worker 前面回到 readline、把 `tc/ ` 画出来，随后插件
+        // 主线程可能抢在 worker 前面回到 readline、把 `tc> ` 画出来，随后插件
         // 直写的输出就插进提示符行中间。
         cmd_running.store(true, Ordering::SeqCst);
         if cmd_tx.send(args).is_err() {

@@ -294,8 +294,9 @@ fn register_side_item_action(
     double_cmd: &safer_ffi::String,
 ) -> Result {
     let mut items = SIDE_ITEMS.lock().unwrap();
-    if let Some(item) =
-        items.iter_mut().find(|i| i.section == section.to_string() && i.label == label.to_string())
+    for item in items
+        .iter_mut()
+        .filter(|i| i.section == section.to_string() && i.label == label.to_string())
     {
         item.click = click.to_string();
         item.double_cmd = double_cmd.to_string();

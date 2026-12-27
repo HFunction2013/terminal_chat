@@ -618,7 +618,10 @@ impl App {
                 arg_index: 0,
             };
         }
-        let parts: Vec<&str> = self.input.split_whitespace().collect();
+        let raw = self.input.trim_start();
+        let body = raw.strip_prefix('/').unwrap_or(raw);
+        let trailing = body.ends_with(' ');
+        let parts: Vec<&str> = body.split_whitespace().collect();
         if parts.is_empty() {
             return CompletionCtx {
                 kind: FieldKind::Plain,
@@ -627,7 +630,6 @@ impl App {
                 arg_index: 0,
             };
         }
-        let trailing = self.input.ends_with(' ');
         let committed: Vec<String>;
         let prefix: String;
         if trailing {
@@ -648,13 +650,15 @@ impl App {
         }
         let cmd = committed[0].clone();
         let arg_index = committed.len() as i32;
-        // 第二词位置：父命令若登记了子命令，先补子命令名。
-        if committed.len() == 1 && !self.fetch_subcommands(&cmd).is_empty() {
+        // Any committed path with registered subcommands completes the next
+        // subcommand name (`ui view`, `ui component`, ...).
+        let committed_path = committed.join(" ");
+        if !self.fetch_subcommands(&committed_path).is_empty() {
             return CompletionCtx {
                 kind: FieldKind::Subcommand,
                 prefix,
                 path: committed,
-                arg_index: 1,
+                arg_index,
             };
         }
         // `set`/`setg` 的值位置：第二个已提交词是已注册选项 key，当前词为其值。
@@ -738,7 +742,7 @@ impl App {
                 }
             }
             FieldKind::Subcommand => self
-                .fetch_subcommands(&ctx.path[0])
+                .fetch_subcommands(&ctx.path.join(" "))
                 .iter()
                 .filter(|s| s.starts_with(&ctx.prefix))
                 .cloned()
@@ -873,10 +877,16 @@ impl App {
         let Some(buf) = self.active_buffer() else {
             return;
         };
+        let leading_slash = !in_dialog && buf.trim_start().starts_with('/');
         let trimmed = buf.trim_end().to_string();
-        let mut parts: Vec<&str> = trimmed.split_whitespace().collect();
-        if trimmed.is_empty() {
-            *buf = cand.clone();
+        let body = if leading_slash {
+            trimmed.trim_start().strip_prefix('/').unwrap_or("")
+        } else {
+            trimmed.as_str()
+        };
+        let mut parts: Vec<&str> = body.split_whitespace().collect();
+        if body.is_empty() {
+            *buf = format!("{}{}", if leading_slash { "/" } else { "" }, cand);
         } else {
             // 末尾为空格时末词为空（已被 split 丢弃），parts 全是已确认前缀，直接追加；
             // 否则替换正在输入的末词。
@@ -884,7 +894,8 @@ impl App {
                 parts.pop();
             }
             parts.push(cand.as_str());
-            *buf = parts.join(" ");
+            let prefix = if leading_slash { "/" } else { "" };
+            *buf = format!("{prefix}{}", parts.join(" "));
         }
         if !in_dialog && !cand.ends_with('/') {
             buf.push(' ');

@@ -440,11 +440,44 @@ fn list_subcommands(
 ) -> Result {
     let table = TABLE.lock().unwrap();
     let parent_s = parent.to_string();
-    let mut names: Vec<String> = table
-        .iter()
-        .filter(|e| e.parent == Some(parent_s.clone()) && !e.hidden && e.available_now())
-        .map(|e| e.name.clone())
-        .collect();
+    let mut names: Vec<String> = Vec::new();
+    // Resolve the full command path first so nested subcommands such as
+    // `ui component` list the children registered under `component`.
+    if let Some((entry, _)) = locate(&table, &parent_s) {
+        names = table
+            .iter()
+            .filter(|e| {
+                e.parent.as_deref() == Some(entry.name.as_str())
+                    && e.owner == entry.owner
+                    && !e.hidden
+                    && e.available_now()
+            })
+            .map(|e| e.name.clone())
+            .collect();
+    }
+    if names.is_empty() {
+        // A namespace prefix may lead a nested path (`std ui component`).
+        if let Some((ns, rest)) = parent_s.split_once(' ') {
+            if crate::plugins::plugin_by_command_name(ns).is_some() {
+                if let Some((entry, _)) = locate(&table, rest) {
+                    if entry.owner
+                        == crate::plugins::plugin_by_command_name(ns).unwrap().name.to_string()
+                    {
+                        names = table
+                            .iter()
+                            .filter(|e| {
+                                e.parent.as_deref() == Some(entry.name.as_str())
+                                    && e.owner == entry.owner
+                                    && !e.hidden
+                                    && e.available_now()
+                            })
+                            .map(|e| e.name.clone())
+                            .collect();
+                    }
+                }
+            }
+        }
+    }
     if names.is_empty() {
         if let Some(meta) = crate::plugins::plugin_by_command_name(&parent_s) {
             names = table
@@ -671,6 +704,48 @@ mod tests {
 
         unsafe {
             let _ = crate::plugins::unregister_plugin(&"detach-plug".into());
+        }
+    }
+
+    #[test]
+    fn nested_subcommand_paths_list_their_direct_children() {
+        let yaml = r#"
+commands:
+  - name: ui
+    subcommands:
+      - name: view
+        subcommands:
+          - name: switch
+      - name: component
+        subcommands:
+          - name: add
+          - name: remove
+"#;
+        let mut meta = cli_core_types::PluginMetadata::default();
+        meta.name = "nested-completion-plug".into();
+        meta.command_name = "ncns".into();
+        meta.command_yaml = yaml.into();
+        unsafe {
+            let _ = crate::plugins::register_plugin(&meta);
+        }
+
+        let ui_subs = list_rows(|out| unsafe {
+            let _ = list_subcommands(&"ui".into(), out);
+        });
+        assert_eq!(ui_subs, vec!["component".to_string(), "view".to_string()]);
+
+        let component_subs = list_rows(|out| unsafe {
+            let _ = list_subcommands(&"ui component".into(), out);
+        });
+        assert_eq!(component_subs, vec!["add".to_string(), "remove".to_string()]);
+
+        let view_subs = list_rows(|out| unsafe {
+            let _ = list_subcommands(&"ui view".into(), out);
+        });
+        assert_eq!(view_subs, vec!["switch".to_string()]);
+
+        unsafe {
+            let _ = crate::plugins::unregister_plugin(&"nested-completion-plug".into());
         }
     }
 

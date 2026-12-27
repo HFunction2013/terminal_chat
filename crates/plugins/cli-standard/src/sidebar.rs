@@ -82,7 +82,12 @@ const SIDE_ITEMS: &[SideItemDef] = &[
 
 /// 向 cli-core 注册表登记侧栏栏目壳与条目模板。
 pub fn register_sidebar(lib: &Library) {
-    cli_core_macros::load_core_symbols!(lib, register_side_section, register_side_item);
+    cli_core_macros::load_core_symbols!(
+        lib,
+        register_side_section,
+        register_side_item,
+        register_side_item_action
+    );
     for section in SIDE_SECTIONS {
         let _ = register_side_section(
             &safer_ffi::String::from(section.id),
@@ -100,7 +105,25 @@ pub fn register_sidebar(lib: &Library) {
             &item.line,
         );
     }
+    // Single click inserts the entry name as an argument fragment; double
+    // click runs the matching direct action for that section.
+    for (section, label, click, double_cmd) in SIDE_ACTIONS {
+        let _ = register_side_item_action(
+            &safer_ffi::String::from(*section),
+            &safer_ffi::String::from(*label),
+            &safer_ffi::String::from(*click),
+            &safer_ffi::String::from(*double_cmd),
+        );
+    }
 }
+
+/// Registered click (inserted text) and double-click (command) per template.
+const SIDE_ACTIONS: &[(&str, &str, &str, &str)] = &[
+    ("sec-freq", "{name}", "{name} ", "sessions interact {name}"),
+    ("sec-members", "{name}", "{name} ", "msg {name}"),
+    ("sec-plugins", "{name}", "{name} ", "plugin load {name}"),
+    ("sec-plugins", "{namespace}", "{namespace} ", "namespace load {namespace}"),
+];
 
 #[cfg(test)]
 mod tests {
@@ -144,6 +167,24 @@ mod tests {
                 SIDE_ITEMS.iter().any(|i| i.section == section.id && i.line == 0),
                 "section {} has no primary line template",
                 section.id
+            );
+        }
+    }
+
+    #[test]
+    fn every_side_item_has_registered_click_and_double_click_actions() {
+        for item in SIDE_ITEMS {
+            let action = SIDE_ACTIONS
+                .iter()
+                .find(|(section, label, _, _)| *section == item.section && *label == item.label)
+                .unwrap_or_else(|| {
+                    panic!("missing side action for {}/{}", item.section, item.label)
+                });
+            assert!(!action.2.trim().is_empty(), "click text for {} is empty", item.label);
+            assert!(
+                !action.3.trim().is_empty(),
+                "double-click command for {} is empty",
+                item.label
             );
         }
     }

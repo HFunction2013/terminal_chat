@@ -10,8 +10,8 @@ This guide is for everyday users. After reading it you should be able to connect
 - **User identity**: your full identity in the system is `username@IP` (for example `hfxd@127.0.0.1`). Commands that take a user argument (kick, mute, private message, etc.) usually expect this full identity.
 - **Session**: a connection to the server. You can park the current session in the background (`background`) and open a new one, then switch between them with `sessions`. Parking or switching sessions does not leave the frequency; closing the client marks you offline while keeping your frequency membership, and messages that arrive while you are away are delivered when you connect again.
 - **Plugin** and **namespace**: commands and features are organized by plugin; each plugin exposes one namespace, its `command_name`. `plugin list` shows loaded plugins; `namespace list` shows loaded namespaces. Plugins keep their own saved data under `<data dir>/saved_instances/<plugin>/`, which survives unloading (`plugin unload`) and restarts; `plugin terminate <plugin>` (or `tcpm uninstall`) erases it. You normally type a command directly (e.g. `connect`); core resolves it to the owning plugin through the loaded global command table. A namespace prefix (e.g. `std connect`) explicitly selects that plugin.
-- **Option**: a behavioral setting. Options split into **global options** (`setg`/`getg`, kept across sessions) and **session options** (`set`/`get`, valid only for the current connection). Common built-in options are listed below. A command line may also start with temporary `KEY=value` overrides (e.g. `EDITOR=notepad -editor`), several at once: they apply to that one command only and are restored afterwards; unknown keys are rejected.
-- **Input routing**: with the default `PREFER_NAKED_COMMANDS false`, whatever you type without a leading `-` is a literal message to the whole current frequency; put `-` in front to run a command (`-ls`, `-exit`). With `PREFER_NAKED_COMMANDS true` the classic rule applies: bare input is a command, `-` marks a literal message.
+- **Option**: a behavioral setting. Options split into **global options** (`setg`/`getg`, kept across sessions) and **session options** (`set`/`get`, valid only for the current connection). Common built-in options are listed below. A command line may also start with temporary `KEY=value` overrides (e.g. `EDITOR=notepad /editor`, or `KEY=value command` after `/` such as `/EDITOR=notepad editor`), several at once: they apply to that one command only and are restored afterwards; unknown keys are rejected.
+- **Input routing**: the prompt is `>` (the REPL shows `tc>`); a leading `/` marks a command and is not part of the prompt (`/connect`, `/ls`, `/exit`). With the default `PREFER_NAKED_COMMANDS false`, input without a leading `/` is a literal message to the whole current frequency. With `PREFER_NAKED_COMMANDS true`, bare input runs a command as well, `/` still marks a command, and a leading `-` marks a literal message.
 - **Workspace**: an isolated set of aliases, macros, and local configuration. Use the `workspace` command to create, switch, import, and export one.
 
 ### Common built-in options
@@ -24,7 +24,7 @@ This guide is for everyday users. After reading it you should be able to connect
 | `QUIET` | Set to `true` to silence background pushes and reduce screen noise |
 | `PREFER_COMMAND_LINE` | Set to `true` so parameterized commands go straight to the terminal input instead of opening a parameter form |
 | `EDITOR` | External editor invoked when composing long messages/macros |
-| `PREFER_NAKED_COMMANDS` | Default `false`: bare input is a literal message sent to the whole current frequency, and a leading `-` marks a command (`-exit`, `-help`, `-ls`). Set to `true` for the classic behavior: bare input runs a command and a leading `-` is the literal message |
+| `PREFER_NAKED_COMMANDS` | Default `false`: bare input is a literal message sent to the whole current frequency; prefix commands with `/` (`/exit`, `/help`, `/ls`). Set to `true` so bare input runs a command too, `/` still marks a command, and a leading `-` is the literal message |
 | `PREFER_EXTERNAL_EDITOR` | Default `false`: in the TUI/GUI, `msg`, `reply` and `schedule_msg` without a message body open a scrollable multi-line form (`Enter` inserts a newline, `Ctrl+Enter` submits, `Esc` cancels). Set to `true` to open the external `EDITOR` instead. The REPL has no form and always uses the editor |
 | `TIMESTAMP` | Status-bar timestamp format: `human` (default, `2026-12-23 21:04:05`) or `raw` (epoch seconds). `clock` toggles it, and clicking the status bar does the same |
 | `SHOW_NOTIFICATION` | Default `true`: in the TUI/GUI show the `N [count]` notification badge, the middle dynamic status messages and the right-side notification bar; `ui component add|remove notification` toggles the same switch |
@@ -90,9 +90,9 @@ Command names, option keys, paths, identifiers, plugin/namespace names and serve
 ### 1. Configure the connection
 
 ```
-tc/ setg SERVER 127.0.0.1
-tc/ setg PORT 50051
-tc/ setg USERNAME hfxd
+tc> /setg SERVER 127.0.0.1
+tc> /setg PORT 50051
+tc> /setg USERNAME hfxd
 ```
 
 `setg` writes a global option that persists across restarts. You can also pass the address directly after `connect`: `connect 127.0.0.1:50051`.
@@ -100,7 +100,7 @@ tc/ setg USERNAME hfxd
 ### 2. Connect
 
 ```
-tc/ connect
+tc> /connect
 Connect: success welcome, hfxd@127.0.0.1.
 ```
 
@@ -109,8 +109,8 @@ Use `disconnect` to drop the current connection, `reconnect` to re-establish it 
 ### 3. Join or create a frequency
 
 ```
-tc/ join_freq general
-tc/ create_freq dev --max-people 20
+tc> /join_freq general
+tc> /create_freq dev --max-people 20
 ```
 
 - `join_freq <frequency>`: join an existing frequency; add the password argument if it has one.
@@ -120,9 +120,9 @@ tc/ create_freq dev --max-people 20
 ### 4. Send messages
 
 ```
-tc/ msg hello everyone
-tc/ reply agreed
-tc/ call alice@192.168.1.10
+tc> /msg hello everyone
+tc> /reply agreed
+tc> /call alice@192.168.1.10
 ```
 
 - `msg [message] [users...]`: send a message. Without users it goes to everyone in the current frequency; without a message body it opens the editor.
@@ -133,10 +133,10 @@ tc/ call alice@192.168.1.10
 ### 5. Transfer files
 
 ```
-tc/ upload ./notes.txt /notes.txt
-tc/ download /notes.txt ./
-tc/ ls
-tc/ tree
+tc> /upload ./notes.txt /notes.txt
+tc> /download /notes.txt ./
+tc> /ls
+tc> /tree
 ```
 
 Remote file operations (`cd`/`pwd`/`ls`/`mkdir`/`rm`/`mv`/`cp`, etc.) act on the server's current directory; local directories use `lls`/`lcd`/`lpwd`.
@@ -144,12 +144,12 @@ Remote file operations (`cd`/`pwd`/`ls`/`mkdir`/`rm`/`mv`/`cp`, etc.) act on the
 ## Managing plugins
 
 ```
-tc/ plugin list              # loaded plugins
-tc/ plugin load <plugin>
-tc/ plugin unload <plugin>
-tc/ tcpm install <plugin>    # install from the registry
-tc/ tcpm search <keyword>
-tc/ tcpm list installed
+tc> /plugin list              # loaded plugins
+tc> /plugin load <plugin>
+tc> /plugin unload <plugin>
+tc> /tcpm install <plugin>    # install from the registry
+tc> /tcpm search <keyword>
+tc> /tcpm list installed
 ```
 
 `tcpm` (Terminal Chat Package Manager) handles plugin search, install, download, update, and uninstall. See the [plugins and package manager section](commands.md#plugins-and-package-management) in commands.md.
