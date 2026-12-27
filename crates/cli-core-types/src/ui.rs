@@ -8,6 +8,9 @@
 /// 未注册回调的插件不参与逐帧查询，避免无谓调用。
 pub type BottomFragmentFn = unsafe extern "C" fn() -> safer_ffi::String;
 
+/// Dynamic View output component callback: returns current component text lines.
+pub type ViewComponentFn = unsafe extern "C" fn() -> safer_ffi::String;
+
 /// 菜单项动作类别：直接执行命令行 / 弹出参数表单。
 pub mod ui_action_kind {
     pub const RUN: i32 = 0;

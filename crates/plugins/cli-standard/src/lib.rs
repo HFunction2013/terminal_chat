@@ -38,7 +38,7 @@ pub(crate) fn tr(key: &str) -> String {
 }
 
 static METADATA: LazyLock<PluginMetadata> = LazyLock::new(|| PluginMetadata {
-    command_yaml: include_str!("../commands.yaml").into(),
+    command_yaml: include_str!(concat!(env!("OUT_DIR"), "/commands.yaml")).into(),
     name: "cli-standard".into(),
     dylib_name: "cli_standard".into(),
     command_name: "std".into(),
@@ -175,6 +175,7 @@ pub fn cli_take_pushes() -> safer_ffi::Vec<safer_ffi::String> {
 
 #[ffi_export]
 pub fn run_command(args: &safer_ffi::Vec<safer_ffi::String>) -> CmdResult {
+    crate::views::invalidate_remote_view();
     // `run_command_impl`` will get `std` added;
     // let full_args: Vec<String> =
     //     std::iter::once("tc-cli".to_string()).chain(args.iter().map(|s| s.to_string())).collect();

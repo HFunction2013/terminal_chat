@@ -1,0 +1,242 @@
+[std.menu.settings.unset]
+en = "Unset..."
+zh = "清除..."
+zh-tw = "清除..."
+ja = "解除..."
+
+[std.menu.settings.unsetg]
+en = "Unset Global..."
+zh = "清除全局..."
+zh-tw = "清除全域..."
+ja = "全体解除..."
+
+# ---- form titles -----------------------------------------------------------
+
+[std.form.join_freq.title]
+en = "Join Frequency"
+zh = "加入频点"
+zh-tw = "加入頻點"
+ja = "チャンネル参加"
+
+[std.form.workspace_switch.title]
+en = "Switch Workspace"
+zh = "切换工作区"
+zh-tw = "切換工作區"
+ja = "ワークスペース切替"
+
+[std.form.workspace_new.title]
+en = "New Workspace"
+zh = "新建工作区"
+zh-tw = "新建工作區"
+ja = "新規ワークスペース"
+
+[std.form.create_freq.title]
+en = "Create Frequency"
+zh = "创建频点"
+zh-tw = "創建頻點"
+ja = "チャンネル作成"
+
+[std.form.msg.title]
+en = "Send Message"
+zh = "发送消息"
+zh-tw = "發送訊息"
+ja = "メッセージ送信"
+
+[std.form.reply.title]
+en = "Reply"
+zh = "回复"
+zh-tw = "回覆"
+ja = "返信"
+
+[std.form.call.title]
+en = "Call User"
+zh = "呼叫用户"
+zh-tw = "呼叫使用者"
+ja = "ユーザー通話"
+
+[std.form.mute.title]
+en = "Mute User"
+zh = "禁言用户"
+zh-tw = "禁言使用者"
+ja = "ユーザーミュート"
+
+[std.form.unmute.title]
+en = "Unmute User"
+zh = "解除禁言"
+zh-tw = "解除禁言"
+ja = "ミュート解除"
+
+[std.form.ignore.title]
+en = "Ignore User"
+zh = "忽略用户"
+zh-tw = "忽略使用者"
+ja = "ユーザー無視"
+
+[std.form.kick.title]
+en = "Kick User"
+zh = "踢出用户"
+zh-tw = "踢出使用者"
+ja = "ユーザー追放"
+
+[std.form.ban.title]
+en = "Ban User"
+zh = "封禁用户"
+zh-tw = "封禁使用者"
+ja = "ユーザー BAN"
+
+[std.form.ls.title]
+en = "List Remote Files"
+zh = "列出远端文件"
+zh-tw = "列出遠端檔案"
+ja = "リモートファイル一覧"
+
+[std.form.upload.title]
+en = "Upload"
+zh = "上传"
+zh-tw = "上傳"
+ja = "アップロード"
+
+[std.form.download.title]
+en = "Download"
+zh = "下载"
+zh-tw = "下載"
+ja = "ダウンロード"
+
+[std.form.rm.title]
+en = "Remove Remote File"
+zh = "删除远端文件"
+zh-tw = "刪除遠端檔案"
+ja = "リモートファイル削除"
+
+[std.form.mv.title]
+en = "Move Remote File"
+zh = "移动远端文件"
+zh-tw = "移動遠端檔案"
+ja = "リモートファイル移動"
+
+[std.form.cp.title]
+en = "Copy Remote File"
+zh = "复制远端文件"
+zh-tw = "複製遠端檔案"
+ja = "リモートファイルコピー"
+
+[std.form.load.title]
+en = "Load Plugin"
+zh = "加载插件"
+zh-tw = "載入插件"
+ja = "プラグイン読み込み"
+
+[std.form.unload.title]
+en = "Unload Plugin"
+zh = "卸载插件"
+zh-tw = "卸載插件"
+ja = "プラグインアンロード"
+
+[std.form.shell.title]
+en = "Local Shell"
+zh = "本地 Shell"
+zh-tw = "本機 Shell"
+ja = "ローカル Shell"
+
+[std.form.unban.title]
+en = "Unban User"
+zh = "解除封禁"
+zh-tw = "解除封禁"
+ja = "BAN 解除"
+
+[std.form.unignore.title]
+en = "Unignore User"
+zh = "取消忽略"
+zh-tw = "取消忽略"
+ja = "無視解除"
+
+[std.form.op.title]
+en = "Grant Moderator"
+zh = "授予管理权限"
+zh-tw = "授予管理權限"
+ja = "モデレーター付与"
+
+[std.form.deop.title]
+en = "Revoke Moderator"
+zh = "撤销管理权限"
+zh-tw = "撤銷管理權限"
+ja = "モデレーター解除"
+
+[std.form.trop.title]
+en = "Transfer Creator"
+zh = "转让创建者"
+zh-tw = "轉讓建立者"
+ja = "作成者譲渡"
+
+[std.form.user_info.title]
+en = "User Info"
+zh = "用户信息"
+zh-tw = "使用者資訊"
+ja = "ユーザー情報"
+
+[std.form.mkdir.title]
+en = "Make Remote Directory"
+zh = "创建远端目录"
+zh-tw = "創建遠端目錄"
+ja = "リモートディレクトリ作成"
+
+[std.form.cd.title]
+en = "Change Remote Directory"
+zh = "切换远端目录"
+zh-tw = "切換遠端目錄"
+ja = "リモートディレクトリ切替"
+
+[std.form.checksum.title]
+en = "File Checksum"
+zh = "文件校验和"
+zh-tw = "檔案校驗和"
+ja = "ファイルチェックサム"
+
+[std.form.file_info.title]
+en = "File Info"
+zh = "文件信息"
+zh-tw = "檔案資訊"
+ja = "ファイル情報"
+
+[std.form.schedule_msg.title]
+en = "Schedule Message"
+zh = "定时消息"
+zh-tw = "定時訊息"
+ja = "メッセージ予約"
+
+[std.form.cancel.title]
+en = "Cancel Task"
+zh = "取消任务"
+zh-tw = "取消任務"
+ja = "タスク取消"
+
+[std.form.load_namespace.title]
+en = "Load Namespace"
+zh = "加载命名空间"
+zh-tw = "載入命名空間"
+ja = "名前空間読み込み"
+
+[std.form.unload_namespace.title]
+en = "Unload Namespace"
+zh = "卸载命名空间"
+zh-tw = "卸載命名空間"
+ja = "名前空間アンロード"
+
+[std.form.set.title]
+en = "Set Session Option"
+zh = "设置会话选项"
+zh-tw = "設定工作階段選項"
+ja = "セッションオプション設定"
+
+[std.form.get.title]
+en = "Get Session Option"
+zh = "查看会话选项"
+zh-tw = "檢視工作階段選項"
+ja = "セッションオプション表示"
+
+[std.form.setg.title]
+en = "Set Global Option"
+zh = "设置全局选项"
+zh-tw = "設定全域選項"
+ja = "全体オプション設定"
+

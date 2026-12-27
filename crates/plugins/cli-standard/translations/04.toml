@@ -1,0 +1,248 @@
+[std.field.checksum.file]
+en = "File:"
+zh = "文件："
+zh-tw = "檔案："
+ja = "ファイル："
+
+[std.field.file_info.file]
+en = "File:"
+zh = "文件："
+zh-tw = "檔案："
+ja = "ファイル："
+
+[std.field.schedule_msg.time]
+en = "Time (+30s / HH:MM):"
+zh = "时间（+30s / HH:MM）："
+zh-tw = "時間（+30s / HH:MM）："
+ja = "時刻（+30s / HH:MM）："
+
+[std.field.schedule_msg.message]
+en = "Message:"
+zh = "消息："
+zh-tw = "訊息："
+ja = "メッセージ："
+
+[std.field.schedule_msg.users]
+en = "Users (optional):"
+zh = "成员（可选）："
+zh-tw = "成員（可選）："
+ja = "メンバー（任意）："
+
+[std.field.cancel.task_id]
+en = "Task ID:"
+zh = "任务 ID："
+zh-tw = "任務 ID："
+ja = "タスク ID："
+
+[std.field.load_namespace.namespace]
+en = "Namespace:"
+zh = "命名空间："
+zh-tw = "命名空間："
+ja = "名前空間："
+
+[std.field.unload_namespace.namespace]
+en = "Namespace:"
+zh = "命名空间："
+zh-tw = "命名空間："
+ja = "名前空間："
+
+[std.field.set.key]
+en = "Key:"
+zh = "键："
+zh-tw = "鍵："
+ja = "キー："
+
+[std.field.set.value]
+en = "Value:"
+zh = "值："
+zh-tw = "值："
+ja = "値："
+
+[std.field.get.key]
+en = "Key:"
+zh = "键："
+zh-tw = "鍵："
+ja = "キー："
+
+[std.field.setg.key]
+en = "Key:"
+zh = "键："
+zh-tw = "鍵："
+ja = "キー："
+
+[std.field.setg.value]
+en = "Value (optional):"
+zh = "值（可选）："
+zh-tw = "值（可選）："
+ja = "値（任意）："
+
+[std.field.getg.key]
+en = "Key:"
+zh = "键："
+zh-tw = "鍵："
+ja = "キー："
+
+[std.field.unset.key]
+en = "Key:"
+zh = "键："
+zh-tw = "鍵："
+ja = "キー："
+
+[std.field.unsetg.key]
+en = "Key:"
+zh = "键："
+zh-tw = "鍵："
+ja = "キー："
+
+[std.field.freq_info.freq]
+en = "Frequency (optional):"
+zh = "频点（可选）："
+zh-tw = "頻點（可選）："
+ja = "チャンネル（任意）："
+
+# ---- sidebar sections ------------------------------------------------------
+
+[std.side.sessions]
+en = "Session"
+zh = "会话"
+zh-tw = "工作階段"
+ja = "セッション"
+
+[std.side.members]
+en = "Members"
+zh = "成员"
+zh-tw = "成員"
+ja = "メンバー"
+
+[std.side.plugins]
+en = "Plugin"
+zh = "插件"
+zh-tw = "插件"
+ja = "プラグイン"
+
+# ---- status bar static words ----------------------------------------------
+
+[std.status.guest]
+en = "guest"
+zh = "访客"
+zh-tw = "訪客"
+ja = "ゲスト"
+
+[std.status.offline]
+en = "offline"
+zh = "离线"
+zh-tw = "離線"
+ja = "オフライン"
+
+[std.err.clock.invalid]
+en = "unknown timestamp format `{value}` (use human, raw or toggle)"
+zh = "未知的时间戳格式 `{value}`（可用 human、raw 或 toggle）"
+zh-tw = "未知的時間戳格式 `{value}`（可用 human、raw 或 toggle）"
+ja = "不明なタイムスタンプ形式 `{value}`（human、raw、toggle のいずれか）"
+
+[std.status.freq]
+en = "freq"
+zh = "频点"
+zh-tw = "頻點"
+ja = "チャンネル"
+
+# ---- connection prompts / errors -------------------------------------------
+
+[std.prompt.conn.already_connected]
+en = "Already connected."
+zh = "已连接。"
+zh-tw = "已連線。"
+ja = "接続済みです。"
+
+[std.prompt.conn.connected]
+en = "Connected to {addr}."
+zh = "已连接到 {addr}。"
+zh-tw = "已連線到 {addr}。"
+ja = "{addr} に接続しました。"
+
+[std.prompt.conn.disconnected]
+en = "Disconnected."
+zh = "已断开连接。"
+zh-tw = "已中斷連線。"
+ja = "切断しました。"
+
+[std.prompt.conn.not_connected]
+en = "Not connected."
+zh = "未连接。"
+zh-tw = "未連線。"
+ja = "接続していません。"
+
+[std.prompt.conn.server_shutdown]
+en = "Server is shutting down; connection closed."
+zh = "服务端正在关闭，连接已断开。"
+zh-tw = "伺服器正在關閉，連線已中斷。"
+ja = "サーバーがシャットダウンしています。接続が切断されました。"
+
+[std.err.conn.server_not_set]
+en = "SERVER not set; use `setg SERVER <address>` first"
+zh = "未设置 SERVER；请先 `setg SERVER <address>`。"
+zh-tw = "未設定 SERVER；請先 `setg SERVER <address>`。"
+ja = "SERVER が設定されていません。先に `setg SERVER <address>` してください。"
+
+[std.err.conn.username_empty]
+en = "USERNAME is empty; use `setg USERNAME <name>` first"
+zh = "USERNAME 为空；请先 `setg USERNAME <name>`。"
+zh-tw = "USERNAME 為空；請先 `setg USERNAME <name>`。"
+ja = "USERNAME が空です。先に `setg USERNAME <name>` してください。"
+
+[std.err.conn.username_not_set]
+en = "USERNAME not set; use `setg USERNAME <name>` first"
+zh = "未设置 USERNAME；请先 `setg USERNAME <name>`。"
+zh-tw = "未設定 USERNAME；請先 `setg USERNAME <name>`。"
+ja = "USERNAME が設定されていません。先に `setg USERNAME <name>` してください。"
+
+[std.err.conn.not_connected]
+en = "Not connected. Use `connect` first."
+zh = "未连接；请先 `connect`。"
+zh-tw = "未連線；請先 `connect`。"
+ja = "接続していません。先に `connect` してください。"
+
+# ---- session prompts / errors ----------------------------------------------
+
+[std.prompt.session.backgrounded]
+en = "[!] session `{freq}` backgrounded (left freq)"
+zh = "[!] 会话 `{freq}` 已挂起后台（已离开频点）"
+zh-tw = "[!] 會話 `{freq}` 已掛起背景（已離開頻點）"
+ja = "[!] セッション `{freq}` をバックグラウンドにしました（チャンネル退出済み）"
+
+[std.prompt.session.no_active]
+en = "[!] no active session to background"
+zh = "[!] 没有可挂起的活动会话"
+zh-tw = "[!] 沒有可掛起的活動會話"
+ja = "[!] バックグラウンドにできるアクティブなセッションがありません"
+
+[std.prompt.session.no_background]
+en = "[!] no background session; use `join_freq <freq>` first"
+zh = "[!] 没有后台会话；请先 `join_freq <freq>`。"
+zh-tw = "[!] 沒有背景會話；請先 `join_freq <freq>`。"
+ja = "[!] バックグラウンドセッションがありません。先に `join_freq <freq>` してください。"
+
+[std.err.session.already_current]
+en = "[!] session `{s}` is already the current session"
+zh = "[!] 会话 `{s}` 已是当前会话"
+zh-tw = "[!] 會話 `{s}` 已是目前會話"
+ja = "[!] セッション `{s}` は既に現在のセッションです"
+
+[std.err.session.not_found]
+en = "[!] no such session `{s}`; run `sessions list` to list"
+zh = "[!] 无此会话 `{s}`；运行 `sessions list` 查看列表"
+zh-tw = "[!] 無此會話 `{s}`；執行 `sessions list` 檢視列表"
+ja = "[!] セッション `{s}` がありません。`sessions list` で一覧を確認してください"
+
+[std.prompt.session.switched]
+en = "[*] switched to session `{s}`"
+zh = "[*] 已切换到会话 `{s}`"
+zh-tw = "[*] 已切換到會話 `{s}`"
+ja = "[*] セッション `{s}` に切り替えました"
+
+[std.err.session.cannot_kill_current]
+en = "[!] cannot kill the current session `{s}`; use `leave_freq` or `background`"
+zh = "[!] 无法丢弃当前会话 `{s}`；请用 `leave_freq` 或 `background`"
+zh-tw = "[!] 無法丟棄目前會話 `{s}`；請用 `leave_freq` 或 `background`"
+ja = "[!] 現在のセッション `{s}` は終了できません。`leave_freq` または `background` を使用してください"
+

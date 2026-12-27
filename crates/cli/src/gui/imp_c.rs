@@ -62,6 +62,18 @@
             if self.side_cursor >= self.side_rows.len() {
                 self.side_cursor = self.side_rows.len().saturating_sub(1);
             }
+            // Execute actions queued by sidebar/status clicks in this frame.
+            if let Some(argv) = self.app.pending_side_cmd.take() {
+                let wiring = self.wiring;
+                crate::tui::run_argv(
+                    &mut self.app,
+                    &wiring.run_command,
+                    &wiring.output_drain,
+                    &argv,
+                    false,
+                    false,
+                );
+            }
         }
     }
 

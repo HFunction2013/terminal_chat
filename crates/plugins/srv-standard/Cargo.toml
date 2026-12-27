@@ -24,6 +24,7 @@ tc-common = { path = "../../tc-common" }
 
 [build-dependencies]
 i18n-build = { path = "../../helper/i18n-build" }
+tc-config = { workspace = true }
 
 [lints]
 workspace = true

@@ -1,0 +1,35 @@
+[std.view.files_title]
+en = "Remote Files"
+zh = "远程文件"
+zh-tw = "遠端檔案"
+ja = "リモートファイル"
+
+[std.view.files.heading]
+en = "Remote file viewer — current directory:"
+zh = "远程文件查看器 — 当前目录："
+zh-tw = "遠端檔案檢視器 — 目前目錄："
+ja = "リモートファイルビューア — 現在のディレクトリ："
+
+[std.view.files.hint]
+en = "Use /ls, /cd and /view <path> to browse and preview files."
+zh = "使用 /ls、/cd 和 /view <path> 浏览并预览文件。"
+zh-tw = "使用 /ls、/cd 和 /view <path> 瀏覽並預覽檔案。"
+ja = "/ls、/cd、/view <path> でファイルを閲覧・プレビューできます。"
+
+[std.view.files.empty]
+en = "(empty directory)"
+zh = "（空目录）"
+zh-tw = "（空目錄）"
+ja = "（空のディレクトリ）"
+
+[std.view.files.disconnected]
+en = "Not connected — run /connect to browse remote files."
+zh = "尚未连接 — 运行 /connect 浏览远程文件。"
+zh-tw = "尚未連線 — 執行 /connect 瀏覽遠端檔案。"
+ja = "未接続です。/connect を実行してリモートファイルを閲覧してください。"
+
+[std.view.files.preview]
+en = "Preview: {path}"
+zh = "预览：{path}"
+zh-tw = "預覽：{path}"
+ja = "プレビュー：{path}"

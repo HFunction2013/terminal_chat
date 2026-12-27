@@ -77,7 +77,7 @@ Do not open sockets in a plugin. The client's transport lives in `cli-core` (`se
 
 ### Validate your manifest
 
-`commands.yaml` and `translations.toml` have JSON Schemas under `schemas/`. Editors pick them up from the header comments (`# yaml-language-server: $schema=…`, `#:schema …`); CI validates every plugin with `python3 scripts/validate_schemas.py`. Run it before pushing — a typo in an argument type otherwise only shows up as missing completion.
+`commands.yaml` and `translations.toml` have JSON Schemas under `schemas/`. Any config file may be replaced by a same-stem sibling folder of matching files (`commands/`, `translations/`, `scenarios/`); nested folders merge recursively in relative-path order, mapping keys deep-merge, sequences concatenate, and a file/folder pair at the same stem is rejected. Editors pick them up from the header comments (`# yaml-language-server: $schema=…`, `#:schema …`); CI validates every plugin with `python3 scripts/validate_schemas.py`. Run it before pushing — a typo in an argument type otherwise only shows up as missing completion.
 
 Four languages are supported: English (`en-us`), Simplified Chinese (`zh-cn`), Traditional Chinese (`zh-tw`) and Japanese (`ja-jp`). Built-in host strings are localized through the host crate `translations.toml` dictionaries; plugin dictionaries live at the plugin root as `translations.toml`. Each entry carries four columns — `en` (required), `zh`, `zh-tw`, `ja`; an empty column falls back along the chain `ja → zh-tw → zh-cn → en`, `zh-tw → zh-cn → en`, `zh-cn → en`, with `en` as the final default. See the [i18n section](../contributor/architecture.md#9-internationalization-i18n) of the contributor architecture for the lookup mechanism, locale aliases and resolution order.
 

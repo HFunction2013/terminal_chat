@@ -484,9 +484,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let yaml_path = plugin_dir.join("commands.yaml");
     println!("{}", yaml_path.display());
 
-    // commands.yaml 可选：有则生成命令骨架；无则仅处理插件内词典（translations.toml）。
-    let config: Config = if yaml_path.exists() {
-        let yaml = fs::read_to_string(&yaml_path)?;
+    // commands.yaml (or commands/ folder) is optional: generate command
+    // skeletons when present, otherwise only handle the plugin dictionary.
+    let config: Config = if let Some(yaml) = tc_config::read_to_string(&yaml_path)? {
         serde_yaml::from_str(&yaml)?
     } else {
         Config { commands: Vec::new() }
@@ -757,7 +757,7 @@ pub fn all_commands() -> Vec<Arc<dyn CommandExecutor>> {{
     // `$OUT_DIR/trans.rs` (see `i18n-build`), so nothing generated is written
     // back into the repository.
     let translations_toml = plugin_dir.join("translations.toml");
-    if translations_toml.exists() {
+    if tc_config::read_to_string(&translations_toml)?.is_some() {
         println!(
             "[INFO] translations.toml is compiled at build time; src/trans.rs is not generated"
         );

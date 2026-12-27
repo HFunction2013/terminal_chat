@@ -118,8 +118,24 @@ pub mod issue_231;
 pub mod issue_232;
 #[path = "233-tracked.rs"]
 pub mod issue_233;
+#[path = "235-tracked.rs"]
+pub mod issue_235;
+#[path = "239-tracked.rs"]
+pub mod issue_239;
 pub mod loglevel;
 pub mod plugin_search_dirs;
 pub mod rc_parser;
 pub mod release_profile;
 pub mod source_mksource;
+
+#[path = "234-tracked.rs"]
+pub mod issue_234;
+
+#[path = "236-tracked.rs"]
+pub mod issue_236;
+
+#[path = "237-tracked.rs"]
+pub mod issue_237;
+
+#[path = "238-tracked.rs"]
+pub mod issue_238;

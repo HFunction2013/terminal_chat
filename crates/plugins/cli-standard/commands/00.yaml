@@ -1,0 +1,112 @@
+commands:
+  - name: setg
+    about: Set global options
+    args:
+      - name: key
+        type: OPTION_KEY
+        required: true
+        value_name: KEY
+        help: Config key name
+      - name: value
+        required: false
+        value_name: VALUE
+        help: Target config value
+      - name: password
+        short: p
+        long: password
+        help: use rpassword to read the value
+        action: set_true
+        conflicts_with: value
+  - name: get
+    about: Get session options
+    args:
+      - name: key
+        type: OPTION_KEY
+        required: true
+        value_name: KEY
+        help: Config key name
+  - name: getg
+    about: Get global options
+    args:
+      - name: key
+        type: OPTION_KEY
+        required: true
+        value_name: KEY
+        help: Config key name
+  - name: set
+    about: Set session options
+    args:
+      - name: key
+        type: OPTION_KEY
+        required: true
+        value_name: KEY
+        help: Session config key
+      - name: value
+        required: true
+        value_name: VALUE
+        help: Session config value
+  - name: route
+    about: Trace route to server
+  - name: lls
+    about: List files in local current directory
+  - name: lcd
+    about: Change local directory
+    args:
+      - name: dir
+        type: LOCAL_PATH
+        required: false
+        value_name: DIR
+        help: Directory to change into (defaults to current)
+  - name: lpwd
+    about: Print local working directory
+  - name: notifications
+    about: Poll pending notifications (message/call/mute/kick/ban)
+  - name: proxy
+    about: Turn on/off system proxy
+    subcommands:
+      - name: 'on'
+        about: Turn on system proxy.
+      - name: 'off'
+        about: Turn off system proxy.
+  - name: show
+    about: Show runtime information
+    subcommands:
+      - name: options
+        about: Show available set/setg options
+      - name: globals
+        about: Show value of all global variables
+      - name: locals
+        about: Show value of all local variables
+      - name: variables
+        aliases: 
+          - vars
+        about: Show value of all variables
+      - name: active_freqs
+        aliases:
+          - afreqs
+        about: Show all active frequencies
+      - name: active_users
+        aliases:
+          - ausers
+        about: Show active users in current frequency
+      - name: moderators
+        aliases:
+          - mods
+        about: Show moderators in current frequency
+      - name: plugins
+        aliases:
+          - namespaces
+        about: Show all loaded plugins (namespaces)
+  - name: join_freq
+    about: Join a target frequency channel
+    args:
+      - name: freq
+        required: true
+        value_name: FREQ_ID
+        help: Target frequency id
+      - name: password
+        required: false
+        value_name: PASSWORD
+        help: Frequency password (optional)
+    aliases:
+      - jfreq

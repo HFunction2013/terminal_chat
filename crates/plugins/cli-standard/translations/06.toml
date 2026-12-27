@@ -1,0 +1,246 @@
+[std.prompt.setting.none]
+en = "  (none)"
+zh = "  （无）"
+zh-tw = "  （無）"
+ja = "  （なし）"
+
+[std.prompt.setting.proxy_off]
+en = "[*] System proxy turned off (state recorded)."
+zh = "[*] 系统代理已关闭（状态已记录）。"
+zh-tw = "[*] 系統代理已關閉（狀態已記錄）。"
+ja = "[*] システムプロキシをオフにしました（状態を記録しました）。"
+
+[std.prompt.setting.proxy_on]
+en = "[*] System proxy turned on (state recorded; apply http_proxy/https_proxy in your shell)."
+zh = "[*] 系统代理已开启（状态已记录；请在 shell 中应用 http_proxy/https_proxy）。"
+zh-tw = "[*] 系統代理已開啟（狀態已記錄；請在 shell 中應用 http_proxy/https_proxy）。"
+ja = "[*] システムプロキシをオンにしました（状態を記録しました。shell で http_proxy/https_proxy を適用してください）。"
+
+# ---- plugin prompts / errors ------------------------------------------------
+
+[std.prompt.plugin.already_loaded]
+en = "[*] Namespace `{namespace}` is already loaded."
+zh = "[*] 命名空间 `{namespace}` 已加载。"
+zh-tw = "[*] 命名空間 `{namespace}` 已載入。"
+ja = "[*] 名前空間 `{namespace}` は既に読み込まれています。"
+
+[std.prompt.plugin.ns_loaded]
+en = "[*] Namespace `{namespace}` loaded: {msg}"
+zh = "[*] 命名空间 `{namespace}` 已加载：{msg}"
+zh-tw = "[*] 命名空間 `{namespace}` 已載入：{msg}"
+ja = "[*] 名前空間 `{namespace}` を読み込みました：{msg}"
+
+[std.err.plugin.ns_not_found]
+en = "[!] Namespace `{namespace}` not found among loaded plugins or installed libraries: {msg} (exit {code})"
+zh = "[!] 已加载插件或已安装库中未找到命名空间 `{namespace}`：{msg}（退出码 {code}）"
+zh-tw = "[!] 已載入插件或已安裝庫中未找到命名空間 `{namespace}`：{msg}（退出碼 {code}）"
+ja = "[!] 読み込み済みプラグインまたはインストール済みライブラリに名前空間 `{namespace}` がありません：{msg}（終了コード {code}）"
+
+[std.prompt.plugin.loaded]
+en = "[*] Plugin `{plugin}` loaded (namespace unmounted; use `namespace load` to mount): {msg}"
+zh = "[*] 插件 `{plugin}` 已加载（命名空间未挂载；用 `namespace load` 挂载）：{msg}"
+zh-tw = "[*] 插件 `{plugin}` 已載入（命名空間未掛載；用 `namespace load` 掛載）：{msg}"
+ja = "[*] プラグイン `{plugin}` を読み込みました（名前空間はマウントされていません。`namespace load` でマウントしてください）：{msg}"
+
+[std.err.plugin.load_failed]
+en = "[!] Failed to load `{plugin}`: {msg} (exit {code})"
+zh = "[!] 加载 `{plugin}` 失败：{msg}（退出码 {code}）"
+zh-tw = "[!] 載入 `{plugin}` 失敗：{msg}（退出碼 {code}）"
+ja = "[!] `{plugin}` の読み込みに失敗しました：{msg}（終了コード {code}）"
+
+[std.prompt.plugin.unloaded]
+en = "[*] Plugin `{plugin_name}` unloaded."
+zh = "[*] 插件 `{plugin_name}` 已卸载。"
+zh-tw = "[*] 插件 `{plugin_name}` 已卸載。"
+ja = "[*] プラグイン `{plugin_name}` をアンロードしました。"
+
+[std.prompt.plugin.terminated]
+en = "[*] Plugin `{plugin_name}` terminated; its saved instance was erased."
+zh = "[*] 插件 `{plugin_name}` 已终止；其 savedInstance 已清除。"
+zh-tw = "[*] 外掛 `{plugin_name}` 已終止；其 savedInstance 已清除。"
+ja = "[*] プラグイン `{plugin_name}` を終了しました。保存済みインスタンスを消去しました。"
+
+[std.prompt.plugin.ns_unloaded]
+en = "[*] Namespace `{namespace_name}` detached ({count} plugin kept loaded)."
+zh = "[*] 命名空间 `{namespace_name}` 已摘除（{count} 个插件保留加载）。"
+zh-tw = "[*] 命名空間 `{namespace_name}` 已摘除（{count} 個插件保留載入）。"
+ja = "[*] 名前空間 `{namespace_name}` を分離しました（{count} 個のプラグインは読み込み保持）。"
+
+[std.prompt.cmd.deprecated]
+en = "[!] `{legacy}` is deprecated; use `{replacement}` instead."
+zh = "[!] `{legacy}` 已弃用，请改用 `{replacement}`。"
+zh-tw = "[!] `{legacy}` 已棄用，請改用 `{replacement}`。"
+ja = "[!] `{legacy}` は非推奨です。代わりに `{replacement}` を使用してください。"
+
+[std.err.plugin.ns_not_loaded]
+en = "[!] Namespace `{namespace_name}` not found among loaded plugins."
+zh = "[!] 已加载插件中未找到命名空间 `{namespace_name}`。"
+zh-tw = "[!] 已載入插件中未找到命名空間 `{namespace_name}`。"
+ja = "[!] 読み込み済みプラグインに名前空間 `{namespace_name}` がありません。"
+
+[std.err.plugin.registry_disabled]
+en = "[!] registry is not enabled in this build; plugin management without registry works via `install -l <path>` / `load plugin <name>`."
+zh = "[!] 本构建未启用仓库；不依赖仓库的插件管理可通过 `install -l <path>` / `load plugin <name>` 完成。"
+zh-tw = "[!] 本構建未啟用倉庫；不依賴倉庫的插件管理可通過 `install -l <path>` / `load plugin <name>` 完成。"
+ja = "[!] このビルドではレジストリが無効です。レジストリ非依存のプラグイン管理は `install -l <path>` / `load plugin <name>` で行えます。"
+
+[std.err.plugin.local_install_only]
+en = "[!] registry install is not enabled; use `install -l <local-path>`."
+zh = "[!] 未启用仓库安装；请用 `install -l <local-path>`。"
+zh-tw = "[!] 未啟用倉庫安裝；請用 `install -l <local-path>`。"
+ja = "[!] レジストリインストールは無効です。`install -l <local-path>` を使用してください。"
+
+[std.err.plugin.local_not_found]
+en = "[!] `{local_path}` not found."
+zh = "[!] 未找到 `{local_path}`。"
+zh-tw = "[!] 未找到 `{local_path}`。"
+ja = "[!] `{local_path}` が見つかりません。"
+
+[std.prompt.plugin.installed]
+en = "[*] Plugin `{file_name}` installed to {dest}."
+zh = "[*] 插件 `{file_name}` 已安装到 {dest}。"
+zh-tw = "[*] 插件 `{file_name}` 已安裝到 {dest}。"
+ja = "[*] プラグイン `{file_name}` を {dest} にインストールしました。"
+
+[std.prompt.plugin.uninstalled_removed]
+en = "[*] Plugin `{plugin}` uninstalled (local files removed)."
+zh = "[*] 插件 `{plugin}` 已卸载（本地文件已删除）。"
+zh-tw = "[*] 插件 `{plugin}` 已卸載（本機檔案已刪除）。"
+ja = "[*] プラグイン `{plugin}` をアンインストールしました（ローカルファイルを削除しました）。"
+
+[std.prompt.plugin.uninstalled_kept]
+en = "[*] Plugin `{plugin}` uninstalled (files kept; use `--delete-local` to remove)."
+zh = "[*] 插件 `{plugin}` 已卸载（文件保留；如需删除请用 `--delete-local`）。"
+zh-tw = "[*] 插件 `{plugin}` 已卸載（檔案保留；如需刪除請用 `--delete-local`）。"
+ja = "[*] プラグイン `{plugin}` をアンインストールしました（ファイルは保持。削除するには `--delete-local` を使用）。"
+
+[std.prompt.plugin.no_namespaces]
+en = "  (no namespaces loaded)"
+zh = "  （未加载命名空间）"
+zh-tw = "  （未載入命名空間）"
+ja = "  （読み込まれている名前空間なし）"
+
+[std.prompt.plugin.no_loaded]
+en = "no plugins loaded."
+zh = "未加载插件。"
+zh-tw = "未載入插件。"
+ja = "プラグインは読み込まれていません。"
+
+[std.prompt.plugin.no_downloaded]
+en = "no plugins downloaded."
+zh = "无已下载插件。"
+zh-tw = "無已下載插件。"
+ja = "ダウンロード済みプラグインはありません。"
+
+[std.prompt.plugin.no_installed]
+en = "no plugins installed locally."
+zh = "本地未安装插件。"
+zh-tw = "本機未安裝插件。"
+ja = "ローカルにインストール済みプラグインはありません。"
+
+# ---- frequency / user prompts / errors -------------------------------------
+
+[std.prompt.freq.no_active]
+en = "no active freqs."
+zh = "无活跃频点。"
+zh-tw = "無活躍頻點。"
+ja = "アクティブなチャンネルはありません。"
+
+[std.err.freq.not_found]
+en = "freq `{frequency}` not found"
+zh = "未找到频点 `{frequency}`。"
+zh-tw = "未找到頻點 `{frequency}`。"
+ja = "チャンネル `{frequency}` が見つかりません。"
+
+[std.err.freq.invalid_max_people]
+en = "invalid max-people `{s}`"
+zh = "无效的最大人数 `{s}`"
+zh-tw = "無效的最大人數 `{s}`"
+ja = "無効な最大人数 `{s}`"
+
+[std.err.user.not_found]
+en = "user `{user}` not found"
+zh = "未找到用户 `{user}`。"
+zh-tw = "未找到使用者 `{user}`。"
+ja = "ユーザー `{user}` が見つかりません。"
+
+[std.prompt.user.ignores_you]
+en = "Note: they ignore you."
+zh = "注意：对方已忽略你。"
+zh-tw = "注意：對方已忽略你。"
+ja = "注意：相手はあなたを無視しています。"
+
+# ---- workspace prompts / errors --------------------------------------------
+
+[std.err.workspace.not_found]
+en = "[!] Workspace `{name}` does not exist."
+zh = "[!] 工作区 `{name}` 不存在。"
+zh-tw = "[!] 工作區 `{name}` 不存在。"
+ja = "[!] ワークスペース `{name}` が存在しません。"
+
+[std.err.workspace.already_exists]
+en = "[!] Workspace `{target}` already exists."
+zh = "[!] 工作区 `{target}` 已存在。"
+zh-tw = "[!] 工作區 `{target}` 已存在。"
+ja = "[!] ワークスペース `{target}` は既に存在します。"
+
+[std.prompt.workspace.cloned]
+en = "[*] Workspace `{src}` cloned to `{target}`."
+zh = "[*] 工作区 `{src}` 已克隆到 `{target}`。"
+zh-tw = "[*] 工作區 `{src}` 已複製到 `{target}`。"
+ja = "[*] ワークスペース `{src}` を `{target}` にクローンしました。"
+
+[std.err.workspace.needs_force]
+en = "[!] Workspace `{name}` contains {count} files; use `workspace delete --force` to confirm."
+zh = "[!] 工作区 `{name}` 包含 {count} 个文件；请用 `workspace delete --force` 确认删除。"
+zh-tw = "[!] 工作區 `{name}` 包含 {count} 個檔案；請用 `workspace delete --force` 確認刪除。"
+ja = "[!] ワークスペース `{name}` には {count} 件のファイルがあります。`workspace delete --force` で削除を確認してください。"
+
+[std.prompt.workspace.deleted]
+en = "[*] Workspace `{name}` deleted."
+zh = "[*] 工作区 `{name}` 已删除。"
+zh-tw = "[*] 工作區 `{name}` 已刪除。"
+ja = "[*] ワークスペース `{name}` を削除しました。"
+
+[std.err.workspace.export_failed]
+en = "[!] Export failed."
+zh = "[!] 导出失败。"
+zh-tw = "[!] 匯出失敗。"
+ja = "[!] エクスポートに失敗しました。"
+
+[std.prompt.workspace.exported]
+en = "[*] Workspace `{name}` exported to `{out}`."
+zh = "[*] 工作区 `{name}` 已导出到 `{out}`。"
+zh-tw = "[*] 工作區 `{name}` 已匯出到 `{out}`。"
+ja = "[*] ワークスペース `{name}` を `{out}` にエクスポートしました。"
+
+[std.err.workspace.file_not_found]
+en = "[!] `{workspace_file}` not found."
+zh = "[!] 未找到 `{workspace_file}`。"
+zh-tw = "[!] 未找到 `{workspace_file}`。"
+ja = "[!] `{workspace_file}` が見つかりません。"
+
+[std.err.workspace.import_failed]
+en = "[!] Import failed (expected a .tar.gz workspace archive)."
+zh = "[!] 导入失败（应为 .tar.gz 工作区压缩包）。"
+zh-tw = "[!] 匯入失敗（應為 .tar.gz 工作區壓縮包）。"
+ja = "[!] インポートに失敗しました（.tar.gz ワークスペースアーカイブが必要です）。"
+
+[std.prompt.workspace.imported]
+en = "[*] Workspace imported from `{workspace_file}`."
+zh = "[*] 已从 `{workspace_file}` 导入工作区。"
+zh-tw = "[*] 已從 `{workspace_file}` 匯入工作區。"
+ja = "[*] `{workspace_file}` からワークスペースをインポートしました。"
+
+[std.prompt.workspace.none]
+en = "no workspaces yet; use `workspace new <name>`."
+zh = "暂无工作区；请用 `workspace new <name>`。"
+zh-tw = "暫無工作區；請用 `workspace new <name>`。"
+ja = "ワークスペースはまだありません。`workspace new <name>` を使用してください。"
+
+[std.prompt.workspace.list_current]
+en = "  * {name} (current)"
+zh = "  * {name}（当前）"
+zh-tw = "  * {name}（目前）"
+ja = "  * {name}（現在）"
+

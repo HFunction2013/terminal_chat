@@ -14,7 +14,7 @@
 
 use ::safer_ffi::prelude::*;
 use cli_core_types::Result;
-use cli_core_types::ui::BottomFragmentFn;
+use cli_core_types::ui::{BottomFragmentFn, ViewComponentFn};
 use hook_macro::register_hook;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -150,6 +150,9 @@ static CURRENT_VIEW: LazyLock<Mutex<String>> = LazyLock::new(|| Mutex::new("main
 static VIEW_SCOPES: LazyLock<Mutex<HashMap<String, String>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 static VIEW_COMPONENTS: LazyLock<Mutex<Vec<ViewComponent>>> =
+    LazyLock::new(|| Mutex::new(Vec::new()));
+/// Dynamic View component callbacks: (id, callback, owner, view).
+static VIEW_COMPONENT_FNS: LazyLock<Mutex<Vec<(String, ViewComponentFn, String, String)>>> =
     LazyLock::new(|| Mutex::new(Vec::new()));
 
 fn current_owner_key() -> String {
@@ -449,6 +452,13 @@ fn set_current_view(name: &safer_ffi::String) -> Result {
     }
 }
 
+/// 读取当前活动 View 名。
+#[register_hook]
+fn get_current_view(out: Out<'_, safer_ffi::String>) -> Result {
+    out.write(current_view_name().into());
+    Result::success()
+}
+
 /// 移除一个 View：隐藏但保留其注册内容；`main` 不可移除；移除当前 View 会切回 `main`。
 #[register_hook]
 fn remove_view(name: &safer_ffi::String) -> Result {
@@ -541,12 +551,34 @@ fn register_view_component(
     Result::success()
 }
 
+/// Register a dynamic output component for the current View. The callback is
+/// invoked when the host queries components; each returned line becomes one
+/// `TEXT` row with the same component id.
+#[register_hook]
+fn register_view_component_callback(id: &safer_ffi::String, cb: &ViewComponentFn) -> Result {
+    let id = id.to_string().trim().to_string();
+    if id.is_empty() {
+        return Result::error("empty component id");
+    }
+    let owner = current_owner_key();
+    let view = target_view();
+    let mut fns = VIEW_COMPONENT_FNS.lock().unwrap();
+    if let Some(existing) =
+        fns.iter_mut().find(|(i, _, o, v)| *i == id && *o == owner && *v == view)
+    {
+        existing.1 = *cb;
+    } else {
+        fns.push((id, *cb, owner, view));
+    }
+    Result::success()
+}
+
 /// 列出当前活动 View 的输出区组件：每行 `id|kind|payload`（TEXT_KEY 已现译）。
 #[register_hook]
 fn get_view_components(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> Result {
     let current = current_view_name();
     let components = VIEW_COMPONENTS.lock().unwrap();
-    let rows: Vec<String> = components
+    let mut rows: Vec<String> = components
         .iter()
         .filter(|c| c.view == current)
         .map(|c| {
@@ -558,6 +590,18 @@ fn get_view_components(out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>) -> 
             format!("{}|{}|{}", c.id, c.kind, payload)
         })
         .collect();
+    drop(components);
+    let fns = VIEW_COMPONENT_FNS.lock().unwrap();
+    for (id, cb, _, view) in fns.iter() {
+        if *view != current {
+            continue;
+        }
+        let text = unsafe { cb() }.to_string();
+        for line in text.lines() {
+            rows.push(format!("{id}|{}|{line}", cli_core_types::ui::ui_view_component_kind::TEXT));
+        }
+    }
+    drop(fns);
     let vec: safer_ffi::vec::Vec<safer_ffi::String> =
         rows.into_iter().map(|r| r.into()).collect::<Vec<_>>().into();
     out.write(vec);
@@ -752,6 +796,7 @@ pub(crate) fn unregister_by_owner(owner: &str) {
     BOTTOM_FRAGMENTS.lock().unwrap().retain(|(_, o, _)| o != owner);
     BOTTOM_FRAGMENT_FNS.lock().unwrap().retain(|(_, o, _)| o != owner);
     VIEW_COMPONENTS.lock().unwrap().retain(|c| c.owner != owner);
+    VIEW_COMPONENT_FNS.lock().unwrap().retain(|(_, _, o, _)| o != owner);
     VIEW_SCOPES.lock().unwrap().remove(owner);
     let mut views = VIEWS.lock().unwrap();
     views.retain(|v| v.owner != owner);
@@ -779,6 +824,7 @@ pub(crate) fn clear_all() {
     BOTTOM_FRAGMENTS.lock().unwrap().clear();
     BOTTOM_FRAGMENT_FNS.lock().unwrap().clear();
     VIEW_COMPONENTS.lock().unwrap().clear();
+    VIEW_COMPONENT_FNS.lock().unwrap().clear();
     VIEW_SCOPES.lock().unwrap().clear();
     *VIEWS.lock().unwrap() = vec![ViewDef {
         name: "main".to_string(),
@@ -1006,6 +1052,37 @@ mod tests {
             let _ = get_view_components(Out::from(&mut buf));
         }
         ManuallyDrop::into_inner(buf).iter().map(|s| s.to_string()).collect()
+    }
+
+    unsafe extern "C" fn dynamic_component() -> safer_ffi::String {
+        "first line\nsecond line".into()
+    }
+
+    #[test]
+    fn dynamic_view_component_callback_emits_each_line() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        clear_lang();
+        crate::plugins::set_current_owner(None);
+        unsafe {
+            let _ = set_current_view(&"main".into());
+            let _ = reset_view_scope();
+            crate::plugins::set_current_owner(Some("dyn-view-test".to_string()));
+            let _ = register_view(&"files".into(), &"".into());
+            let cb: ViewComponentFn = dynamic_component;
+            let _ = register_view_component_callback(&"remote-files".into(), &cb);
+            let _ = set_current_view(&"files".into());
+            let mut name: std::mem::ManuallyDrop<safer_ffi::String> =
+                std::mem::ManuallyDrop::new(safer_ffi::String::from(String::new()));
+            let _ = get_current_view(Out::from(&mut name));
+            assert_eq!(std::mem::ManuallyDrop::into_inner(name).to_string(), "files");
+        }
+        let rows = component_rows();
+        assert!(rows.iter().any(|r| r == "remote-files|1|first line"), "{rows:?}");
+        assert!(rows.iter().any(|r| r == "remote-files|1|second line"), "{rows:?}");
+        crate::registered_ui::unregister_by_owner("dyn-view-test");
+        unsafe {
+            let _ = set_current_view(&"main".into());
+        }
     }
 
     #[test]

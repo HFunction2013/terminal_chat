@@ -1,0 +1,248 @@
+[std.menu.message.schedule]
+en = "Schedule..."
+zh = "定时..."
+zh-tw = "定時..."
+ja = "予約..."
+
+[std.menu.message.cancel]
+en = "Cancel Task..."
+zh = "取消任务..."
+zh-tw = "取消任務..."
+ja = "タスク取消..."
+
+# ---- menu entries: Moderation ---------------------------------------------
+
+[std.menu.moderation.mute]
+en = "Mute..."
+zh = "禁言..."
+zh-tw = "禁言..."
+ja = "ミュート..."
+
+[std.menu.moderation.unmute]
+en = "Unmute..."
+zh = "解除禁言..."
+zh-tw = "解除禁言..."
+ja = "ミュート解除..."
+
+[std.menu.moderation.ignore]
+en = "Ignore..."
+zh = "忽略..."
+zh-tw = "忽略..."
+ja = "無視..."
+
+[std.menu.moderation.kick]
+en = "Kick..."
+zh = "踢出..."
+zh-tw = "踢出..."
+ja = "追放..."
+
+[std.menu.moderation.ban]
+en = "Ban..."
+zh = "封禁..."
+zh-tw = "封禁..."
+ja = "BAN..."
+
+[std.menu.moderation.unban]
+en = "Unban..."
+zh = "解除封禁..."
+zh-tw = "解除封禁..."
+ja = "BAN 解除..."
+
+[std.menu.moderation.unignore]
+en = "Unignore..."
+zh = "取消忽略..."
+zh-tw = "取消忽略..."
+ja = "無視解除..."
+
+[std.menu.moderation.op]
+en = "Op..."
+zh = "授权..."
+zh-tw = "授權..."
+ja = "モデレーター付与..."
+
+[std.menu.moderation.deop]
+en = "Deop..."
+zh = "撤权..."
+zh-tw = "撤權..."
+ja = "モデレーター解除..."
+
+[std.menu.moderation.trop]
+en = "Trop..."
+zh = "转让..."
+zh-tw = "轉讓..."
+ja = "所有権譲渡..."
+
+[std.menu.moderation.user_info]
+en = "User Info..."
+zh = "用户信息..."
+zh-tw = "使用者資訊..."
+ja = "ユーザー情報..."
+
+# ---- menu entries: Files ---------------------------------------------------
+
+[std.menu.files.tree]
+en = "Tree"
+zh = "目录树"
+zh-tw = "目錄樹"
+ja = "ディレクトリツリー"
+
+[std.menu.files.pwd]
+en = "Pwd (remote)"
+zh = "远端路径"
+zh-tw = "遠端路徑"
+ja = "リモートパス"
+
+[std.menu.files.lpwd]
+en = "Local Pwd"
+zh = "本地路径"
+zh-tw = "本機路徑"
+ja = "ローカルパス"
+
+[std.menu.files.lls]
+en = "Local List"
+zh = "本地列表"
+zh-tw = "本機列表"
+ja = "ローカル一覧"
+
+[std.menu.files.lcd]
+en = "Local Cd..."
+zh = "本地切换目录..."
+zh-tw = "本機切換目錄..."
+ja = "ローカルディレクトリ切替..."
+
+[std.menu.files.list]
+en = "List..."
+zh = "列出..."
+zh-tw = "列出..."
+ja = "一覧..."
+
+[std.menu.files.upload]
+en = "Upload..."
+zh = "上传..."
+zh-tw = "上傳..."
+ja = "アップロード..."
+
+[std.menu.files.download]
+en = "Download..."
+zh = "下载..."
+zh-tw = "下載..."
+ja = "ダウンロード..."
+
+[std.menu.files.remove]
+en = "Remove..."
+zh = "删除..."
+zh-tw = "刪除..."
+ja = "削除..."
+
+[std.menu.files.move]
+en = "Move..."
+zh = "移动..."
+zh-tw = "移動..."
+ja = "移動..."
+
+[std.menu.files.copy]
+en = "Copy..."
+zh = "复制..."
+zh-tw = "複製..."
+ja = "コピー..."
+
+[std.menu.files.mkdir]
+en = "Mkdir..."
+zh = "新建目录..."
+zh-tw = "新建目錄..."
+ja = "ディレクトリ作成..."
+
+[std.menu.files.cd]
+en = "Cd..."
+zh = "切换目录..."
+zh-tw = "切換目錄..."
+ja = "ディレクトリ切替..."
+
+[std.menu.files.checksum]
+en = "Checksum..."
+zh = "校验和..."
+zh-tw = "校驗和..."
+ja = "チェックサム..."
+
+[std.menu.files.file_info]
+en = "File Info..."
+zh = "文件信息..."
+zh-tw = "檔案資訊..."
+ja = "ファイル情報..."
+
+# ---- menu entries: Plugins -------------------------------------------------
+
+[std.menu.plugins.show]
+en = "Show"
+zh = "查看"
+zh-tw = "檢視"
+ja = "表示"
+
+[std.menu.plugins.load]
+en = "Load..."
+zh = "加载..."
+zh-tw = "載入..."
+ja = "読み込み..."
+
+[std.menu.plugins.unload]
+en = "Unload..."
+zh = "卸载..."
+zh-tw = "卸載..."
+ja = "アンロード..."
+
+[std.menu.plugins.load_namespace]
+en = "Load Namespace..."
+zh = "加载命名空间..."
+zh-tw = "載入命名空間..."
+ja = "名前空間読み込み..."
+
+[std.menu.plugins.unload_namespace]
+en = "Unload Namespace..."
+zh = "卸载命名空间..."
+zh-tw = "卸載命名空間..."
+ja = "名前空間アンロード..."
+
+[std.menu.plugins.shell]
+en = "Shell..."
+zh = "Shell..."
+zh-tw = "Shell..."
+ja = "Shell..."
+
+# ---- menu entries: Settings -----------------------------------------------
+
+[std.menu.settings.options]
+en = "Options"
+zh = "选项"
+zh-tw = "選項"
+ja = "オプション"
+
+[std.menu.settings.locals]
+en = "Locals"
+zh = "本地变量"
+zh-tw = "本機變數"
+ja = "ローカル変数"
+
+[std.menu.settings.set]
+en = "Set..."
+zh = "设置..."
+zh-tw = "設定..."
+ja = "設定..."
+
+[std.menu.settings.get]
+en = "Get..."
+zh = "查看..."
+zh-tw = "檢視..."
+ja = "表示..."
+
+[std.menu.settings.setg]
+en = "Set Global..."
+zh = "设置全局..."
+zh-tw = "設定全域..."
+ja = "全体設定..."
+
+[std.menu.settings.getg]
+en = "Get Global..."
+zh = "查看全局..."
+zh-tw = "檢視全域..."
+ja = "全体表示..."
+

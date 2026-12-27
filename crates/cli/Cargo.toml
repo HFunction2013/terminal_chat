@@ -62,3 +62,4 @@ built = { version = "0.7", features = [
 i18n-build = { path = "../helper/i18n-build" }
 icon-build = { path = "../helper/icon-build" }
 winresource = { version = "0.1.34", default-features = false }
+tc-config = { workspace = true }

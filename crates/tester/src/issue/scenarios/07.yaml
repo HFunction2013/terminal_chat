@@ -1,0 +1,247 @@
+scenarios:
+  - issue: 225
+    title: "TUI submit routes slash commands and bare messages"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::bare_input_is_a_literal_message_when_naked_commands_are_off"
+  - issue: 225
+    title: "slash-prefixed completion keeps the slash and completes subcommands"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::slash_prefix_completes_subcommands_after_trailing_space"
+  - issue: 226
+    title: "GUI menu titles and entries use pure white text"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "gui::imp::tests::menu_entries_use_pure_white_text"
+  - issue: 227
+    title: "View sidebar single click prefills and double click runs"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "gui::imp::tests::view_sidebar_single_click_prefills_and_double_click_runs"
+  - issue: 227
+    title: "TUI View sidebar click behavior"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::views_sidebar_and_output_component_work_headlessly"
+  - issue: 227
+    title: "built-in sidebar items register click and double-click actions"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "sidebar::tests::every_side_item_has_registered_click_and_double_click_actions"
+  - issue: 228
+    title: "nested subcommand paths list and complete their children"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_commands::tests::nested_subcommand_paths_list_their_direct_children"
+  - issue: 228
+    title: "ui component completion under a slash prefix"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::nested_subcommand_paths_complete_for_ui_component"
+  - issue: 229
+    title: "GUI notification badge is right-aligned and click opens the bar"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "gui::imp::tests::notification_badge_is_right_aligned_and_click_opens_the_bar"
+  - issue: 230
+    title: "auto-derived forms include value args and option flags"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_commands::tests::yaml_derives_auto_form_fields_with_flags_and_split"
+  - issue: 230
+    title: "unified forms render every field at once and Tab moves focus"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::unified_form_renders_all_fields_at_once_and_tab_moves_focus"
+  - issue: 230
+    title: "auto forms assemble flags and split multi-value arguments"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::auto_form_argv_uses_flags_and_split_values"
+  - issue: 230
+    title: "GUI unified form paints all fields"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "gui::imp::tests::unified_form_paints_every_field_and_connect_form_has_four_fields"
+  - issue: 231
+    title: "connect form exposes server, nickname, verify and CA fields"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "forms::tests::connect_form_exposes_all_connection_fields"
+  - issue: 231
+    title: "connect form shows four fields and submits all settings"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::connect_form_shows_all_fields_and_submits_settings"
+  - issue: 232
+    title: "TUI prompt arrows activate and cycle completions"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::arrow_keys_activate_and_cycle_prompt_completions"
+  - issue: 232
+    title: "TUI form arrows activate and cycle completions"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::arrow_keys_activate_and_cycle_form_completions"
+  - issue: 232
+    title: "GUI prompt arrows activate and cycle completions"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "gui::imp::tests::arrow_keys_activate_and_cycle_prompt_completions_in_gui"
+  - issue: 232
+    title: "GUI form arrows activate and cycle completions"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "gui::imp::tests::arrow_keys_activate_and_cycle_form_completions_in_gui"
+  - issue: 233
+    title: "rc directives are order-independent and last value wins"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "rc::tests::startup_directives_are_order_independent_and_last_wins"
+  - issue: 233
+    title: "rc directive spacing/case and invalid values warn"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "rc::tests::startup_directives_accept_spacing_case_and_warn_on_invalid_values"
+  - issue: 233
+    title: "default rc ships both headers and only namespace load executes"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tests::default_rc_declares_both_order_independent_headers"
+  - issue: 233
+    title: "CLI flags override rc default mode and built-in REPL fallback"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tests::frontend_priority_cli_flags_over_rc_default_over_builtin"
+  - issue: 233
+    title: "initial plugin uses rc value with cli-standard fallback"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tests::initial_plugin_uses_rc_value_with_builtin_fallback"
+  - issue: 233
+    title: "later rc file directives override earlier files"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tests::later_rc_file_defaults_override_earlier_ones"
+  - issue: 239
+    title: "tester build excludes dev executables and CI covers all platforms"
+    kind: unit
+    pkg: "tester"
+    target: "bins"
+    filter: "issue::cases::issue_239::tester_build_excludes_dev_executables_and_ci_covers_all_platforms"
+  - issue: 234
+    title: "TUI notification badge is right-aligned and clicking opens the bar"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::notifications_status_bar_and_right_bar_render_headlessly"
+  - issue: 235
+    title: "srv PORTABLE resolves next to executable and ignores env"
+    kind: unit
+    pkg: "srv"
+    target: "bins"
+    filter: "logging::portable_tests::portable_uses_directory_next_to_executable_and_ignores_env"
+  - issue: 235
+    title: "srv non-portable honors non-empty env override"
+    kind: unit
+    pkg: "srv"
+    target: "bins"
+    filter: "logging::portable_tests::non_portable_prefers_non_empty_env_override"
+  - issue: 235
+    title: "every cli/srv register_hook function is exported"
+    kind: unit
+    pkg: "tester"
+    target: "bins"
+    filter: "issue::cases::issue_235::hook_export_checker_covers_both_cores"
+  - issue: 236
+    title: "TUI sidebar View single click inserts name and double click switches"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::views_sidebar_and_output_component_work_headlessly"
+  - issue: 236
+    title: "GUI View sidebar single/double click executes through pump"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "gui::imp::tests::view_sidebar_single_click_prefills_and_double_click_runs"
+  - issue: 237
+    title: "dynamic view component callback emits each line"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_ui::tests::dynamic_view_component_callback_emits_each_line"
+  - issue: 237
+    title: "remote file viewer preview is bounded and callback safe"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "views::tests::"
+  - issue: 237
+    title: "remote file viewer View and callback are registered"
+    kind: unit
+    pkg: "tester"
+    target: "bins"
+    filter: "issue::cases::issue_237::remote_file_viewer_view_and_callback_are_registered"
+  - issue: 238
+    title: "YAML folder merges maps, sequences and nested files"
+    kind: unit
+    pkg: "tc-config"
+    target: "lib"
+    filter: "tests::yaml_folder_merges_maps_concatenates_and_nests"
+  - issue: 238
+    title: "TOML folder merges nested tables"
+    kind: unit
+    pkg: "tc-config"
+    target: "lib"
+    filter: "tests::toml_folder_merges_nested_tables"
+  - issue: 238
+    title: "file and folder config conflict is rejected"
+    kind: unit
+    pkg: "tc-config"
+    target: "lib"
+    filter: "tests::file_and_folder_cannot_coexist"
+  - issue: 238
+    title: "nested file/folder config conflict is rejected"
+    kind: unit
+    pkg: "tc-config"
+    target: "lib"
+    filter: "tests::nested_folder_and_file_conflict_is_rejected"
+  - issue: 238
+    title: "large configs split and loader exists"
+    kind: unit
+    pkg: "tester"
+    target: "bins"
+    filter: "issue::cases::issue_238::large_configs_are_split_and_loader_exists"
+  - issue: 239
+    title: "tester excludes dev exes and CI tests every platform"
+    kind: unit
+    pkg: "tester"
+    target: "bins"
+    filter: "issue::cases::issue_239::tester_build_excludes_dev_executables_and_ci_covers_all_platforms"

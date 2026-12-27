@@ -13,8 +13,13 @@ impl ViewCommand {
         let content = super::remote_edit::download(&path)?;
         let lib = crate::LIB.get().expect("`cli-core` not initialized");
         cli_core_macros::load_core_symbols!(lib, print_content);
-        // 只读查看不取锁（#177）。
-        print_content(&safer_ffi::String::from(String::from_utf8_lossy(&content).to_string()));
+        if crate::views::is_files_view_active() {
+            crate::views::set_remote_preview(&path, &content);
+            print_content(&crate::tr("std.view.files.preview").replace("{path}", &path).into());
+        } else {
+            // Read-only viewing without taking a lock (#177).
+            print_content(&safer_ffi::String::from(String::from_utf8_lossy(&content).to_string()));
+        }
         Ok(())
     }
 }

@@ -1,0 +1,178 @@
+scenarios:
+  - issue: 87
+    title: "plugin grouping and sidebar insert"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::append_entry_to_input_adds_space_separated_name"
+  - issue: 88
+    title: "generated tags and cmd-gen routing"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_commands::tests::hidden_command_is_not_listed_as_completion"
+  - issue: 89
+    title: "silence scoped to background refreshes"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::info_command_prints_to_log_when_prefer_cli_and_pops_dialog_otherwise"
+  - issue: 90
+    title: "no leaked background-refresh lines"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::drain_background_honors_silent_flag"
+  - issue: 91
+    title: "form tests do not race on shared stubs"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::form_argv_join_omits_empty_password"
+  - issue: 92
+    title: "minimal example plugin"
+    kind: source
+    file: "crates/plugins/example/src/lib.rs"
+    needle: "tc_complete_arg"
+  - issue: 93
+    title: "global routing and registry teardown"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "plugins::tests::global_command_table_registers_and_unregisters"
+  - issue: 94
+    title: "unload clears cached menu groups"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::plugin_mutation_always_schedules_plugin_refresh"
+  - issue: 95
+    title: "completion from the core registry"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tests::repl_custom_arg_routes_to_plugin_callback"
+  - issue: 96
+    title: "help/about do not fall through"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::unknown_command_is_not_builtin"
+  - issue: 97
+    title: "`sleep` is not a host built-in"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_commands::tests::builtin_commands_listed_without_owner"
+  - issue: 98
+    title: "REPL stays on the main screen"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::builtin_exit_sets_flag"
+  - issue: 99
+    title: "flags are not positional args"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_commands::tests::flags_do_not_occupy_positional_arg_index"
+  - issue: 100
+    title: "unload leaves no stale candidates"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_commands::tests::detach_keeps_namespace_prefix_routing_and_completion"
+  - issue: 101
+    title: "namespace mount does not read namespaces.txt"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "plugins::tests::loaded_but_unmounted_is_not_routable_until_mounted"
+  - issue: 102
+    title: "dialog completion keeps focus"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::dialog_mouse_accept_completion_returns_focus_to_dialog_input"
+  - issue: 103
+    title: "Chinese/English i18n"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "i18n::tests::register_and_translate_picks_language_with_fallbacks"
+  - issue: 104
+    title: "clap about/help are localized"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "i18n_tests::help_metadata_entries_lookup_both_languages"
+  - issue: 105
+    title: "internal batches are not rejected as busy"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::silent_background_job_keeps_marker_after_completion"
+  - issue: 106
+    title: "locale auto-detection in Chinese"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "i18n::tests::parse_value_recognizes_chinese_aliases"
+  - issue: 107
+    title: "legacy load/unload marked deprecated"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "i18n_tests::deprecated_legacy_about_entries_both_languages"
+  - issue: 108
+    title: "mounted namespaces marked with `*`"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::sidebar_plugin_namespace_marks_active_with_star"
+  - issue: 109
+    title: "unused example plugins removed"
+    kind: source
+    file: "crates/plugins/ai-glm/Cargo.toml"
+    needle: "name"
+    present: false
+  - issue: 110
+    title: "plugin-local translations.toml"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "i18n_tests::four_language_lookup_sample"
+  - issue: 111
+    title: "restart reloads runtime state"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "restart::tests::request_sets_flag_then_take_clears_once"
+  - issue: 112
+    title: "content-addressed upload"
+    kind: unit
+    pkg: "srv-standard"
+    target: "lib"
+    filter: "storage::tests::store_chunk_rejects_mismatched_hash"
+  - issue: 113
+    title: "shell capture and finish line"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "commands::shell::tests::finish_line_formats_three_decimal_seconds_and_return_code"
+  - issue: 114
+    title: "headless no-pty test gate"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::tui_frame_snapshot_reads_sidebar_without_tty"
+  - issue: 115
+    title: "VFS persisted across sessions"
+    kind: live
+    check: "s115_persist_across_sessions"
+  - issue: 116
+    title: "regression: deprecated about entries"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "i18n_tests::deprecated_legacy_about_entries_both_languages"

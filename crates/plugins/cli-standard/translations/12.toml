@@ -1,0 +1,240 @@
+[std.help.shell.command.help]
+en = "Local shell command to run."
+zh = "要执行的本地 shell 命令。"
+zh-tw = "要執行的本機 shell 命令。"
+ja = "実行するローカルシェルコマンド。"
+
+[std.help.shell.tui.help]
+en = "Inherit the terminal to run an interactive TUI program."
+zh = "继承终端以运行交互式 TUI 程序。"
+zh-tw = "繼承終端以執行互動式 TUI 程式。"
+ja = "端末を引き継いで対話型 TUI プログラムを実行します。"
+
+[std.help.run.about]
+en = "run a certain macro"
+zh = "运行指定宏"
+zh-tw = "執行指定巨集"
+ja = "指定マクロを実行"
+
+[std.help.run.macro_name.help]
+en = "macro name"
+zh = "宏名称"
+zh-tw = "巨集名稱"
+ja = "マクロ名"
+
+[std.help.delete.about]
+en = "delete a alias or macro"
+zh = "删除别名或宏"
+zh-tw = "刪除別名或巨集"
+ja = "エイリアスまたはマクロを削除"
+
+[std.help.delete.alias.about]
+en = "Delete alias"
+zh = "删除别名"
+zh-tw = "刪除別名"
+ja = "エイリアスを削除"
+
+[std.help.delete.alias.alias.help]
+en = "alias to delete"
+zh = "要删除的别名"
+zh-tw = "要刪除的別名"
+ja = "削除するエイリアス"
+
+[std.help.delete.macro.about]
+en = "Delete macro"
+zh = "删除宏"
+zh-tw = "刪除巨集"
+ja = "マクロを削除"
+
+[std.help.delete.macro.macro_name.help]
+en = "macro to delete"
+zh = "要删除的宏"
+zh-tw = "要刪除的巨集"
+ja = "削除するマクロ"
+
+[std.help.status.about]
+en = "Test network"
+zh = "测试网络"
+zh-tw = "測試網路"
+ja = "ネットワークをテスト"
+
+[std.help.freq_info.about]
+en = "Get frequency information"
+zh = "获取频点信息"
+zh-tw = "取得頻點資訊"
+ja = "チャンネル情報を取得"
+
+[std.help.freq_info.frequency.help]
+en = "freq ID (defaults to current freq)"
+zh = "频点 ID（默认当前频点）"
+zh-tw = "頻點 ID（預設目前頻點）"
+ja = "チャンネル ID（既定は現在のチャンネル）"
+
+[std.help.reply.about]
+en = "Reply to the user who has just spoken quickly"
+zh = "快速回复刚发言的用户"
+zh-tw = "快速回覆剛發言的使用者"
+ja = "直近に発言したユーザーに返信"
+
+[std.help.reply.message.help]
+en = "Your message, if not given, fallback to editor mode."
+zh = "你的消息；未提供时回退到编辑器模式。"
+zh-tw = "你的訊息；未提供時回退到編輯器模式。"
+ja = "メッセージ。未指定時はエディターモードにフォールバックします。"
+
+[std.help.ignore.about]
+en = "Ignore comments of certain user"
+zh = "忽略指定用户的发言"
+zh-tw = "忽略指定使用者的發言"
+ja = "指定ユーザーの発言を無視"
+
+[std.help.ignore.user.help]
+en = "the full username, e.g., HZFY@192.168.78.91"
+zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
+
+[std.help.unignore.about]
+en = "Unignore comments of certain user"
+zh = "取消忽略指定用户的发言"
+zh-tw = "取消忽略指定使用者的發言"
+ja = "指定ユーザーの発言の無視を解除"
+
+[std.help.unignore.user.help]
+en = "the full username, e.g., HZFY@192.168.78.91"
+zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
+
+[std.help.user_info.about]
+en = "Show user information"
+zh = "显示用户信息"
+zh-tw = "顯示使用者資訊"
+ja = "ユーザー情報を表示"
+
+[std.help.user_info.user.help]
+en = "the full username, e.g., HZFY@192.168.78.91"
+zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
+
+[std.help.away.about]
+en = "Set your status to be busy or away"
+zh = "将状态设为忙碌或离开"
+zh-tw = "將狀態設為忙碌或離開"
+ja = "ステータスを忙しいまたは離席に設定"
+
+[std.help.away.status.help]
+en = "Your status, only away and busy avaliable.\nAuto replies private messages. Like:\n  [bot-reply] I am busy now. Contact me later.\n"
+zh = "你的状态，仅支持 away 和 busy。\n私聊将自动回复。示例：\n  [bot-reply] I am busy now. Contact me later.\n"
+zh-tw = "你的狀態，僅支援 away 和 busy。\n私聊將自動回覆。示例：\n  [bot-reply] I am busy now. Contact me later.\n"
+ja = "ステータス。away と busy のみ使用可能。\nプライベートメッセージに自動返信します。例：\n  [bot-reply] I am busy now. Contact me later.\n"
+
+[std.help.foreground.about]
+en = "Switch to session if there is only one."
+zh = "当仅有一个会话时切换到该会话。"
+zh-tw = "當僅有一個工作階段時切換到該工作階段。"
+ja = "セッションが一つのみの場合、そのセッションに切り替えます。"
+
+[std.help.disconnect.about]
+en = "Disconnect from server"
+zh = "断开与服务器的连接"
+zh-tw = "中斷與伺服器的連線"
+ja = "サーバーから切断"
+
+[std.help.reconnect.about]
+en = "Reconnect the server"
+zh = "重新连接服务器"
+zh-tw = "重新連線伺服器"
+ja = "サーバーに再接続"
+
+[std.help.connect.about]
+en = "Connect the server"
+zh = "连接服务器"
+zh-tw = "連線伺服器"
+ja = "サーバーに接続"
+
+[std.help.connect.server.help]
+en = "Server address, e.g., 127.0.0.1:50051"
+zh = "服务器地址，例如 127.0.0.1:50051"
+zh-tw = "伺服器位址，例如 127.0.0.1:50051"
+ja = "サーバーアドレス。例：127.0.0.1:50051"
+
+[std.help.log.about]
+en = "enable, disable or re-level client logging"
+zh = "开启、关闭客户端日志或调整日志级别"
+zh-tw = "開啟、關閉客戶端日誌或調整日誌等級"
+ja = "クライアントログの有効化・無効化・レベル変更"
+
+[std.help.log.operation.help]
+en = "Operation (on|off|error|info|verbose|silly)."
+zh = "操作（on|off|error|info|verbose|silly）。"
+zh-tw = "操作（on|off|error|info|verbose|silly）。"
+ja = "操作（on|off|error|info|verbose|silly）。"
+
+[std.help.kick.about]
+en = "kick user from freq (op)"
+zh = "将用户移出频点（管理员）"
+zh-tw = "將使用者踢出頻點（管理員）"
+ja = "チャンネルからユーザーを追放（モデレーター）"
+
+[std.help.kick.user.help]
+en = "the full username, e.g., HZFY@192.168.78.91"
+zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
+
+[std.help.ban.about]
+en = "ban user from freq"
+zh = "封禁频点内用户"
+zh-tw = "封禁頻點內使用者"
+ja = "チャンネル内のユーザーを BAN"
+
+[std.help.ban.user.help]
+en = "the full username, e.g., HZFY@192.168.78.91"
+zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
+
+[std.help.unban.about]
+en = "unban banned users"
+zh = "解封被封禁的用户"
+zh-tw = "解封被封禁的使用者"
+ja = "BAN されたユーザーを解除"
+
+[std.help.unban.user.help]
+en = "the full username, e.g., HZFY@192.168.78.91"
+zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
+
+[std.help.mute.about]
+en = "mute a certain user, use `set QUIET true` to mute everyboy except mods."
+zh = "禁言指定用户；使用 `set QUIET true` 可静默除管理员外的所有人。"
+zh-tw = "禁言指定使用者；使用 `set QUIET true` 可靜默除管理員外的所有人。"
+ja = "指定ユーザーをミュート。`set QUIET true` でモデレーター以外を全員ミュートします。"
+
+[std.help.mute.user.help]
+en = "the full username, e.g., HZFY@192.168.78.91"
+zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
+
+[std.help.unmute.about]
+en = "mute reversed."
+zh = "解除禁言。"
+zh-tw = "解除禁言。"
+ja = "ミュートを解除します。"
+
+[std.help.unmute.user.help]
+en = "the full username, e.g., HZFY@192.168.78.91"
+zh = "完整用户名，例如 HZFY@192.168.78.91"
+zh-tw = "完整使用者名稱，例如 HZFY@192.168.78.91"
+ja = "完全なユーザー名。例：HZFY@192.168.78.91"
+
+[std.help.op.about]
+en = "give mod permission to a certain user."
+zh = "授予指定用户管理员权限。"
+zh-tw = "授予指定使用者管理員權限。"
+ja = "指定ユーザーにモデレーター権限を付与します。"
+

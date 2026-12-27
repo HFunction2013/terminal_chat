@@ -1,0 +1,240 @@
+[std.help.tcpm.list.about]
+en = "List plugin with certain constraints."
+zh = "按条件列出插件。"
+zh-tw = "按條件列出插件。"
+ja = "条件に合うプラグインを一覧表示します。"
+
+[std.help.tcpm.list.installed.about]
+en = "show all installed plugins."
+zh = "显示所有已安装的插件。"
+zh-tw = "顯示所有已安裝的插件。"
+ja = "インストール済みのすべてのプラグインを表示します。"
+
+[std.help.tcpm.list.downloaded.about]
+en = "show all downloaded plugins."
+zh = "显示所有已下载的插件。"
+zh-tw = "顯示所有已下載的插件。"
+ja = "ダウンロード済みのすべてのプラグインを表示します。"
+
+[std.help.tcpm.list.loaded.about]
+en = "show all loaded plugins."
+zh = "显示所有已加载的插件。"
+zh-tw = "顯示所有已載入的插件。"
+ja = "読み込み済みのすべてのプラグインを表示します。"
+
+[std.help.tcpm.list.registry.about]
+en = "Show all plugins from registry.\nUse this carefully.\n"
+zh = "显示仓库中的全部插件。\n请谨慎使用。\n"
+zh-tw = "顯示倉庫中的全部插件。\n請謹慎使用。\n"
+ja = "レジストリ内のすべてのプラグインを表示します。\n注意して使用してください。\n"
+
+[std.help.tcpm.list.updates.about]
+en = "Show all avaliable updates."
+zh = "显示所有可用更新。"
+zh-tw = "顯示所有可用更新。"
+ja = "利用可能なすべての更新を表示します。"
+
+[std.help.tcpm.install.about]
+en = "Install plugin"
+zh = "安装插件"
+zh-tw = "安裝插件"
+ja = "プラグインをインストール"
+
+[std.help.tcpm.install.plugin.help]
+en = "Plugin to install"
+zh = "要安装的插件"
+zh-tw = "要安裝的插件"
+ja = "インストールするプラグイン"
+
+[std.help.tcpm.install.registry.help]
+en = "Set plugin registry"
+zh = "设置插件仓库"
+zh-tw = "設定插件倉庫"
+ja = "プラグインレジストリを設定"
+
+[std.help.tcpm.install.uload.help]
+en = "Use plugin's namespace when start"
+zh = "启动时使用插件的命名空间"
+zh-tw = "啟動時使用插件的命名空間"
+ja = "起動時にプラグインの名前空間を使用"
+
+[std.help.tcpm.install.local.help]
+en = "Path to local plugin file or directory"
+zh = "本地插件文件或目录的路径"
+zh-tw = "本機插件檔案或目錄的路徑"
+ja = "ローカルプラグインファイルまたはディレクトリのパス"
+
+[std.help.tcpm.install.force.help]
+en = "Override old one (if exists)."
+zh = "覆盖旧版本（若已存在）。"
+zh-tw = "覆寫舊版本（若已存在）。"
+ja = "既存の旧バージョンを上書きします。"
+
+[std.help.tcpm.uninstall.about]
+en = "Uninstall plugin"
+zh = "卸载插件"
+zh-tw = "卸載插件"
+ja = "プラグインをアンインストール"
+
+[std.help.tcpm.uninstall.plugin.help]
+en = "Plugin to uninstall"
+zh = "要卸载的插件"
+zh-tw = "要卸載的插件"
+ja = "アンインストールするプラグイン"
+
+[std.help.tcpm.uninstall.delete_local.help]
+en = "Delete local file"
+zh = "删除本地文件"
+zh-tw = "刪除本機檔案"
+ja = "ローカルファイルを削除"
+
+[std.help.tcpm.download.about]
+en = "Download plugin"
+zh = "下载插件"
+zh-tw = "下載插件"
+ja = "プラグインをダウンロード"
+
+[std.help.tcpm.download.plugin.help]
+en = "Plugin to download"
+zh = "要下载的插件"
+zh-tw = "要下載的插件"
+ja = "ダウンロードするプラグイン"
+
+[std.help.tcpm.download.registry.help]
+en = "Set plugin registry"
+zh = "设置插件仓库"
+zh-tw = "設定插件倉庫"
+ja = "プラグインレジストリを設定"
+
+[std.help.tcpm.download.load.help]
+en = "load plugin after download"
+zh = "下载后加载插件"
+zh-tw = "下載後載入插件"
+ja = "ダウンロード後にプラグインを読み込み"
+
+[std.help.tcpm.download.use_namespace.help]
+en = "load plugin and namespace after download"
+zh = "下载后加载插件及其命名空间"
+zh-tw = "下載後載入插件及其命名空間"
+ja = "ダウンロード後にプラグインとその名前空間を読み込み"
+
+[std.help.upload.about]
+en = "Upload file or folder to server."
+zh = "上传文件或文件夹到服务器。"
+zh-tw = "上傳檔案或資料夾到伺服器。"
+ja = "ファイルまたはフォルダをサーバーにアップロードします。"
+
+[std.help.upload.local_path.help]
+en = "Local path to upload."
+zh = "要上传的本地路径。"
+zh-tw = "要上傳的本機路徑。"
+ja = "アップロードするローカルパス。"
+
+[std.help.upload.remote_path.help]
+en = "Remote path to upload."
+zh = "要上传的远端路径。"
+zh-tw = "要上傳的遠端路徑。"
+ja = "アップロードするリモートパス。"
+
+[std.help.download.about]
+en = "Download file or folder to server."
+zh = "从服务器下载文件或文件夹。"
+zh-tw = "從伺服器下載檔案或資料夾。"
+ja = "サーバーからファイルまたはフォルダをダウンロードします。"
+
+[std.help.download.remote_path.help]
+en = "Remote path to download."
+zh = "要下载的远端路径。"
+zh-tw = "要下載的遠端路徑。"
+ja = "ダウンロードするリモートパス。"
+
+[std.help.download.local_path.help]
+en = "Local path to store downloads."
+zh = "存放下载内容的本地路径。"
+zh-tw = "存放下載內容的本機路徑。"
+ja = "ダウンロード先のローカルパス。"
+
+[std.help.download.recursive.help]
+en = "Download a directory recursively."
+zh = "递归下载目录。"
+zh-tw = "遞迴下載目錄。"
+ja = "ディレクトリを再帰的にダウンロードします。"
+
+[std.help.rm.about]
+en = "Remove a remote file or directory."
+zh = "删除远端文件或目录。"
+zh-tw = "刪除遠端檔案或目錄。"
+ja = "リモートのファイルまたはディレクトリを削除します。"
+
+[std.help.rm.path.help]
+en = "Remote path to remove."
+zh = "要删除的远端路径。"
+zh-tw = "要刪除的遠端路徑。"
+ja = "削除するリモートパス。"
+
+[std.help.rm.recursive.help]
+en = "Remove directory recursively."
+zh = "递归删除目录。"
+zh-tw = "遞迴刪除目錄。"
+ja = "ディレクトリを再帰的に削除します。"
+
+[std.help.mv.about]
+en = "Move or rename a remote file/directory."
+zh = "移动或重命名远端文件/目录。"
+zh-tw = "移動或重新命名遠端檔案/目錄。"
+ja = "リモートのファイル/ディレクトリを移動またはリネームします。"
+
+[std.help.mv.from.help]
+en = "Source path."
+zh = "源路径。"
+zh-tw = "來源路徑。"
+ja = "元のパス。"
+
+[std.help.mv.to.help]
+en = "Destination path."
+zh = "目标路径。"
+zh-tw = "目標路徑。"
+ja = "宛先パス。"
+
+[std.help.cp.about]
+en = "Copy a remote file/directory."
+zh = "复制远端文件/目录。"
+zh-tw = "複製遠端檔案/目錄。"
+ja = "リモートのファイル/ディレクトリをコピーします。"
+
+[std.help.cp.from.help]
+en = "Source path."
+zh = "源路径。"
+zh-tw = "來源路徑。"
+ja = "元のパス。"
+
+[std.help.cp.to.help]
+en = "Destination path."
+zh = "目标路径。"
+zh-tw = "目標路徑。"
+ja = "宛先パス。"
+
+[std.help.tree.about]
+en = "Show remote directory tree."
+zh = "显示远端目录树。"
+zh-tw = "顯示遠端目錄樹。"
+ja = "リモートディレクトリツリーを表示します。"
+
+[std.help.tree.directory.help]
+en = "Remote directory (default: current)."
+zh = "远端目录（默认：当前目录）。"
+zh-tw = "遠端目錄（預設：目前目錄）。"
+ja = "リモートディレクトリ（既定：現在のディレクトリ）。"
+
+[std.help.checksum.about]
+en = "Get checksum of remote file (SHA256)."
+zh = "获取远端文件校验和（SHA256）。"
+zh-tw = "取得遠端檔案校驗和（SHA256）。"
+ja = "リモートファイルのチェックサム（SHA256）を取得します。"
+
+[std.help.checksum.file.help]
+en = "Remote file to check. NO FOLDERS!"
+zh = "要校验的远端文件。不可为文件夹！"
+zh-tw = "要校驗的遠端檔案。不可為資料夾！"
+ja = "チェック対象のリモートファイル。フォルダは不可です！"
+

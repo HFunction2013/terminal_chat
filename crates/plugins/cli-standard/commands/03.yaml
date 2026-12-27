@@ -1,0 +1,131 @@
+commands:
+  - name: call
+    about: Call an user
+    args:
+      - name: user
+        type: MEMBER
+        value_name: USER
+        help: The user
+        required: true 
+  - name: msg
+    about: send message
+    args:
+      - name: message
+        long: message
+        short: m
+        required: false
+        help: 'Your message, fallback to editor'
+      - name: users
+        type: MEMBER
+        value_name: USERS
+        num_args: "0.."
+        help: The users, default everybody.
+  - name: schedule_msg
+    about: Schedules message.
+    args:
+      - name: time
+        value_name: TIME
+        required: true
+        help: "When to send: +30s / +5m / +2h / +1d, HH:MM (local, next), or seconds."
+      - name: message
+        long: message
+        short: m
+        required: true
+        help: 'Your message to send later.'
+      - name: users
+        type: MEMBER
+        value_name: USERS
+        num_args: "0.."
+        help: The users, default everybody.
+  - name: cancel
+    about: cancel a task
+    args: 
+      - name: task_id
+        help: The task id
+        required: true
+        value_name: TASK_ID
+  - name: schedule
+    about: Schedule a command to run later in this console.
+    args:
+      - name: time
+        value_name: TIME
+        required: true
+        help: "When to run: +30s / +5m / +2h / +1d, HH:MM (local, next occurrence), or seconds."
+      - name: cmd
+        value_name: CMD
+        required: true
+        num_args: "1.."
+        help: "Command to run later (argv form)."
+  - name: tasks
+    about: Get scheduled tasks.
+  - name: whoami
+    about: Get username.
+  - name: unset
+    about: Unset session variable.
+    args:
+      - name: key
+        type: OPTION_KEY
+        required: false
+        value_name: KEY
+        help: Config key name
+    subcommands:
+      - name: all
+        about: Clear all session options.
+  - name: unsetg
+    about: Unset global variable.
+    args:
+      - name: key
+        type: OPTION_KEY
+        required: false
+        value_name: KEY
+        help: Config key name
+    subcommands:
+      - name: all
+        about: Clear all global options.
+  - name: create
+    about: Create alias or macro
+    subcommands:
+      - name: alias
+        about: Create alias
+        args:
+          - name: cmd
+            value_name: CMD
+            required: true 
+            help: alias source
+          - name: alias
+            value_name: ALIAS
+            required: true 
+            help: alias dest
+      - name: macro
+        about: Create macro
+        args:
+          - name: macro_name
+            value_name: MACRO_NAME
+            required: true 
+            help: macro name
+          - name: macro_body
+            long: code
+            short: c
+            required: false 
+            help: 'macro body, default: open editor to get input'
+  - name: shell
+    aliases:
+      - sh
+    about: Run a local shell command on this machine (not remote). Output is captured by default; --tui inherits the terminal for interactive programs.
+    args:
+      - name: command
+        value_name: COMMAND
+        required: true
+        num_args: "1.."
+        help: "Local shell command to run."
+      - name: tui
+        long: tui
+        action: set_true
+        help: "Inherit the terminal to run an interactive TUI program."
+  - name: run
+    about: run a certain macro
+    args:
+      - name: macro_name
+        value_name: macro_NAME
+        required: true 
+        help: macro name

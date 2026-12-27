@@ -1,0 +1,94 @@
+commands:
+  - name: delete
+    about: delete a alias or macro
+    subcommands:
+      - name: alias
+        about: Delete alias
+        args:
+          - name: alias
+            value_name: ALIAS
+            required: true 
+            help: alias to delete
+      - name: macro
+        about: Delete macro
+        args:
+          - name: macro_name
+            value_name: macro_NAME
+            required: true 
+            help: macro to delete
+  - name: ping
+    about: Measure round-trip latency to the server
+  - name: freq_info
+    about: Get frequency information
+    args:
+      - name: frequency
+        value_name: FREQ
+        required: false
+        default_value: ""
+        help: 'freq ID (defaults to current freq)'
+  - name: reply
+    about: Reply to the user who has just spoken quickly
+    args:
+      - name: message
+        long: message
+        short: m
+        required: false
+        help: 'Your message, if not given, fallback to editor mode.'
+  - name: ignore
+    about: Ignore comments of certain user
+    args:
+      - name: user
+        type: MEMBER
+        value_name: USER
+        required: true 
+        help: the full username, e.g., HZFY@192.168.78.91
+  - name: unignore
+    about: Unignore comments of certain user
+    args:
+      - name: user
+        type: MEMBER
+        value_name: USER
+        required: true 
+        help: the full username, e.g., HZFY@192.168.78.91
+  - name: user_info
+    about: Show user information
+    args:
+      - name: user
+        type: MEMBER
+        value_name: USER
+        required: true 
+        help: the full username, e.g., HZFY@192.168.78.91
+  - name: status
+    aliases:
+      - away
+    about: Set your presence (away / busy / online)
+    args:
+      - name: status
+        value_name: STATUS
+        required: false 
+        default_value: "away"
+        help: |
+          Your status, only away and busy avaliable.
+          Auto replies private messages. Like:
+            [bot-reply] I am busy now. Contact me later.
+  - name: foreground
+    aliases:
+      - fg
+    about: Switch to session if there is only one.
+  - name: disconnect
+    aliases: 
+      - dc
+    about: Disconnect from server
+  - name: reconnect
+    aliases:
+      - rc
+    about: Reconnect the server
+  - name: connect
+    aliases: 
+      - conn
+    about: Connect the server
+    args:
+      - name: server
+        value_name: HOST[:PORT]
+        required: false
+        help: Server address, e.g., 127.0.0.1:50051

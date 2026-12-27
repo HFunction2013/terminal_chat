@@ -23,7 +23,7 @@ use std::mem::ManuallyDrop;
 use std::sync::{LazyLock, OnceLock};
 
 static METADATA: LazyLock<PluginMetadata> = LazyLock::new(|| PluginMetadata {
-    command_yaml: include_str!("../commands.yaml").into(),
+    command_yaml: include_str!(concat!(env!("OUT_DIR"), "/commands.yaml")).into(),
     name: "tcpm-dev".into(),
     dylib_name: "tcpm_dev".into(),
     command_name: "tcpm".into(),

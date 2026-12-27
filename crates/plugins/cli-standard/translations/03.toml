@@ -1,0 +1,242 @@
+[std.form.getg.title]
+en = "Get Global Option"
+zh = "查看全局选项"
+zh-tw = "檢視全域選項"
+ja = "全体オプション表示"
+
+[std.form.unset.title]
+en = "Unset Session Option"
+zh = "清除会话选项"
+zh-tw = "清除工作階段選項"
+ja = "セッションオプション解除"
+
+[std.form.unsetg.title]
+en = "Unset Global Option"
+zh = "清除全局选项"
+zh-tw = "清除全域選項"
+ja = "全体オプション解除"
+
+[std.form.freq_info.title]
+en = "Frequency Info"
+zh = "频点信息"
+zh-tw = "頻點資訊"
+ja = "チャンネル情報"
+
+# ---- form fields -----------------------------------------------------------
+
+[std.field.join_freq.freq_id]
+en = "Frequency ID:"
+zh = "频点 ID："
+zh-tw = "頻點 ID："
+ja = "チャンネル ID："
+
+[std.field.join_freq.password]
+en = "Password (optional):"
+zh = "密码（可选）："
+zh-tw = "密碼（可選）："
+ja = "パスワード（任意）："
+
+[std.field.workspace_switch.name]
+en = "Workspace name:"
+zh = "工作区名称："
+zh-tw = "工作區名稱："
+ja = "ワークスペース名："
+
+[std.field.workspace_new.name]
+en = "Workspace name (optional):"
+zh = "工作区名称（可选）："
+zh-tw = "工作區名稱（可選）："
+ja = "ワークスペース名（任意）："
+
+[std.field.create_freq.freq_id]
+en = "Frequency ID:"
+zh = "频点 ID："
+zh-tw = "頻點 ID："
+ja = "チャンネル ID："
+
+[std.field.create_freq.password]
+en = "Password (optional):"
+zh = "密码（可选）："
+zh-tw = "密碼（可選）："
+ja = "パスワード（任意）："
+
+[std.field.msg.users]
+en = "Users (optional):"
+zh = "成员（可选）："
+zh-tw = "成員（可選）："
+ja = "メンバー（任意）："
+
+[std.field.msg.message]
+en = "Message:"
+zh = "消息："
+zh-tw = "訊息："
+ja = "メッセージ："
+
+[std.field.reply.message]
+en = "Message:"
+zh = "消息："
+zh-tw = "訊息："
+ja = "メッセージ："
+
+[std.field.call.user]
+en = "User:"
+zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
+
+[std.field.mute.user]
+en = "User:"
+zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
+
+[std.field.unmute.user]
+en = "User:"
+zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
+
+[std.field.ignore.user]
+en = "User:"
+zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
+
+[std.field.kick.user]
+en = "User:"
+zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
+
+[std.field.ban.user]
+en = "User:"
+zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
+
+[std.field.ls.dir]
+en = "Directory (optional):"
+zh = "目录（可选）："
+zh-tw = "目錄（可選）："
+ja = "ディレクトリ（任意）："
+
+[std.field.upload.local_path]
+en = "Local path:"
+zh = "本地路径："
+zh-tw = "本機路徑："
+ja = "ローカルパス："
+
+[std.field.upload.remote_path]
+en = "Remote path (optional):"
+zh = "远端路径（可选）："
+zh-tw = "遠端路徑（可選）："
+ja = "リモートパス（任意）："
+
+[std.field.download.remote_path]
+en = "Remote path:"
+zh = "远端路径："
+zh-tw = "遠端路徑："
+ja = "リモートパス："
+
+[std.field.download.local_path]
+en = "Local path (optional):"
+zh = "本地路径（可选）："
+zh-tw = "本機路徑（可選）："
+ja = "ローカルパス（任意）："
+
+[std.field.rm.remote_path]
+en = "Remote path:"
+zh = "远端路径："
+zh-tw = "遠端路徑："
+ja = "リモートパス："
+
+[std.field.mv.from]
+en = "From:"
+zh = "来源："
+zh-tw = "來源："
+ja = "元："
+
+[std.field.mv.to]
+en = "To:"
+zh = "目标："
+zh-tw = "目標："
+ja = "宛先："
+
+[std.field.cp.from]
+en = "From:"
+zh = "来源："
+zh-tw = "來源："
+ja = "元："
+
+[std.field.cp.to]
+en = "To:"
+zh = "目标："
+zh-tw = "目標："
+ja = "宛先："
+
+[std.field.load.plugin]
+en = "Plugin:"
+zh = "插件："
+zh-tw = "插件："
+ja = "プラグイン："
+
+[std.field.unload.plugin]
+en = "Plugin name:"
+zh = "插件名："
+zh-tw = "插件名："
+ja = "プラグイン名："
+
+[std.field.shell.command]
+en = "Command:"
+zh = "命令："
+zh-tw = "命令："
+ja = "コマンド："
+
+[std.field.unban.user]
+en = "User:"
+zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
+
+[std.field.unignore.user]
+en = "User:"
+zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
+
+[std.field.op.user]
+en = "User:"
+zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
+
+[std.field.deop.user]
+en = "User:"
+zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
+
+[std.field.trop.user]
+en = "User:"
+zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
+
+[std.field.user_info.user]
+en = "User:"
+zh = "用户："
+zh-tw = "使用者："
+ja = "ユーザー："
+
+[std.field.mkdir.dir]
+en = "Directory:"
+zh = "目录："
+zh-tw = "目錄："
+ja = "ディレクトリ："
+
+[std.field.cd.dir]
+en = "Directory:"
+zh = "目录："
+zh-tw = "目錄："
+ja = "ディレクトリ："
+

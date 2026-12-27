@@ -52,11 +52,63 @@ fn parse_quoted(s: &str) -> String {
     out
 }
 
+fn unescape(inner: &str) -> String {
+    let mut out = String::with_capacity(inner.len());
+    let mut chars = inner.chars();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            match chars.next() {
+                Some('n') => out.push('\n'),
+                Some('t') => out.push('\t'),
+                Some('r') => out.push('\r'),
+                Some('"') => out.push('"'),
+                Some('\\') => out.push('\\'),
+                Some(other) => {
+                    out.push('\\');
+                    out.push(other);
+                }
+                None => out.push('\\'),
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+fn parse_multiline(
+    lines: &mut std::iter::Peekable<std::str::Lines<'_>>,
+    first_rest: &str,
+    delim: &str,
+    escapes: bool,
+) -> String {
+    let mut content = String::new();
+    let mut cur = first_rest;
+    let mut first = true;
+    loop {
+        if let Some(idx) = cur.find(delim) {
+            content.push_str(&cur[..idx]);
+            break;
+        }
+        if !(first && cur.is_empty()) {
+            content.push_str(cur);
+            content.push('\n');
+        }
+        first = false;
+        cur = lines.next().unwrap_or("");
+        if cur.is_empty() && lines.peek().is_none() {
+            panic!("i18n: unterminated multiline string");
+        }
+    }
+    if escapes { unescape(&content) } else { content }
+}
+
 fn parse(toml: &str) -> Vec<Entry> {
     let mut entries: Vec<Entry> = Vec::new();
     let mut cur: Option<Entry> = None;
+    let mut lines = toml.lines().peekable();
 
-    for raw in toml.lines() {
+    while let Some(raw) = lines.next() {
         let line = raw.trim();
         if line.is_empty() || line.starts_with('#') {
             continue;
@@ -78,7 +130,16 @@ fn parse(toml: &str) -> Vec<Entry> {
             panic!("i18n: malformed line: {line}");
         };
         let k = k.trim();
-        let v = parse_quoted(v.trim());
+        let vraw = v.trim();
+        // tc-config's TOML serializer emits multiline basic strings when a
+        // translation contains newlines; accept single-line and multiline forms.
+        let v = if let Some(rest) = vraw.strip_prefix("\"\"\"") {
+            parse_multiline(&mut lines, rest, "\"\"\"", true)
+        } else if let Some(rest) = vraw.strip_prefix("'''") {
+            parse_multiline(&mut lines, rest, "'''", false)
+        } else {
+            parse_quoted(vraw)
+        };
         let e = cur.as_mut().expect("i18n: value appears before its [key]");
         match k {
             "en" => e.en = v,
@@ -343,5 +404,12 @@ ja = "甲\t乙"
     #[should_panic(expected = "duplicate key")]
     fn rejects_duplicate_key() {
         generate("[x]\nen = \"A\"\n\n[x]\nen = \"B\"\n");
+    }
+
+    #[test]
+    fn parses_toml_serializer_multiline_strings() {
+        let src = "[x]\nen = \"\"\"\nline1\nline2\n\"\"\"\nzh = \"甲\"\n";
+        let code = generate(src);
+        assert!(code.contains("line1\\nline2\\n"), "{code}");
     }
 }

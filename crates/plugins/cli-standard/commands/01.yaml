@@ -1,0 +1,361 @@
+commands:
+  - name: create_freq
+    aliases:
+      - cfreq
+    about: Create a new frequency channel
+    args:
+      - name: freq
+        required: true
+        value_name: FREQ_ID
+        help: New frequency unique id
+      - name: password
+        required: false
+        value_name: PASSWORD
+        help: Frequency password (optional; omit to be prompted interactively)
+      - name: p
+        short: p
+        long: password
+        help: Create frequency with password (prompt interactively)
+        action: set_true
+      - name: max_people
+        long: max-people
+        value_name: NUM
+        help: Max online user limit
+        action: set
+        required: false
+      - name: no_mod
+        short: n
+        long: no-mod
+        help: Create freq without mod (creator can quit)
+        action: set_true
+  - name: background
+    aliases:
+      - bg
+    about: Background current session and return to main console
+  - name: sessions
+    about: Multi-session manager
+    subcommands:
+      - name: list
+        about: List all running sessions
+        aliases:
+          - ls
+      - name: interact
+        about: Switch to target session
+        args:
+          - name: session
+            value_name: SESSION_ID
+            required: true
+            help: Target session to switch to
+      - name: kill
+        about: Close and destroy target session
+        args:
+          - name: session
+            value_name: SESSION_ID
+            required: true
+            help: Target session to close and destroy
+  - name: load
+    about: Load Plugin (deprecated; use `plugin load` / `namespace load`)
+    subcommands:
+      - name: plugin
+        about: load plugin (deprecated; use `plugin load`)
+        args:
+          - name: plugin
+            type: PLUGIN
+            value_name: PLUGIN
+            required: true
+            help: Plugin to load
+      - name: namespace
+        about: load namespace (deprecated; use `namespace load`)
+        args:
+          - name: namespace
+            type: NAMESPACE
+            value_name: NAMESPACE
+            required: true
+            help: namespace to load
+  - name: unload
+    about: Unload Plugin (deprecated; use `plugin unload` / `namespace unload`)
+    subcommands:
+      - name: plugin
+        about: unload plugin (deprecated; use `plugin unload`)
+        args:
+          - name: plugin_name
+            type: PLUGIN
+            value_name: PLUGIN_NAME
+            required: true
+            help: Plugin to unload
+      - name: namespace
+        about: unload namespace (deprecated; use `namespace unload`)
+        args:
+          - name: namespace_name
+            type: NAMESPACE
+            value_name: NAMESPACE_NAME
+            required: true
+            help: namespace to unload
+  - name: clock
+    about: Toggle the status-bar timestamp format (human-readable or raw epoch)
+    args:
+      - name: mode
+        value_name: MODE
+        required: false
+        help: "human, raw, or toggle (default)"
+  - name: plugin
+    about: Manage loaded plugins
+    subcommands:
+      - name: list
+        about: List all loaded plugins
+        aliases:
+          - ls
+      - name: load
+        about: Load plugin code (namespace stays unmounted)
+        args:
+          - name: plugin
+            type: PLUGIN
+            value_name: PLUGIN
+            required: true
+            help: Plugin to load
+      - name: unload
+        about: Unload a plugin completely
+        aliases:
+          - uninstall
+          - remove
+          - rm
+          - del
+        args:
+          - name: plugin_name
+            type: PLUGIN
+            value_name: PLUGIN_NAME
+            required: true
+            help: Plugin to unload
+      - name: terminate
+        about: Unload a plugin and erase its saved instance
+        args:
+          - name: plugin_name
+            type: PLUGIN
+            value_name: PLUGIN_NAME
+            required: true
+            help: Plugin to terminate
+  - name: namespace
+    about: Manage plugin namespaces
+    subcommands:
+      - name: list
+        about: List mounted namespaces
+        aliases:
+          - ls
+      - name: load
+        about: Mount a namespace and load its commands
+        args:
+          - name: namespace
+            type: NAMESPACE
+            value_name: NAMESPACE
+            required: true
+            help: Namespace to load
+      - name: unload
+        about: Detach a namespace (keep plugin code)
+        args:
+          - name: namespace_name
+            type: NAMESPACE
+            value_name: NAMESPACE_NAME
+            required: true
+            help: Namespace to unload
+  - name: tcpm
+    about: Terminal Chat Package Manager
+    subcommands:
+      - name: update
+        about: | 
+          Update plugins.
+          'standard' means main program.
+        args:
+          - name: plugin
+            type: PLUGIN
+            value_name: PLUGIN_NAME
+            required: true
+            help: Plugin(s) to update
+            num_args: "1.."
+          - name: registry
+            long: registry
+            required: false
+            action: set
+            help: Set plugin registry
+          - name: reload
+            short: r
+            long: reload
+            required: false
+            action: set_true
+            help: Reload after update
+          - name: force
+            short: f
+            long: force
+            help: Override old one (if exists).
+            action: set_true
+          - name: channel
+            long: channel
+            required: false
+            action: set
+            default_value: stable
+            help: Release channel (stable|beta|nightly)
+      - name: search
+        about: Search plugin in registry
+        args:
+          - name: plugin_name
+            type: PLUGIN
+            value_name: PLUGIN_NAME
+            required: true 
+            help: plugin name to search
+      - name: show
+        about: Show plugin information from registry(default)
+        args:
+          - name: plugin
+            type: PLUGIN
+            value_name: PLUGIN_NAME
+            required: true
+            help: Plugin to show
+          - name: local
+            short: l
+            long: local
+            help: Show plugin from local storage instead of registry
+            action: set_true
+      - name: list
+        about: List plugin with certain constraints.
+        aliases:
+          - ls
+        subcommands:
+          - name: installed
+            about: show all installed plugins.
+          - name: downloaded
+            about: show all downloaded plugins.
+          - name: loaded
+            about: show all loaded plugins.
+          - name: registry
+            about: |
+              Show all plugins from registry.
+              Use this carefully.
+          - name: updates
+            about: Show all avaliable updates.
+      - name: install
+        about: Install plugin
+        args:
+          - name: plugin
+            type: PLUGIN
+            value_name: PLUGIN_NAME
+            required: true
+            num_args: "1.."
+            help: Plugin to install
+          - name: registry
+            long: registry
+            required: false
+            action: set
+            help: Set plugin registry
+          - name: uload
+            short: u
+            long: uload
+            required: false
+            action: set_true
+            help: Use plugin's namespace when start
+          - name: local
+            short: l
+            long: local
+            help: Path to local plugin file or directory
+            value_name: PATH
+            action: set
+          - name: force
+            short: f
+            long: force
+            help: Override old one (if exists).
+            action: set_true
+      - name: uninstall
+        about: Uninstall plugin
+        aliases:
+          - remove
+          - rm
+          - del
+          - delete
+        args:
+          - name: plugin
+            type: PLUGIN
+            value_name: PLUGIN
+            num_args: "1.."
+            required: true
+            help: Plugin to uninstall
+          - name: delete_local
+            short: d
+            long: delete-local-file
+            required: false
+            action: set_true
+            help: Delete local file
+      - name: download
+        about: Download plugin
+        args:
+          - name: plugin
+            type: PLUGIN
+            value_name: PLUGIN
+            num_args: "1.."
+            required: true
+            help: Plugin to download
+          - name: registry
+            long: registry
+            required: false
+            action: set
+            help: Set plugin registry
+          - name: load
+            required: false
+            long: load
+            short: l 
+            action: set_true
+            help: load plugin after download
+          - name: use_namespace
+            long: use-namespace
+            short: u 
+            action: set_true
+            help: load plugin and namespace after download
+            conflicts_with: load
+  - name: upload
+    aliases:
+      - upl
+    about: Upload file or folder to server.
+    args: 
+      - name: local_path
+        type: LOCAL_PATH
+        required: true
+        value_name: LOCAL_PATH
+        help: Local path to upload.
+      - name: remote_path
+        type: REMOTE_PATH
+        required: false
+        value_name: REMOTE_PATH
+        help: Remote path to upload.
+  - name: download
+    aliases:
+      - dl
+    about: Download file or folder to server.
+    args: 
+      - name: remote_path
+        type: REMOTE_PATH
+        required: true
+        value_name: REMOTE_PATH
+        help: Remote path to download.
+      - name: local_path
+        type: LOCAL_PATH
+        required: false
+        value_name: LOCAL_PATH
+        help: Local path to store downloads.
+      - name: recursive
+        long: recursive
+        short: r
+        help: Download a directory recursively.
+        action: set_true
+  - name: rm
+    aliases:
+      - remove
+      - del
+    about: Remove a remote file or directory.
+    args:
+      - name: path
+        type: REMOTE_PATH
+        required: true
+        value_name: PATH
+        help: Remote path to remove.
+      - name: recursive
+        long: recursive
+        short: r
+        help: Remove directory recursively.
+        action: set_true

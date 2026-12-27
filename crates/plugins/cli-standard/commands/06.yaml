@@ -1,0 +1,238 @@
+commands:
+  - name: editor
+    about: just opens an editor
+    args:
+      - name: file
+        type: LOCAL_PATH
+        value_name: FILE
+        required: false
+        help: file to open, optional.
+      - name: editor
+        long: editor
+        short: e
+        help: set editor
+        action: set
+  - name: edit
+    about: Edit a remote file (takes an exclusive lock)
+    args:
+      - name: path
+        type: REMOTE_PATH
+        value_name: PATH
+        required: true
+        help: remote file to edit
+  - name: view
+    about: View a remote file (read-only, no lock)
+    args:
+      - name: path
+        type: REMOTE_PATH
+        value_name: PATH
+        required: true
+        help: remote file to view
+  - name: workspace
+    about: Workspace support.
+    subcommands:
+      - name: new
+        about: New workspace
+        args:
+          - name: workspace_name
+            value_name: WORKSPACE_NAME
+            help: >
+              workspace name.
+              Defaults: Workspace-xxx
+          - name: enter
+            long: enter
+            short: e
+            help: Create and enter.
+      - name: rename
+        about: >
+          Rename a workspace.
+          Default: current workspace
+        args:
+          - name: source
+            long: source
+            short: s
+            help: Original workspace name.
+          - name: target
+            long: target
+            short: t
+            required: true
+            help: Final workspace name.
+        aliases: 
+          - mv
+      - name: delete
+        about: >
+          Delete workspace.
+          Default: current workspace
+        aliases:
+          - del
+          - rm
+          - remove
+        args:
+          - name: workspace_name
+            long: workspace
+            short: w
+            help: workspace name.
+          - name: force
+            long: force
+            short: f
+            action: set_true
+            help: action without confirm.
+      - name: switch
+        about: Switch to another workspace.
+        aliases:
+          - sw
+          - use
+        args:
+          - name: workspace_name
+            value_name: WORKSPACE_NAME
+            required: true
+            help: workspace name.
+      - name: list
+        about: List all workspaces.
+        aliases:
+            - ls
+      - name: show
+        aliases:
+          - info
+          - get
+        about: >
+          Show information for a certain workspace.
+          Default: current workspace.
+        args:
+          - name: workspace_name
+            value_name: WORKSPACE_NAME
+            help: workspace name.
+      - name: clone
+        about: >
+          Clone a workspace.
+          Default: current workspace.
+        aliases:
+          - cp
+        args:
+          - name: source
+            long: source
+            short: s
+            help: Original workspace name.
+          - name: target
+            long: target
+            short: t
+            required: true
+            help: Final workspace name.
+      - name: export
+        about: >
+          Export workspace information to a file.
+          Default: current workspace.
+        args:
+          - name: workspace_name
+            long: name
+            short: 'n'
+            help: workspace name.
+          - name: output
+            type: LOCAL_PATH
+            long: output
+            short: o
+            help: >
+              workspace output file.
+              Default: <PROGRAM_DIR>/workspaces/<WORKSPACE_NAME>.toml
+      - name: import
+        about: Import workspace information.
+        args:
+          - name: workspace_file
+            type: LOCAL_PATH
+            required: true
+            value_name: WORKSPACE_FILE
+            help: workspace file.
+  - name: feedback
+    about: Send feedback.
+    args:
+      - name: content
+        long: message
+        short: m
+        required: false
+        help: Your feedback content. fallbacks to editor.
+      - name: confirm
+        long: confirm
+        action: set_true
+        help: Send the staged feedback report (TUI confirmation / crash recall).
+      - name: cancel
+        long: cancel
+        action: set_true
+        help: Discard the staged feedback report.
+  - name: ui
+    type:
+      - ui
+    about: UI layout component commands
+    subcommands:
+      - name: view
+        about: Manage views
+        subcommands:
+          - name: switch
+            about: Switch to a view
+            args:
+              - name: view
+                type: VIEW_ACTIVE
+                required: true
+                value_name: VIEW
+                help: View to activate
+          - name: list
+            aliases:
+              - ls
+            about: List views
+            args:
+              - name: removed
+                long: removed
+                action: set_true
+                help: Only removed views
+              - name: active
+                long: active
+                action: set_true
+                help: Only active (non-removed) views
+              - name: added
+                long: added
+                action: set_true
+                help: Only views restored by `ui view add`
+          - name: remove
+            about: Hide views (kept registered)
+            aliases:
+              - rm
+              - delete
+              - del
+            args:
+              - name: view
+                type: VIEW_ACTIVE
+                required: true
+                value_name: VIEW
+                help: View(s) to remove
+                num_args: "1.."
+          - name: add
+            about: Restore removed views
+            args:
+              - name: view
+                type: VIEW_REMOVED
+                required: true
+                value_name: VIEW
+                help: Removed view(s) to restore
+                num_args: "1.."
+      - name: component
+        about: Add or remove a UI layout component
+        subcommands:
+          - name: remove
+            about: Hide a UI component
+            aliases:
+              - rm
+              - del
+              - delete
+            args:
+              - name: component
+                type: UI_COMPONENT
+                value_name: COMPONENT
+                required: true
+                help: sidebar, statusbar or notification
+          - name: add
+            about: Show a UI component
+            args:
+              - name: component
+                type: UI_COMPONENT
+                value_name: COMPONENT
+                required: true
+                help: sidebar, statusbar or notification

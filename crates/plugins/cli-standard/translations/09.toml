@@ -1,0 +1,240 @@
+[std.help.background.about]
+en = "Background current session and return to main console"
+zh = "将当前会话后台化并返回主控制台"
+zh-tw = "將目前工作階段背景化並返回主控台"
+ja = "現在のセッションをバックグラウンドにしてメインコンソールへ戻る"
+
+[std.help.sessions.about]
+en = "Multi-session manager"
+zh = "多会话管理"
+zh-tw = "多工作階段管理"
+ja = "マルチセッション管理"
+
+[std.help.sessions.list.help]
+en = "List all running sessions"
+zh = "列出所有正在运行的会话"
+zh-tw = "列出所有正在執行的工作階段"
+ja = "実行中のすべてのセッションを一覧表示"
+
+[std.help.sessions.interact.help]
+en = "Switch to target session"
+zh = "切换到目标会话"
+zh-tw = "切換到目標工作階段"
+ja = "対象セッションに切り替え"
+
+[std.help.sessions.kill.help]
+en = "Close and destroy target session"
+zh = "关闭并销毁目标会话"
+zh-tw = "關閉並銷毀目標工作階段"
+ja = "対象セッションを閉じて破棄"
+
+[std.help.load.about]
+en = "Load Plugin (deprecated; use `plugin load` / `namespace load`)"
+zh = "加载插件（已弃用；请用 `plugin load` / `namespace load`）"
+zh-tw = "載入插件（已棄用；請用 `plugin load` / `namespace load`）"
+ja = "プラグインを読み込み（非推奨。`plugin load` / `namespace load` を使用してください）"
+
+[std.help.load.plugin.about]
+en = "load plugin (deprecated; use `plugin load`)"
+zh = "加载插件（已弃用；请用 `plugin load`）"
+zh-tw = "載入插件（已棄用；請用 `plugin load`）"
+ja = "プラグインを読み込み（非推奨。`plugin load` を使用してください）"
+
+[std.help.load.plugin.plugin.help]
+en = "Plugin to load"
+zh = "要加载的插件"
+zh-tw = "要載入的插件"
+ja = "読み込むプラグイン"
+
+[std.help.load.namespace.about]
+en = "load namespace (deprecated; use `namespace load`)"
+zh = "加载命名空间（已弃用；请用 `namespace load`）"
+zh-tw = "載入命名空間（已棄用；請用 `namespace load`）"
+ja = "名前空間を読み込み（非推奨。`namespace load` を使用してください）"
+
+[std.help.load.namespace.namespace.help]
+en = "namespace to load"
+zh = "要加载的命名空间"
+zh-tw = "要載入的命名空間"
+ja = "読み込む名前空間"
+
+[std.help.unload.about]
+en = "Unload Plugin (deprecated; use `plugin unload` / `namespace unload`)"
+zh = "卸载插件（已弃用；请用 `plugin unload` / `namespace unload`）"
+zh-tw = "卸載插件（已棄用；請用 `plugin unload` / `namespace unload`）"
+ja = "プラグインをアンロード（非推奨。`plugin unload` / `namespace unload` を使用してください）"
+
+[std.help.unload.plugin.about]
+en = "unload plugin (deprecated; use `plugin unload`)"
+zh = "卸载插件（已弃用；请用 `plugin unload`）"
+zh-tw = "卸載插件（已棄用；請用 `plugin unload`）"
+ja = "プラグインをアンロード（非推奨。`plugin unload` を使用してください）"
+
+[std.help.unload.plugin.plugin_name.help]
+en = "Plugin to unload"
+zh = "要卸载的插件"
+zh-tw = "要卸載的插件"
+ja = "アンロードするプラグイン"
+
+[std.help.unload.namespace.about]
+en = "unload namespace (deprecated; use `namespace unload`)"
+zh = "卸载命名空间（已弃用；请用 `namespace unload`）"
+zh-tw = "卸載命名空間（已棄用；請用 `namespace unload`）"
+ja = "名前空間をアンロード（非推奨。`namespace unload` を使用してください）"
+
+[std.help.unload.namespace.namespace_name.help]
+en = "namespace to unload"
+zh = "要卸载的命名空间"
+zh-tw = "要卸載的命名空間"
+ja = "アンロードする名前空間"
+
+[std.help.plugin.about]
+en = "Manage loaded plugins"
+zh = "管理已加载的插件"
+zh-tw = "管理已載入的插件"
+ja = "読み込み済みプラグインを管理"
+
+[std.help.plugin.list.about]
+en = "List all loaded plugins"
+zh = "列出所有已加载的插件"
+zh-tw = "列出所有已載入的插件"
+ja = "読み込み済みのすべてのプラグインを一覧表示"
+
+[std.help.plugin.load.about]
+en = "Load a plugin"
+zh = "加载一个插件"
+zh-tw = "載入一個插件"
+ja = "プラグインを読み込み"
+
+[std.help.plugin.load.plugin.help]
+en = "Plugin to load"
+zh = "要加载的插件"
+zh-tw = "要載入的插件"
+ja = "読み込むプラグイン"
+
+[std.help.plugin.unload.about]
+en = "Unload a plugin"
+zh = "卸载一个插件"
+zh-tw = "卸載一個插件"
+ja = "プラグインをアンロード"
+
+[std.help.plugin.unload.plugin_name.help]
+en = "Plugin to unload"
+zh = "要卸载的插件"
+zh-tw = "要卸載的插件"
+ja = "アンロードするプラグイン"
+
+[std.help.plugin.terminate.about]
+en = "Unload a plugin and erase its saved instance"
+zh = "卸载插件并清除其 savedInstance"
+zh-tw = "卸載外掛並清除其 savedInstance"
+ja = "プラグインをアンロードし、保存済みインスタンスを消去"
+
+[std.help.plugin.terminate.plugin_name.help]
+en = "Plugin to terminate"
+zh = "要终止的插件"
+zh-tw = "要終止的外掛"
+ja = "終了するプラグイン"
+
+[std.help.namespace.about]
+en = "Manage plugin namespaces"
+zh = "管理插件命名空间"
+zh-tw = "管理插件命名空間"
+ja = "プラグイン名前空間を管理"
+
+[std.help.namespace.list.about]
+en = "List all loaded namespaces"
+zh = "列出所有已加载的命名空间"
+zh-tw = "列出所有已載入的命名空間"
+ja = "読み込み済みのすべての名前空間を一覧表示"
+
+[std.help.namespace.load.about]
+en = "Load a namespace"
+zh = "加载一个命名空间"
+zh-tw = "載入一個命名空間"
+ja = "名前空間を読み込み"
+
+[std.help.namespace.load.namespace.help]
+en = "Namespace to load"
+zh = "要加载的命名空间"
+zh-tw = "要載入的命名空間"
+ja = "読み込む名前空間"
+
+[std.help.namespace.unload.about]
+en = "Unload a namespace"
+zh = "卸载一个命名空间"
+zh-tw = "卸載一個命名空間"
+ja = "名前空間をアンロード"
+
+[std.help.namespace.unload.namespace_name.help]
+en = "Namespace to unload"
+zh = "要卸载的命名空间"
+zh-tw = "要卸載的命名空間"
+ja = "アンロードする名前空間"
+
+[std.help.tcpm.about]
+en = "Terminal Chat Package Manager"
+zh = "Terminal Chat 包管理器"
+zh-tw = "Terminal Chat 套件管理器"
+ja = "Terminal Chat パッケージマネージャー"
+
+[std.help.tcpm.update.about]
+en = "Update plugins.\n'standard' means main program.\n"
+zh = "更新插件。\n`standard` 指主程序。\n"
+zh-tw = "更新插件。\n`standard` 指主程式。\n"
+ja = "プラグインを更新します。\n`standard` はメインプログラムを指します。\n"
+
+[std.help.tcpm.update.plugin.help]
+en = "Plugin(s) to update"
+zh = "要更新的插件"
+zh-tw = "要更新的插件"
+ja = "更新するプラグイン"
+
+[std.help.tcpm.update.registry.help]
+en = "Set plugin registry"
+zh = "设置插件仓库"
+zh-tw = "設定插件倉庫"
+ja = "プラグインレジストリを設定"
+
+[std.help.tcpm.update.reload.help]
+en = "Reload after update"
+zh = "更新后重新加载"
+zh-tw = "更新後重新載入"
+ja = "更新後に再読み込み"
+
+[std.help.tcpm.update.force.help]
+en = "Override old one (if exists)."
+zh = "覆盖旧版本（若已存在）。"
+zh-tw = "覆寫舊版本（若已存在）。"
+ja = "既存の旧バージョンを上書きします。"
+
+[std.help.tcpm.search.about]
+en = "Search plugin in registry"
+zh = "在插件仓库中搜索"
+zh-tw = "在插件倉庫中搜尋"
+ja = "レジストリ内のプラグインを検索"
+
+[std.help.tcpm.search.plugin_name.help]
+en = "plugin name to search"
+zh = "要搜索的插件名"
+zh-tw = "要搜尋的插件名"
+ja = "検索するプラグイン名"
+
+[std.help.tcpm.show.about]
+en = "Show plugin information from registry(default)"
+zh = "从仓库显示插件信息（默认）"
+zh-tw = "從倉庫顯示插件資訊（預設）"
+ja = "レジストリからプラグイン情報を表示（既定）"
+
+[std.help.tcpm.show.plugin.help]
+en = "Plugin to show"
+zh = "要查看的插件"
+zh-tw = "要檢視的插件"
+ja = "表示するプラグイン"
+
+[std.help.tcpm.show.local.help]
+en = "Show plugin from local storage instead of registry"
+zh = "从本地存储而非仓库查看插件"
+zh-tw = "從本機儲存而非倉庫檢視插件"
+ja = "レジストリではなくローカル保存からプラグインを表示"
+

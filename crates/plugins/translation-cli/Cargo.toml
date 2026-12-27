@@ -24,6 +24,7 @@ tc-common = { path = "../../tc-common" }
 
 [build-dependencies]
 yaml2cmd-build = { workspace = true }
+tc-config = { workspace = true }
 
 [lints]
 workspace = true

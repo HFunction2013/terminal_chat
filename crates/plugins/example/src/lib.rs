@@ -8,7 +8,7 @@ use std::sync::{LazyLock, OnceLock};
 mod commands;
 
 static METADATA: LazyLock<PluginMetadata> = LazyLock::new(|| PluginMetadata {
-    command_yaml: include_str!("../commands.yaml").into(),
+    command_yaml: include_str!(concat!(env!("OUT_DIR"), "/commands.yaml")).into(),
     name: "example".into(),
     dylib_name: "example".into(),
     command_name: "example".into(),

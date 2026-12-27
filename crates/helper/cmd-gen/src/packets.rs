@@ -23,8 +23,9 @@ struct PacketDef {
 pub fn run(plugin: &str) -> Result<(), Box<dyn std::error::Error>> {
     let root = Path::new("crates/plugins").join(plugin);
     let yaml_path = root.join("packets.yaml");
-    let yaml = fs::read_to_string(&yaml_path)
-        .map_err(|e| format!("cannot read {}: {e}", yaml_path.display()))?;
+    let yaml = tc_config::read_to_string(&yaml_path)
+        .map_err(|e| format!("cannot read {}: {e}", yaml_path.display()))?
+        .ok_or_else(|| format!("cannot read {}: missing", yaml_path.display()))?;
     let doc: serde_yaml::Value = serde_yaml::from_str(&yaml)?;
 
     let groups = doc

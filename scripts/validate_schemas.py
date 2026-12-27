@@ -31,11 +31,86 @@ PLACEHOLDER_RE = re.compile(r"\{[A-Za-z0-9_]+\}")
 
 # Host dictionaries compiled into cli/srv, plus plugin dictionaries registered
 # into the core DICT. All of them are checked for four-locale completeness.
-I18N_DICTIONARIES = [
-    ROOT / "crates" / "cli" / "translations.toml",
-    ROOT / "crates" / "srv" / "translations.toml",
-    *(p for p in ROOT.glob("crates/**/translations.toml") if p.parent.name not in {"cli", "srv"}),
-]
+def _dictionary_paths():
+    paths = [ROOT / "crates" / "cli" / "translations.toml", ROOT / "crates" / "srv" / "translations.toml"]
+    for p in list(ROOT.glob("crates/**/translations.toml")):
+        if p.parent.name not in {"cli", "srv"}:
+            paths.append(p)
+    for d in ROOT.glob("crates/**/translations"):
+        if d.is_dir() and any(d.rglob("*.toml")) and d.parent.name not in {"cli", "srv"}:
+            candidate = d.parent / "translations.toml"
+            if not candidate.is_file():
+                paths.append(candidate)
+    return sorted(set(paths))
+
+
+I18N_DICTIONARIES = _dictionary_paths()
+
+
+
+def _folder_for(path: Path) -> Path:
+    return path.with_name(path.stem)
+
+
+def _merge(a, b, origin: str):
+    if isinstance(a, dict) and isinstance(b, dict):
+        out = dict(a)
+        for k, v in b.items():
+            out[k] = _merge(out[k], v, origin) if k in out else v
+        return out
+    if isinstance(a, list) and isinstance(b, list):
+        return a + b
+    if a == b:
+        return a
+    raise SystemExit(f"{origin}: conflicting config values")
+
+
+def load_config(path: Path):
+    """"Read a config file or recursively merge a sibling folder (same stem)."""
+    folder = _folder_for(path)
+    if path.is_file() and folder.is_dir():
+        raise SystemExit(f"config conflict: {path} and folder {folder} cannot coexist")
+    if path.is_file():
+        text = path.read_text(encoding="utf-8")
+        return yaml.safe_load(text) if path.suffix == ".yaml" else tomllib.loads(text)
+    if not folder.is_dir():
+        return None
+    ext = path.suffix.lower()
+
+    def check(dir_path: Path):
+        for child in sorted(dir_path.iterdir()):
+            if child.is_dir():
+                check(child)
+            elif child.suffix.lower() == ext and _folder_for(child).is_dir():
+                raise SystemExit(f"config conflict: {child} and folder {_folder_for(child)} cannot coexist")
+
+    check(folder)
+    files = sorted(
+        (f for f in folder.rglob(f"*{ext}") if f.is_file()),
+        key=lambda f: f.relative_to(folder).as_posix(),
+    )
+    if not files:
+        raise SystemExit(f"{folder}: config folder contains no *{ext} files")
+    merged = {} if ext == ".yaml" else {}
+    for f in files:
+        text = f.read_text(encoding="utf-8")
+        if not text.strip():
+            continue
+        data = yaml.safe_load(text) if ext == ".yaml" else tomllib.loads(text)
+        merged = _merge(merged, data, f.relative_to(folder).as_posix())
+    return merged
+
+
+def config_paths(pattern: str):
+    ext = Path(pattern).suffix
+    files = list(ROOT.glob(pattern))
+    folders = []
+    for d in ROOT.glob(pattern.rsplit(".", 1)[0]):
+        if d.is_dir() and any(d.rglob("*" + ext)):
+            candidate = d.parent / (d.name + ext)
+            if not candidate.is_file():
+                folders.append(candidate)
+    return sorted(set(files) | set(folders))
 
 
 def load_schema(name: str) -> dict:
@@ -82,18 +157,18 @@ def main() -> int:
     init_schema = load_schema("tcsrvinit.schema.json")
     failures = 0
 
-    for path in sorted(ROOT.glob("crates/**/commands.yaml")):
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    for path in config_paths("crates/**/commands.yaml"):
+        data = load_config(path)
         try:
             jsonschema.validate(data, command_schema)
         except jsonschema.ValidationError as err:
             print(f"{path.relative_to(ROOT)}: {err.message}", file=sys.stderr)
             failures += 1
 
-    for path in sorted(ROOT.glob("crates/**/translations.toml")):
+    for path in config_paths("crates/**/translations.toml"):
         if path.parent.name in {"cli", "srv"}:
             continue
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        data = load_config(path)
         try:
             jsonschema.validate(data, translation_schema)
         except jsonschema.ValidationError as err:
@@ -102,15 +177,15 @@ def main() -> int:
 
     locale_failures: list[str] = []
     for path in I18N_DICTIONARIES:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        data = load_config(path)
         walk_entries(data, "", locale_failures, path)
     if locale_failures:
         for failure in locale_failures:
             print(failure, file=sys.stderr)
         failures += len(locale_failures)
 
-    for path in sorted(ROOT.glob("examples/tcsrvinit.toml")) + sorted(ROOT.glob("crates/**/tcsrvinit.toml")):
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    for path in config_paths("examples/tcsrvinit.toml") + config_paths("crates/**/tcsrvinit.toml"):
+        data = load_config(path)
         try:
             jsonschema.validate(data, init_schema)
         except jsonschema.ValidationError as err:

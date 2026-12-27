@@ -27,7 +27,6 @@
 //! typo in an allow list must stop the server instead of silently turning into
 //! "allow everyone".
 
-use std::fs;
 use std::net::IpAddr;
 use std::path::PathBuf;
 
@@ -278,10 +277,9 @@ pub fn load() -> Result<InitConfig, String> {
 
 /// Read only `data_dir` from one candidate file; missing file means default.
 fn data_dir_hint(path: &PathBuf) -> Result<DataDirMode, String> {
-    let text = match fs::read_to_string(path) {
-        Ok(text) => text,
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(DataDirMode::default()),
-        Err(err) => return Err(format!("{}: {err}", path.display())),
+    let text = match tc_config::read_to_string(path)? {
+        Some(text) => text,
+        None => return Ok(DataDirMode::default()),
     };
     let raw: RawFile = toml::from_str(&text).map_err(|err| format!("{}: {err}", path.display()))?;
     match raw.data_dir {
@@ -302,10 +300,9 @@ fn load_from(paths: &[PathBuf]) -> Result<InitConfig, String> {
     let mut sources = Vec::new();
 
     for path in paths {
-        let text = match fs::read_to_string(path) {
-            Ok(text) => text,
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(err) => return Err(format!("{}: {err}", path.display())),
+        let text = match tc_config::read_to_string(path)? {
+            Some(text) => text,
+            None => continue,
         };
         let raw: RawFile =
             toml::from_str(&text).map_err(|err| format!("{}: {err}", path.display()))?;
@@ -411,6 +408,7 @@ fn normalize(ip: IpAddr) -> IpAddr {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
     use std::net::{Ipv4Addr, Ipv6Addr};
 
     fn write(dir: &std::path::Path, name: &str, body: &str) -> PathBuf {

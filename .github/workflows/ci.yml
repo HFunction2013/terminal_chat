@@ -13,12 +13,16 @@ jobs:
         include:
           - os: ubuntu-latest
             arch: x86_64
+          - os: ubuntu-24.04-arm
+            arch: aarch64
           - os: macos-15
             arch: aarch64
           - os: macos-15-intel
             arch: x86_64
           - os: windows-latest
             arch: x86_64
+          - os: windows-11-arm
+            arch: aarch64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +45,12 @@ jobs:
 
       - name: cargo test
         run: cargo test --workspace --locked -- --test-threads=1
+
+      - name: Build hook libraries
+        run: cargo build -p cli-core -p srv-core --locked
+
+      - name: Verify register_hook exports
+        run: python3 scripts/check_hook_exports.py
 
   schemas:
     name: plugin manifest schemas

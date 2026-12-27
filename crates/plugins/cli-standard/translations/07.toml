@@ -1,0 +1,253 @@
+[std.prompt.workspace.created]
+en = "[*] Workspace `{name}` created at {dir}."
+zh = "[*] 工作区 `{name}` 已创建于 {dir}。"
+zh-tw = "[*] 工作區 `{name}` 已建立於 {dir}。"
+ja = "[*] ワークスペース `{name}` を {dir} に作成しました。"
+
+[std.prompt.workspace.switched]
+en = "[*] Switched to workspace `{name}` (home: {home})."
+zh = "[*] 已切换到工作区 `{name}`（home：{home}）。"
+zh-tw = "[*] 已切換到工作區 `{name}`（home：{home}）。"
+ja = "[*] ワークスペース `{name}` に切り替えました（home：{home}）。"
+
+[std.prompt.workspace.renamed]
+en = "[*] Workspace `{src}` renamed to `{target}`."
+zh = "[*] 工作区 `{src}` 已重命名为 `{target}`。"
+zh-tw = "[*] 工作區 `{src}` 已重新命名為 `{target}`。"
+ja = "[*] ワークスペース `{src}` を `{target}` にリネームしました。"
+
+# ---- misc validation / feedback ---------------------------------------------
+
+[std.err.misc.missing_argument]
+en = "Missing required argument: {arg}"
+zh = "缺少必需参数：{arg}"
+zh-tw = "缺少必需參數：{arg}"
+ja = "必須引数がありません：{arg}"
+
+[std.err.misc.invalid_status]
+en = "invalid status `{status}`; available: away, busy, off, online"
+zh = "无效状态 `{status}`；可选：away、busy、off、online"
+zh-tw = "無效狀態 `{status}`；可選：away、busy、off、online"
+ja = "無効なステータス `{status}`。選択肢：away、busy、off、online"
+
+[std.err.misc.invalid_time]
+en = "cannot parse time `{time}`; use `+30s`/`+5m`/`+2h`, `HH:MM` (local), or seconds"
+zh = "无法解析时间 `{time}`；可用 `+30s`/`+5m`/`+2h`、`HH:MM`（本地时间）或秒数"
+zh-tw = "無法解析時間 `{time}`；可用 `+30s`/`+5m`/`+2h`、`HH:MM`（本地時間）或秒數"
+ja = "時間 `{time}` を解析できません。`+30s`/`+5m`/`+2h`、`HH:MM`（現地時間）または秒数を使用してください"
+
+[std.err.misc.invalid_operation]
+en = "invalid operation `{op}`; use open or close"
+zh = "无效操作 `{op}`；可用 open 或 close"
+zh-tw = "無效操作 `{op}`；可用 open 或 close"
+ja = "無効な操作 `{op}`。open または close を使用してください"
+
+[std.err.misc.invalid_log_level]
+en = "invalid log level `{op}`; use error, info, verbose or silly"
+zh = "无效日志级别 `{op}`；可用 error、info、verbose 或 silly"
+zh-tw = "無效日誌等級 `{op}`；可用 error、info、verbose 或 silly"
+ja = "無効なログレベル `{op}`。error / info / verbose / silly のいずれかを使用してください"
+
+[std.err.misc.empty_feedback]
+en = "empty feedback; use `feedback -m <content>`"
+zh = "反馈内容为空；请用 `feedback -m <content>`。"
+zh-tw = "回饋內容為空；請用 `feedback -m <content>`。"
+ja = "フィードバックが空です。`feedback -m <content>` を使用してください。"
+
+[std.err.misc.usage_shell]
+en = "[!] usage: shell <command...>"
+zh = "[!] 用法：shell <command...>"
+zh-tw = "[!] 用法：shell <command...>"
+ja = "[!] 使い方：shell <command...>"
+
+[std.prompt.misc.feedback_thanks]
+en = "[*] Thanks! Your feedback has been recorded."
+zh = "[*] 感谢！反馈已记录。"
+zh-tw = "[*] 感謝！回饋已記錄。"
+ja = "[*] ありがとうございます！フィードバックを記録しました。"
+
+[std.prompt.misc.feedback_sent]
+en = "[*] Feedback uploaded."
+zh = "[*] 反馈已上传。"
+zh-tw = "[*] 回饋已上傳。"
+ja = "[*] フィードバックを送信しました。"
+
+[std.prompt.misc.logs_opened]
+en = "[*] Logging opened."
+zh = "[*] 日志已开启。"
+zh-tw = "[*] 日誌已開啟。"
+ja = "[*] ロギングを開始しました。"
+
+[std.prompt.misc.logs_closed]
+en = "[*] Logging closed."
+zh = "[*] 日志已关闭。"
+zh-tw = "[*] 日誌已關閉。"
+ja = "[*] ロギングを停止しました。"
+
+[std.prompt.misc.log_level_set]
+en = "[*] Logging enabled at level {level}."
+zh = "[*] 日志已开启，级别 {level}。"
+zh-tw = "[*] 日誌已開啟，等級 {level}。"
+ja = "[*] ログを有効化しました（レベル {level}）。"
+
+[std.prompt.misc.sleep_start]
+en = "[*] Aha... Sleep for {time}."
+zh = "[*] 啊……睡 {time}。"
+zh-tw = "[*] 啊……睡 {time}。"
+ja = "[*] ああ……{time} スリープします。"
+
+[std.prompt.misc.sleep_interrupted]
+en = "[!] All your fault! My dream was disturbed!"
+zh = "[!] 都怪你！我的好梦被打断了！"
+zh-tw = "[!] 都怪你！我的好夢被打斷了！"
+ja = "[!] あなたのせいです！夢を邪魔されました！"
+
+[std.prompt.misc.sleep_done]
+en = "[*] Aha... What a nice sleep!"
+zh = "[*] 啊……睡得真舒服！"
+zh-tw = "[*] 啊……睡得真舒服！"
+ja = "[*] ああ……よく眠れました！"
+
+[std.prompt.misc.shell_finish]
+en = "[finish] Process exited after {secs} seconds with return value {code}"
+zh = "[finish] 进程在 {secs} 秒后退出，返回值 {code}"
+zh-tw = "[finish] 程序在 {secs} 秒後退出，返回值 {code}"
+ja = "[finish] プロセスは {secs} 秒後に終了しました。戻り値 {code}"
+
+# ---- shared common words ----------------------------------------------------
+
+[std.common.yes]
+en = "yes"
+zh = "是"
+zh-tw = "是"
+ja = "はい"
+
+[std.common.no]
+en = "no"
+zh = "否"
+zh-tw = "否"
+ja = "いいえ"
+
+[std.common.bytes]
+en = "bytes"
+zh = "字节"
+zh-tw = "位元組"
+ja = "バイト"
+
+[std.status.current]
+en = "current"
+zh = "当前"
+zh-tw = "目前"
+ja = "現在"
+
+# ---- info display labels -----------------------------------------------------
+
+[std.label.path]
+en = "Path"
+zh = "路径"
+zh-tw = "路徑"
+ja = "パス"
+
+[std.label.size]
+en = "Size"
+zh = "大小"
+zh-tw = "大小"
+ja = "サイズ"
+
+[std.label.dir]
+en = "Dir"
+zh = "目录"
+zh-tw = "目錄"
+ja = "ディレクトリ"
+
+[std.label.user]
+en = "User"
+zh = "用户"
+zh-tw = "使用者"
+ja = "ユーザー"
+
+[std.label.name]
+en = "Name"
+zh = "昵称"
+zh-tw = "暱稱"
+ja = "名前"
+
+[std.label.ip]
+en = "IP"
+zh = "IP"
+zh-tw = "IP"
+ja = "IP"
+
+[std.label.freq]
+en = "Freq"
+zh = "频点"
+zh-tw = "頻點"
+ja = "チャンネル"
+
+[std.label.online]
+en = "Online"
+zh = "在线"
+zh-tw = "線上"
+ja = "オンライン"
+
+[std.label.mod]
+en = "Mod"
+zh = "管理员"
+zh-tw = "管理員"
+ja = "モデレーター"
+
+[std.label.owner]
+en = "Owner"
+zh = "创建者"
+zh-tw = "建立者"
+ja = "オーナー"
+
+[std.label.creator]
+en = "Creator"
+zh = "创建者"
+zh-tw = "建立者"
+ja = "作成者"
+
+[std.label.members]
+en = "Members"
+zh = "成员"
+zh-tw = "成員"
+ja = "メンバー"
+
+[std.label.password]
+en = "Password"
+zh = "密码"
+zh-tw = "密碼"
+ja = "パスワード"
+
+[std.label.entries]
+en = "Entries"
+zh = "条目"
+zh-tw = "條目"
+ja = "エントリ"
+
+[std.label.workspace]
+en = "Workspace"
+zh = "工作区"
+zh-tw = "工作區"
+ja = "ワークスペース"
+
+[std.label.status]
+en = "Status"
+zh = "状态"
+zh-tw = "狀態"
+ja = "ステータス"
+
+[std.label.option]
+en = "Option"
+zh = "选项"
+zh-tw = "選項"
+ja = "オプション"
+
+
+## ---- clap command metadata (generated, do not hand-edit) ----
+# Command `about` and argument `help` copy localized after the clap
+# command tree is built. `value_name` placeholders (KEY, FREQ_ID, …)
+# are identifiers and stay English; clap's own Usage:/error/help
+# templates and shell completion scripts remain English by design.
+

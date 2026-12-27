@@ -335,7 +335,9 @@ fn render_views_list(ctx: &mut Context, app: &mut App) {
             // click executes it immediately.
             ListSelection::Selected => {
                 if app.dialog.is_none() {
-                    app.input = format!("/ui view switch {} ", v.name);
+                    // Like every other sidebar list: single click inserts the
+                    // registered text fragment (the View name), never executes.
+                    app.input = format!("{} ", v.name);
                     app.refocus_input = true;
                 }
             }
@@ -678,11 +680,19 @@ fn draw_status(ctx: &mut Context, app: &mut App) {
         String::new()
     };
     let dyn_w = crate::notifications::text_width(&dyn_line);
+    // Always pad between the left fragment and the `N` badge so the badge
+    // stays pinned to the right edge even when no dynamic entries exist.
+    let left = crate::notifications::ellipsize(
+        &left,
+        total.saturating_sub(badge_w + dyn_w),
+    );
+    let left_w = crate::notifications::text_width(&left);
+    let pad = total.saturating_sub(left_w + badge_w + dyn_w);
     let (before, after) = if dyn_w == 0 {
-        (0, 0)
+        (pad, 0)
     } else {
-        let free = mid_avail.saturating_sub(dyn_w);
-        (free / 2, free - free / 2)
+        let before = pad / 2;
+        (before, pad - before)
     };
     let combined = format!("{left}{}{dyn_line}{}{badge}", " ".repeat(before), " ".repeat(after));
 

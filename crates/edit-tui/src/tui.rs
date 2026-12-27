@@ -3295,6 +3295,10 @@ impl<'a> Context<'a, '_> {
             }
         }
 
+        // A single click reports `Selected` on every click, even when the item
+        // was already selected, so callers can react to repeated clicks.
+        let single_clicked =
+            !self.input_consumed && (self.input_mouse_click == 1 && self.was_mouse_down());
         // Clicking an item activates it
         let clicked =
             !self.input_consumed && (self.input_mouse_click == 2 && self.was_mouse_down());
@@ -3310,7 +3314,7 @@ impl<'a> Context<'a, '_> {
 
         if selected_before && activated {
             ListSelection::Activated
-        } else if selected_now && !selected_before {
+        } else if single_clicked || (selected_now && !selected_before) {
             ListSelection::Selected
         } else {
             ListSelection::Unchanged

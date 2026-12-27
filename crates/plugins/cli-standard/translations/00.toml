@@ -1,0 +1,248 @@
+[std.group.view]
+en = "View"
+zh = "视图"
+zh-tw = "檢視"
+ja = "表示"
+
+[std.menu.view.hide_sidebar]
+en = "Hide sidebar"
+zh = "隐藏侧栏"
+zh-tw = "隱藏側欄"
+ja = "サイドバーを隠す"
+
+[std.menu.view.show_sidebar]
+en = "Show sidebar"
+zh = "显示侧栏"
+zh-tw = "顯示側欄"
+ja = "サイドバーを表示"
+
+[std.menu.view.hide_statusbar]
+en = "Hide status bar"
+zh = "隐藏状态栏"
+zh-tw = "隱藏狀態列"
+ja = "ステータスバーを隠す"
+
+[std.menu.view.show_statusbar]
+en = "Show status bar"
+zh = "显示状态栏"
+zh-tw = "顯示狀態列"
+ja = "ステータスバーを表示"
+
+[std.menu.view.hide_notification]
+en = "Hide notification bar"
+zh = "隐藏通知栏"
+zh-tw = "隱藏通知列"
+ja = "通知バーを隠す"
+
+[std.menu.view.show_notification]
+en = "Show notification bar"
+zh = "显示通知栏"
+zh-tw = "顯示通知列"
+ja = "通知バーを表示"
+
+[std.group.connection]
+en = "Connection"
+zh = "连接"
+zh-tw = "連線"
+ja = "接続"
+
+[std.group.workspace]
+en = "Workspace"
+zh = "工作区"
+zh-tw = "工作區"
+ja = "ワークスペース"
+
+[std.group.frequency]
+en = "Frequency"
+zh = "频点"
+zh-tw = "頻點"
+ja = "チャンネル"
+
+[std.group.files]
+en = "Files"
+zh = "文件"
+zh-tw = "檔案"
+ja = "ファイル"
+
+[std.group.plugins]
+en = "Plugins"
+zh = "插件"
+zh-tw = "插件"
+ja = "プラグイン"
+
+[std.group.settings]
+en = "Settings"
+zh = "设置"
+zh-tw = "設定"
+ja = "設定"
+
+[std.group.message]
+en = "Message"
+zh = "消息"
+zh-tw = "訊息"
+ja = "メッセージ"
+
+[std.group.moderation]
+en = "Moderation"
+zh = "管理"
+zh-tw = "管理"
+ja = "モデレーション"
+
+# ---- menu entries: Connection --------------------------------------------
+
+[std.menu.connection.connect]
+en = "Connect"
+zh = "连接"
+zh-tw = "連線"
+ja = "接続"
+
+[std.menu.connection.reconnect]
+en = "Reconnect"
+zh = "重连"
+zh-tw = "重新連線"
+ja = "再接続"
+
+[std.menu.connection.disconnect]
+en = "Disconnect"
+zh = "断开连接"
+zh-tw = "中斷連線"
+ja = "切断"
+
+[std.menu.connection.whoami]
+en = "Whoami"
+zh = "当前身份"
+zh-tw = "目前身分"
+ja = "自分の ID"
+
+[std.menu.connection.status]
+en = "Status"
+zh = "状态"
+zh-tw = "狀態"
+ja = "ステータス"
+
+[std.menu.connection.route]
+en = "Route"
+zh = "路由"
+zh-tw = "路由"
+ja = "ルート"
+
+# ---- menu entries: Workspace ----------------------------------------------
+
+[std.menu.workspace.list]
+en = "List"
+zh = "列出"
+zh-tw = "列出"
+ja = "一覧"
+
+[std.menu.workspace.show]
+en = "Show"
+zh = "查看"
+zh-tw = "檢視"
+ja = "表示"
+
+[std.menu.workspace.switch]
+en = "Switch..."
+zh = "切换..."
+zh-tw = "切換..."
+ja = "切替..."
+
+[std.menu.workspace.new]
+en = "New..."
+zh = "新建..."
+zh-tw = "新建..."
+ja = "新規..."
+
+# ---- menu entries: Frequency ----------------------------------------------
+
+[std.menu.frequency.leave]
+en = "Leave"
+zh = "离开"
+zh-tw = "離開"
+ja = "退出"
+
+[std.menu.frequency.background]
+en = "Background"
+zh = "挂起后台"
+zh-tw = "掛起背景"
+ja = "バックグラウンド"
+
+[std.menu.frequency.foreground]
+en = "Foreground"
+zh = "切回前台"
+zh-tw = "切回前景"
+ja = "フォアグラウンド"
+
+[std.menu.frequency.away]
+en = "Away"
+zh = "离开状态"
+zh-tw = "離開狀態"
+ja = "退席中"
+
+[std.menu.frequency.notifications]
+en = "Notifications"
+zh = "通知"
+zh-tw = "通知"
+ja = "通知"
+
+[std.menu.frequency.sessions]
+en = "Sessions"
+zh = "会话"
+zh-tw = "工作階段"
+ja = "セッション"
+
+[std.menu.frequency.disband]
+en = "Disband"
+zh = "解散"
+zh-tw = "解散"
+ja = "解散"
+
+[std.menu.frequency.active_freqs]
+en = "Active freqs"
+zh = "活跃频点"
+zh-tw = "活躍頻點"
+ja = "アクティブなチャンネル"
+
+[std.menu.frequency.active_users]
+en = "Active users"
+zh = "活跃成员"
+zh-tw = "活躍成員"
+ja = "アクティブなメンバー"
+
+[std.menu.frequency.join]
+en = "Join..."
+zh = "加入..."
+zh-tw = "加入..."
+ja = "参加..."
+
+[std.menu.frequency.create]
+en = "Create..."
+zh = "创建..."
+zh-tw = "創建..."
+ja = "作成..."
+
+[std.menu.frequency.info]
+en = "Info..."
+zh = "信息..."
+zh-tw = "資訊..."
+ja = "情報..."
+
+# ---- menu entries: Message ------------------------------------------------
+
+[std.menu.message.send]
+en = "Send..."
+zh = "发送..."
+zh-tw = "發送..."
+ja = "送信..."
+
+[std.menu.message.reply]
+en = "Reply..."
+zh = "回复..."
+zh-tw = "回覆..."
+ja = "返信..."
+
+[std.menu.message.call]
+en = "Call..."
+zh = "呼叫..."
+zh-tw = "呼叫..."
+ja = "通話..."
+

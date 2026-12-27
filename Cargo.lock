@@ -584,6 +584,7 @@ dependencies = [
  "sl-rs",
  "standard-protos",
  "tc-common",
+ "tc-config",
  "which_dylib",
  "windows-sys 0.61.2",
  "winresource",
@@ -650,6 +651,7 @@ dependencies = [
  "shell-words",
  "standard-protos",
  "tc-common",
+ "tc-config",
  "toml",
  "which",
  "yaml2cmd-build",
@@ -672,6 +674,7 @@ dependencies = [
  "i18n-build",
  "serde",
  "serde_yaml",
+ "tc-config",
 ]
 
 [[package]]
@@ -1151,6 +1154,7 @@ dependencies = [
  "cli-core-types",
  "libloading 0.9.0",
  "safer-ffi",
+ "tc-config",
  "yaml2cmd-build",
 ]
 
@@ -3609,6 +3613,7 @@ dependencies = [
  "srv-core-types",
  "standard-protos",
  "tc-common",
+ "tc-config",
  "toml",
  "which_dylib",
  "winresource",
@@ -3651,6 +3656,7 @@ dependencies = [
  "srv-core-types",
  "standard-protos",
  "tc-common",
+ "tc-config",
 ]
 
 [[package]]
@@ -3792,6 +3798,14 @@ name = "tc-common"
 version = "0.1.0"
 
 [[package]]
+name = "tc-config"
+version = "0.1.0"
+dependencies = [
+ "serde_yaml",
+ "toml",
+]
+
+[[package]]
 name = "tcmd"
 version = "0.1.0"
 dependencies = [
@@ -3814,6 +3828,7 @@ dependencies = [
  "serde",
  "sha2",
  "tc-common",
+ "tc-config",
  "tcpm-dev-protos",
  "tcpm-protos",
  "toml",
@@ -3889,6 +3904,7 @@ dependencies = [
  "ctrlc",
  "serde",
  "serde_yaml",
+ "tc-config",
 ]
 
 [[package]]
@@ -4064,6 +4080,7 @@ dependencies = [
  "safer-ffi",
  "serde",
  "tc-common",
+ "tc-config",
  "toml",
  "yaml2cmd-build",
 ]

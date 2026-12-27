@@ -1,0 +1,157 @@
+scenarios:
+  - issue: 31
+    title: "namespace unload really unloads"
+    kind: cli
+    check: "c31_namespace_cycle"
+  - issue: 32
+    title: "log on/off and levels"
+    kind: cli
+    check: "c32_logs"
+  - issue: 33
+    title: "heartbeat command removed"
+    kind: cli
+    check: "c33_no_heartbeat"
+  - issue: 34
+    title: "msg delivers"
+    kind: live
+    check: "s34_msg"
+  - issue: 35
+    title: "`freq_info` defaults to the current freq"
+    kind: live
+    check: "s35_freq_info_default"
+  - issue: 36
+    title: "remote name equal to a directory name"
+    kind: live
+    check: "s36_name_clash"
+  - issue: 37
+    title: "`shell` command"
+    kind: cli
+    check: "c37_shell"
+  - issue: 38
+    title: "more remote file commands"
+    kind: live
+    check: "s38_more_fs"
+  - issue: 39
+    title: "TUI gates connection-dependent commands"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::form_action_blocked_when_not_connected"
+  - issue: 40
+    title: "TUI gates connection-dependent commands"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::needs_connection_classifies_cloud_and_local"
+  - issue: 41
+    title: "TUI menu entries are classified correctly"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::builtin_groups_hold_only_exit_and_info_dialogs"
+  - issue: 42
+    title: "TUI confirms destructive commands"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::dangerous_command_opens_confirm_without_running"
+  - issue: 43
+    title: "PREFER_COMMAND_LINE is honoured"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::effective_option_session_overrides_global"
+  - issue: 44
+    title: "chat history scrolls"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::chat_offset_follows_bottom_then_backtracks"
+  - issue: 45
+    title: "chat history scrolls"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::chat_scroll_clamps_at_zero"
+  - issue: 46
+    title: "all commands reachable from the interface"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::registry_form_spec_matches_single_and_compound_commands"
+  - issue: 47
+    title: "registered option registry"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::completes_registered_option_prefix_case_insensitive"
+  - issue: 48
+    title: "completion popup window"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::completion_view_shows_all_when_fewer_than_view"
+  - issue: 49
+    title: "REPL echoes the typed command"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tests::repl_echo_line_prefixes_command"
+  - issue: 50
+    title: "startup progress does not flicker"
+    kind: cli
+    check: "kind_banner"
+  - issue: 51
+    title: "prefer-cli prefills instead of running"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::form_action_prefills_when_prefer_cli"
+  - issue: 52
+    title: "modal width fits its title"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::info_dialog_button_is_centered_and_focused"
+  - issue: 53
+    title: "history recall and popup scrolling"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::history_prev_recalls_older_commands"
+  - issue: 54
+    title: "IPv4 clients reach the wildcard listener"
+    kind: live
+    check: "s54_ipv4_reachable"
+  - issue: 55
+    title: "Tab accepts a completion"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::tab_accept_completion_keeps_focus_in_input"
+  - issue: 56
+    title: "first RPC after connect does not abort"
+    kind: live
+    check: "s56_first_rpc"
+  - issue: 57
+    title: "built-in help opens a modal"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::builtin_help_opens_modal_not_log"
+  - issue: 58
+    title: "local-path completions"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::local_candidates_filters_and_marks_dirs"
+  - issue: 59
+    title: "upload reports failure outside a freq"
+    kind: live
+    check: "s59_upload_requires_freq"
+  - issue: 60
+    title: "help modal and Help menu"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::builtin_about_copyright_open_dialogs"

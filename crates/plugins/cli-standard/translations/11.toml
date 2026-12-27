@@ -1,0 +1,240 @@
+[std.help.cd.about]
+en = "Change the current remote directory to DIR."
+zh = "将当前远端目录切换到 DIR。"
+zh-tw = "將目前遠端目錄切換到 DIR。"
+ja = "現在のリモートディレクトリを DIR に変更します。"
+
+[std.help.cd.dir.help]
+en = "DIR to change."
+zh = "要切换到的目录。"
+zh-tw = "要切換到的目錄。"
+ja = "移動先ディレクトリ。"
+
+[std.help.pwd.about]
+en = "Get current remote directory."
+zh = "获取当前远端目录。"
+zh-tw = "取得目前遠端目錄。"
+ja = "現在のリモートディレクトリを取得します。"
+
+[std.help.ls.about]
+en = "List files in current directory."
+zh = "列出当前目录下的文件。"
+zh-tw = "列出目前目錄下的檔案。"
+ja = "現在のディレクトリ内のファイルを一覧表示します。"
+
+[std.help.ls.directory.help]
+en = "Remote directory to list (default: current)."
+zh = "要列出的远端目录（默认：当前目录）。"
+zh-tw = "要列出的遠端目錄（預設：目前目錄）。"
+ja = "一覧表示するリモートディレクトリ（既定：現在のディレクトリ）。"
+
+[std.help.mkdir.about]
+en = "Make directory in remote server."
+zh = "在远端服务器上创建目录。"
+zh-tw = "在遠端伺服器上建立目錄。"
+ja = "リモートサーバーにディレクトリを作成します。"
+
+[std.help.mkdir.directory.help]
+en = "DIR to make."
+zh = "要创建的目录。"
+zh-tw = "要建立的目錄。"
+ja = "作成するディレクトリ。"
+
+[std.help.file_info.about]
+en = "Get remote file infomation."
+zh = "获取远端文件信息。"
+zh-tw = "取得遠端檔案資訊。"
+ja = "リモートファイルの情報を取得します。"
+
+[std.help.file_info.file.help]
+en = "The remote file"
+zh = "远端文件"
+zh-tw = "遠端檔案"
+ja = "リモートファイル"
+
+[std.help.leave_freq.about]
+en = "Leave current frequency."
+zh = "离开当前频点。"
+zh-tw = "離開目前頻點。"
+ja = "現在のチャンネルから退出します。"
+
+[std.help.call.about]
+en = "Call an user"
+zh = "呼叫用户"
+zh-tw = "呼叫使用者"
+ja = "ユーザーを呼び出す"
+
+[std.help.call.user.help]
+en = "The user"
+zh = "目标用户"
+zh-tw = "目標使用者"
+ja = "対象ユーザー"
+
+[std.help.msg.about]
+en = "send message"
+zh = "发送消息"
+zh-tw = "發送訊息"
+ja = "メッセージを送信"
+
+[std.help.msg.message.help]
+en = "Your message, fallback to editor"
+zh = "你的消息；未提供时回退到编辑器"
+zh-tw = "你的訊息；未提供時回退到編輯器"
+ja = "メッセージ。未指定時はエディターにフォールバック"
+
+[std.help.msg.users.help]
+en = "The users, default everybody."
+zh = "目标用户，默认为所有人。"
+zh-tw = "目標使用者，預設為所有人。"
+ja = "対象ユーザー。既定は全員。"
+
+[std.help.schedule_msg.about]
+en = "Schedules message."
+zh = "定时发送消息。"
+zh-tw = "定時發送訊息。"
+ja = "メッセージを予約送信します。"
+
+[std.help.schedule_msg.time.help]
+en = "When to send: +30s / +5m / +2h / +1d, HH:MM (local, next), or seconds."
+zh = "发送时间：+30s / +5m / +2h / +1d、HH:MM（本地时间，下一次），或秒数。"
+zh-tw = "發送時間：+30s / +5m / +2h / +1d、HH:MM（本地時間，下一次），或秒數。"
+ja = "送信時刻：+30s / +5m / +2h / +1d、HH:MM（現地時間、次回）、または秒数。"
+
+[std.help.schedule_msg.message.help]
+en = "Your message to send later."
+zh = "稍后要发送的消息。"
+zh-tw = "稍後要發送的訊息。"
+ja = "後で送信するメッセージ。"
+
+[std.help.schedule_msg.users.help]
+en = "The users, default everybody."
+zh = "目标用户，默认为所有人。"
+zh-tw = "目標使用者，預設為所有人。"
+ja = "対象ユーザー。既定は全員。"
+
+[std.help.cancel.about]
+en = "cancel a task"
+zh = "取消任务"
+zh-tw = "取消任務"
+ja = "タスクをキャンセル"
+
+[std.help.cancel.task_id.help]
+en = "The task id"
+zh = "任务 ID"
+zh-tw = "任務 ID"
+ja = "タスク ID"
+
+[std.help.schedule.about]
+en = "Schedule a command to run later in this console."
+zh = "安排一条命令稍后在此控制台执行。"
+zh-tw = "安排一條命令稍後在此主控台執行。"
+ja = "コマンドを予約してこのコンソールで後で実行します。"
+
+[std.help.schedule.time.help]
+en = "When to run: +30s / +5m / +2h / +1d, HH:MM (local, next occurrence), or seconds."
+zh = "执行时间：+30s / +5m / +2h / +1d、HH:MM（本地时间，下一次），或秒数。"
+zh-tw = "執行時間：+30s / +5m / +2h / +1d、HH:MM（本地時間，下一次），或秒數。"
+ja = "実行時刻：+30s / +5m / +2h / +1d、HH:MM（現地時間、次回）、または秒数。"
+
+[std.help.schedule.cmd.help]
+en = "Command to run later (argv form)."
+zh = "稍后执行的命令（argv 形式）。"
+zh-tw = "稍後執行的命令（argv 形式）。"
+ja = "後で実行するコマンド（argv 形式）。"
+
+[std.help.tasks.about]
+en = "Get scheduled tasks."
+zh = "获取已计划的任务。"
+zh-tw = "取得已排定的任務。"
+ja = "予約タスクを取得します。"
+
+[std.help.whoami.about]
+en = "Get username."
+zh = "获取用户名。"
+zh-tw = "取得使用者名稱。"
+ja = "ユーザー名を取得します。"
+
+[std.help.unset.about]
+en = "Unset session variable."
+zh = "取消设置会话变量。"
+zh-tw = "取消設定工作階段變數。"
+ja = "セッション変数を解除します。"
+
+[std.help.unset.key.help]
+en = "Config key name"
+zh = "配置项名称"
+zh-tw = "配置項名稱"
+ja = "設定キー名"
+
+[std.help.unset.all.help]
+en = "Clear all session options."
+zh = "清除所有会话选项。"
+zh-tw = "清除所有工作階段選項。"
+ja = "すべてのセッションオプションをクリアします。"
+
+[std.help.unsetg.about]
+en = "Unset global variable."
+zh = "取消设置全局变量。"
+zh-tw = "取消設定全域變數。"
+ja = "全体変数を解除します。"
+
+[std.help.unsetg.key.help]
+en = "Config key name"
+zh = "配置项名称"
+zh-tw = "配置項名稱"
+ja = "設定キー名"
+
+[std.help.unsetg.all.help]
+en = "Clear all global options."
+zh = "清除所有全局选项。"
+zh-tw = "清除所有全域選項。"
+ja = "すべての全体オプションをクリアします。"
+
+[std.help.create.about]
+en = "Create alias or macro"
+zh = "创建别名或宏"
+zh-tw = "建立別名或巨集"
+ja = "エイリアスまたはマクロを作成"
+
+[std.help.create.alias.about]
+en = "Create alias"
+zh = "创建别名"
+zh-tw = "建立別名"
+ja = "エイリアスを作成"
+
+[std.help.create.alias.cmd.help]
+en = "alias source"
+zh = "别名来源命令"
+zh-tw = "別名來源命令"
+ja = "エイリアス元のコマンド"
+
+[std.help.create.alias.alias.help]
+en = "alias dest"
+zh = "别名目标名"
+zh-tw = "別名目標名"
+ja = "エイリアス名"
+
+[std.help.create.macro.about]
+en = "Create macro"
+zh = "创建宏"
+zh-tw = "建立巨集"
+ja = "マクロを作成"
+
+[std.help.create.macro.macro_name.help]
+en = "macro name"
+zh = "宏名称"
+zh-tw = "巨集名稱"
+ja = "マクロ名"
+
+[std.help.create.macro.macro_body.help]
+en = "macro body, default: open editor to get input"
+zh = "宏内容；默认打开编辑器输入"
+zh-tw = "巨集內容；預設開啟編輯器輸入"
+ja = "マクロ本文。既定はエディターを開いて入力"
+
+[std.help.shell.about]
+en = "Run a local shell command on this machine (not remote)."
+zh = "在本机执行本地 shell 命令（非远端）。"
+zh-tw = "在本機執行本機 shell 命令（非遠端）。"
+ja = "このマシンでローカルシェルコマンドを実行します（リモートではありません）。"
+

@@ -25,6 +25,7 @@ members = [
     "crates/tcmd",
     "crates/net-frame",
     "crates/tc-common",
+    "crates/tc-config",
     "crates/plugins/translation-cli",
     "crates/plugins/translation-srv",
     "crates/plugins/tcpm-srv",
@@ -49,6 +50,7 @@ strip = true
 
 [workspace.dependencies]
 cli-core-types = { path = "./crates/cli-core-types" }
+tc-config = { path = "./crates/tc-config" }
 srv-core-types = { path = "./crates/srv-core-types" }
 yaml2cmd-build = "0.1"
 sl-rs = { path = "./crates/sl-rs" }

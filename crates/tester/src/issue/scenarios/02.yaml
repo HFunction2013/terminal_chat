@@ -1,0 +1,173 @@
+scenarios:
+  - issue: 61
+    title: "debug auto-connect seed"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::nickname_is_hf_two_lowercase_letters"
+  - issue: 62
+    title: "popup wheel scrolling"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::completion_window_follows_highlight_up"
+  - issue: 63
+    title: "missing args open the form"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::missing_arg_command_opens_form_when_not_prefer_cli"
+  - issue: 64
+    title: "info modal fits content"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::enter_on_info_button_closes_dialog"
+  - issue: 65
+    title: "kernel-level test injection"
+    kind: unit
+    pkg: "edit-tui"
+    target: "lib"
+    filter: "tui::testing_harness_tests::snapshot_reads_label_text_layout_and_focus"
+  - issue: 66
+    title: "commands run off the UI thread"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::command_dispatched_to_worker_runs_off_ui_thread"
+  - issue: 67
+    title: "Ctrl+C interrupts a running command"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::fire_interrupt_signals_core_and_notifies"
+  - issue: 68
+    title: "events pushed over the persistent connection"
+    kind: live
+    check: "s68_push_login"
+  - issue: 69
+    title: "roster includes members already in the freq"
+    kind: live
+    check: "s69_roster_after_join"
+  - issue: 70
+    title: "alternate-screen restore around subprocesses"
+    kind: unit
+    pkg: "edit-tui"
+    target: "lib"
+    filter: "tui::testing_harness_tests::force_full_redraw_emits_full_screen_output"
+  - issue: 71
+    title: "REPL banner and prompt"
+    kind: cli
+    check: "c71_banner"
+  - issue: 72
+    title: "subcommand completion advances"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::accept_subcommand_advances_past_separator"
+  - issue: 73
+    title: "results refresh without an extra keypress"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::background_refresh_stays_silent_but_typed_command_echoes"
+  - issue: 74
+    title: "dialog layout and credits"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::copyright_text_names_hfunction_author"
+  - issue: 75
+    title: "dialog close button and scroll track"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::esc_through_kernel_closes_confirm_dialog"
+  - issue: 76
+    title: "confirm button, completion, sessions, wheel"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::enter_on_confirm_button_confirms_dialog"
+  - issue: 77
+    title: "terminal hook ABI alignment"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "terminal_hooks::tests::hooks_run_when_registered_and_are_noop_when_cleared"
+  - issue: 213
+    title: "cli-first REPL dispatch runs the register_hook chain"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "run_commands::tests::cli_first_dispatch_runs_hook_chain"
+  - issue: 214
+    title: "release ships the transparent icon and embeds it on Windows"
+    kind: unit
+    pkg: "tester"
+    target: "bins"
+    filter: "issue::cases::issue_214::icon_assets_and_release_packaging"
+  - issue: 214
+    title: "Windows host builds embed the application icon"
+    kind: source
+    file: "crates/cli/build.rs"
+    needle: "winresource"
+  - issue: 215
+    title: "Ctrl+Z / Ctrl+Y undo and redo in the TUI prompt"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::ctrl_z_and_ctrl_y_undo_and_redo_the_input"
+  - issue: 215
+    title: "Ctrl+Z / Ctrl+Y undo and redo in the GUI prompt"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "gui::imp::tests::ctrl_z_and_ctrl_y_undo_and_redo_the_prompt"
+  - issue: 215
+    title: "GUI shows the root completion popup without an anchor"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "gui::imp::tests::root_completions_pop_without_an_anchor"
+  - issue: 211
+    title: "moderation actions notify the operated-on target"
+    kind: unit
+    pkg: "srv-standard"
+    target: "lib"
+    filter: "handlers::moderation::tests::moderation_actions_notify_the_operated_target"
+  - issue: 212
+    title: "a disabled front-end reports it in plain localized text"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "frontend_msg::tests::debug_builds_name_the_cargo_feature"
+  - issue: 212
+    title: "the disabled-front-end text goes through the host dictionary"
+    kind: source
+    file: "crates/cli/src/frontend_msg.rs"
+    needle: "cli.frontend.disabled"
+  - issue: 210
+    title: "status bar drops the sound/quiet segment"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "statusbar::tests::compose_line_has_no_sound_or_quiet_segment"
+  - issue: 210
+    title: "status bar timestamp renders human or raw"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "statusbar::tests::timestamp_renders_human_or_raw"
+  - issue: 210
+    title: "a failed frequency join leaves the status-bar snapshot alone"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::failed_join_keeps_the_previous_freq_snapshot"
+  - issue: 210
+    title: "clicking the status row toggles the timestamp"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::clicking_the_status_row_queues_a_clock_toggle"

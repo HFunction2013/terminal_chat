@@ -357,6 +357,10 @@ impl App {
         let finished = self.worker.as_ref().and_then(|worker| worker.take_result());
         if let Some(job) = finished {
             apply_job_result(self, job);
+            if w.get_view_components.is_some() {
+                self.view_components =
+                    ui_registry::fetch_view_components(w.get_view_components.as_ref());
+            }
         }
 
         // join/create/重连成功后拉取一次当前成员 roster。

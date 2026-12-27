@@ -17,7 +17,7 @@ use safer_ffi::prelude::*;
 use std::sync::{LazyLock, OnceLock};
 
 static METADATA: LazyLock<PluginMetadata> = LazyLock::new(|| PluginMetadata {
-    command_yaml: include_str!("../commands.yaml").into(),
+    command_yaml: include_str!(concat!(env!("OUT_DIR"), "/commands.yaml")).into(),
     name: "translation-cli".into(),
     dylib_name: "translation_cli".into(),
     command_name: "translation".into(),

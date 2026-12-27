@@ -1,0 +1,248 @@
+[std.prompt.session.dropped]
+en = "[*] session `{s}` dropped"
+zh = "[*] 会话 `{s}` 已丢弃"
+zh-tw = "[*] 會話 `{s}` 已丟棄"
+ja = "[*] セッション `{s}` を破棄しました"
+
+[std.err.session.bg_not_found]
+en = "[!] no such background session `{s}`"
+zh = "[!] 无此后台会话 `{s}`"
+zh-tw = "[!] 無此背景會話 `{s}`"
+ja = "[!] バックグラウンドセッション `{s}` がありません"
+
+[std.prompt.session.list_current]
+en = "  [0] session `{f}` (current)"
+zh = "  [0] 会话 `{f}`（当前）"
+zh-tw = "  [0] 會話 `{f}`（目前）"
+ja = "  [0] セッション `{f}`（現在）"
+
+[std.prompt.session.main_console]
+en = "  [0] main console (no freq session)"
+zh = "  [0] 主控制台（无频点会话）"
+zh-tw = "  [0] 主控台（無頻點會話）"
+ja = "  [0] メインコンソール（チャンネルセッションなし）"
+
+[std.prompt.session.list_bg]
+en = "  [{i}] session `{f}` (background)"
+zh = "  [{i}] 会话 `{f}`（后台）"
+zh-tw = "  [{i}] 會話 `{f}`（背景）"
+ja = "  [{i}] セッション `{f}`（バックグラウンド）"
+
+# ---- task prompts / errors -------------------------------------------------
+
+[std.prompt.task.cancelled]
+en = "[*] Task #{id} cancelled."
+zh = "[*] 任务 #{id} 已取消。"
+zh-tw = "[*] 任務 #{id} 已取消。"
+ja = "[*] タスク #{id} をキャンセルしました。"
+
+[std.err.task.not_found]
+en = "[!] Task #{id} not found."
+zh = "[!] 未找到任务 #{id}。"
+zh-tw = "[!] 未找到任務 #{id}。"
+ja = "[!] タスク #{id} が見つかりません。"
+
+[std.err.task.invalid_id]
+en = "invalid task id `{task_id}`"
+zh = "无效的任务 ID `{task_id}`"
+zh-tw = "無效的任務 ID `{task_id}`"
+ja = "無効なタスク ID `{task_id}`"
+
+[std.prompt.task.scheduled_cmd]
+en = "[*] Task #{id} scheduled at {at} ({time}): {cmdline}"
+zh = "[*] 任务 #{id} 定于 {at}（{time}）执行：{cmdline}"
+zh-tw = "[*] 任務 #{id} 定於 {at}（{time}）執行：{cmdline}"
+ja = "[*] タスク #{id} は {at}（{time}）に実行予定：{cmdline}"
+
+[std.prompt.task.scheduled_msg]
+en = "[*] Message task #{id} scheduled at {at} ({time}) to {who}: {message}"
+zh = "[*] 消息任务 #{id} 定于 {at}（{time}）发送给 {who}：{message}"
+zh-tw = "[*] 訊息任務 #{id} 定於 {at}（{time}）發送給 {who}：{message}"
+ja = "[*] メッセージタスク #{id} は {at}（{time}）に {who} へ送信予定：{message}"
+
+[std.err.task.empty_command]
+en = "empty command; use `schedule <time> <command...>`"
+zh = "命令为空；请用 `schedule <time> <command...>`。"
+zh-tw = "命令為空；請用 `schedule <time> <command...>`。"
+ja = "コマンドが空です。`schedule <time> <command...>` を使用してください。"
+
+[std.err.task.empty_message]
+en = "empty message; use `schedule_msg <time> -m <message>`"
+zh = "消息为空；请用 `schedule_msg <time> -m <message>`。"
+zh-tw = "訊息為空；請用 `schedule_msg <time> -m <message>`。"
+ja = "メッセージが空です。`schedule_msg <time> -m <message>` を使用してください。"
+
+[std.prompt.task.none]
+en = "no scheduled tasks."
+zh = "没有定时任务。"
+zh-tw = "沒有定時任務。"
+ja = "予約タスクはありません。"
+
+# ---- alias / macro prompts / errors ----------------------------------------
+
+[std.prompt.alias.created]
+en = "Alias {alias} => {cmd} created."
+zh = "别名 {alias} => {cmd} 已创建。"
+zh-tw = "別名 {alias} => {cmd} 已創建。"
+ja = "エイリアス {alias} => {cmd} を作成しました。"
+
+[std.prompt.alias.deleted]
+en = "Alias {alias} deleted."
+zh = "别名 {alias} 已删除。"
+zh-tw = "別名 {alias} 已刪除。"
+ja = "エイリアス {alias} を削除しました。"
+
+[std.err.alias.not_found]
+en = "Alias {alias} doesn't exist."
+zh = "别名 {alias} 不存在。"
+zh-tw = "別名 {alias} 不存在。"
+ja = "エイリアス {alias} は存在しません。"
+
+[std.prompt.macro.created]
+en = "Macro {name} created."
+zh = "宏 {name} 已创建。"
+zh-tw = "巨集 {name} 已創建。"
+ja = "マクロ {name} を作成しました。"
+
+[std.prompt.macro.deleted]
+en = "Macro {name} deleted."
+zh = "宏 {name} 已删除。"
+zh-tw = "巨集 {name} 已刪除。"
+ja = "マクロ {name} を削除しました。"
+
+[std.err.macro.not_found]
+en = "Macro {name} doesn't exist."
+zh = "宏 {name} 不存在。"
+zh-tw = "巨集 {name} 不存在。"
+ja = "マクロ {name} は存在しません。"
+
+[std.err.macro.no_body]
+en = "Macro body not specified. Cannot create macro."
+zh = "未指定宏正文，无法创建宏。"
+zh-tw = "未指定巨集正文，無法創建巨集。"
+ja = "マクロ本文が指定されていません。マクロを作成できません。"
+
+# ---- file transfer prompts / errors ----------------------------------------
+
+[std.prompt.fs.now_at]
+en = "now at {dir}"
+zh = "当前位于 {dir}"
+zh-tw = "目前位於 {dir}"
+ja = "現在の場所は {dir}"
+
+[std.prompt.fs.files_downloaded]
+en = "{count} files downloaded to {base}/"
+zh = "{count} 个文件已下载到 {base}/"
+zh-tw = "{count} 個檔案已下載到 {base}/"
+ja = "{count} 件のファイルを {base}/ にダウンロードしました"
+
+[std.prompt.fs.bytes_downloaded]
+en = "{count} bytes downloaded to {dest}"
+zh = "{count} 字节已下载到 {dest}"
+zh-tw = "{count} 位元組已下載到 {dest}"
+ja = "{count} バイトを {dest} にダウンロードしました"
+
+[std.err.fs.file_not_found]
+en = "`{file}` not found"
+zh = "未找到 `{file}`"
+zh-tw = "未找到 `{file}`"
+ja = "`{file}` が見つかりません"
+
+[std.prompt.fs.uploaded_one]
+en = "[*] uploaded `{local_path}` to `{remote}`"
+zh = "[*] 已上传 `{local_path}` 到 `{remote}`"
+zh-tw = "[*] 已上傳 `{local_path}` 到 `{remote}`"
+ja = "[*] `{local_path}` を `{remote}` にアップロードしました"
+
+[std.prompt.fs.uploaded_dir]
+en = "[*] uploaded {count} files from `{local_path}` to `{base}/`"
+zh = "[*] 已从 `{local_path}` 上传 {count} 个文件到 `{base}/`"
+zh-tw = "[*] 已從 `{local_path}` 上傳 {count} 個檔案到 `{base}/`"
+ja = "[*] `{local_path}` から {count} 件のファイルを `{base}/` にアップロードしました"
+
+# ---- setting prompts / errors ----------------------------------------------
+
+[std.err.setting.key_not_found]
+en = "Key {key} doesn't exist."
+zh = "键 {key} 不存在。"
+zh-tw = "鍵 {key} 不存在。"
+ja = "キー {key} は存在しません。"
+
+[std.err.setting.not_set_session]
+en = "{key} is not set in this session."
+zh = "{key} 在当前会话中未设置。"
+zh-tw = "{key} 在目前工作階段中未設定。"
+ja = "{key} はこのセッションで設定されていません。"
+
+[std.err.setting.not_set_global]
+en = "{key} is not set globally."
+zh = "{key} 未设置全局值。"
+zh-tw = "{key} 未設定全域值。"
+ja = "{key} はグローバルに設定されていません。"
+
+[std.err.setting.unregistered]
+en = "This option has not been registered, use `unset(g) {key}` to unset it."
+zh = "该选项尚未注册，可用 `unset(g) {key}` 清除。"
+zh-tw = "該選項尚未註冊，可用 `unset(g) {key}` 清除。"
+ja = "このオプションは登録されていません。`unset(g) {key}` で解除できます。"
+
+[std.err.setting.missing_value]
+en = "Missing required argument: value. Use --password flag if you want to input securely."
+zh = "缺少必需参数 value；如需安全输入，请使用 --password 标志。"
+zh-tw = "缺少必需參數 value；如需安全輸入，請使用 --password 標誌。"
+ja = "必須引数 value がありません。安全に入力するには --password フラグを使用してください。"
+
+[std.prompt.setting.cleared_session]
+en = "All session variables have been cleared."
+zh = "已清除全部会话变量。"
+zh-tw = "已清除全部工作階段變數。"
+ja = "すべてのセッション変数をクリアしました。"
+
+[std.prompt.setting.cleared_global]
+en = "All global variables have been cleared."
+zh = "已清除全部全局变量。"
+zh-tw = "已清除全部全域變數。"
+ja = "すべての全体変数をクリアしました。"
+
+[std.prompt.setting.removed_session]
+en = "Session variable '{key}' has been removed."
+zh = "会话变量 '{key}' 已移除。"
+zh-tw = "工作階段變數 '{key}' 已移除。"
+ja = "セッション変数 '{key}' を削除しました。"
+
+[std.prompt.setting.removed_global]
+en = "Global variable '{key}' has been removed."
+zh = "全局变量 '{key}' 已移除。"
+zh-tw = "全域變數 '{key}' 已移除。"
+ja = "全体変数 '{key}' を削除しました。"
+
+[std.prompt.setting.no_globals]
+en = "No options specified"
+zh = "未设置任何选项"
+zh-tw = "未設定任何選項"
+ja = "設定されているオプションはありません"
+
+[std.prompt.setting.no_locals]
+en = "No session options specified"
+zh = "未设置任何会话选项"
+zh-tw = "未設定任何工作階段選項"
+ja = "設定されているセッションオプションはありません"
+
+[std.prompt.setting.registered_options]
+en = "Registered options (set/setg):"
+zh = "已注册选项（set/setg）："
+zh-tw = "已註冊選項（set/setg）："
+ja = "登録済みオプション（set/setg）："
+
+[std.prompt.setting.section_local]
+en = "--- local (session) variables ---"
+zh = "--- 本地（会话）变量 ---"
+zh-tw = "--- 本機（工作階段）變數 ---"
+ja = "--- ローカル（セッション）変数 ---"
+
+[std.prompt.setting.section_global]
+en = "--- global variables ---"
+zh = "--- 全局变量 ---"
+zh-tw = "--- 全域變數 ---"
+ja = "--- 全体変数 ---"
+

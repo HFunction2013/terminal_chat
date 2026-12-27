@@ -162,12 +162,11 @@
                     self.app.handle_side_action(tpl.as_ref(), "", &ns, activate);
                 }
                 SideKind::View => {
-                    let command = format!("/ui view switch {name}");
                     if activate {
-                        self.app.input = command;
-                        self.submit();
+                        self.app.pending_side_cmd =
+                            Some(vec!["ui".into(), "view".into(), "switch".into(), name]);
                     } else {
-                        self.app.input = format!("{command} ");
+                        self.app.input = format!("{name} ");
                         self.focus_input = true;
                     }
                 }

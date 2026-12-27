@@ -1,0 +1,129 @@
+scenarios:
+  - issue: 1
+    title: "host version checked when loading a plugin"
+    kind: source
+    file: "crates/cli-core/src/plugins.rs"
+    needle: "check_host_version"
+  - issue: 2
+    title: "srv-standard mirrors the cli-standard layout"
+    kind: source
+    file: "crates/plugins/srv-standard/src/lib.rs"
+    needle: "mod handlers"
+  - issue: 3
+    title: "muting a member silences them"
+    kind: live
+    check: "s3_mute"
+  - issue: 4
+    title: "join notifications are pushed"
+    kind: live
+    check: "s4_join_push"
+  - issue: 5
+    title: "omit @IP when the name is unique"
+    kind: live
+    check: "s5_omit_ip"
+  - issue: 6
+    title: "`cd /` keeps the root name"
+    kind: live
+    check: "s6_cd_root"
+  - issue: 7
+    title: "msg falls back to the editor"
+    kind: source
+    file: "crates/plugins/cli-standard/src/commands/msg.rs"
+    needle: "crate::editor::open"
+  - issue: 8
+    title: "moderator count is per-mod"
+    kind: live
+    check: "s8_mod_count"
+  - issue: 9
+    title: "`away off` clears presence"
+    kind: live
+    check: "s9_away_off"
+  - issue: 10
+    title: "generated files carry and drop the cmd-gen tag"
+    kind: source
+    file: "crates/helper/cmd-gen/src/main.rs"
+    needle: "AUTO_GENERATED_TAG"
+  - issue: 11
+    title: "srv-standard uses plugin entry points"
+    kind: source
+    file: "crates/plugins/srv-standard/src/lib.rs"
+    needle: "on_init_plugin"
+  - issue: 12
+    title: "remote filesystem"
+    kind: live
+    check: "s12_remote_fs"
+  - issue: 13
+    title: "`create_freq -n` makes a mod-free freq"
+    kind: live
+    check: "s13_no_mod"
+  - issue: 14
+    title: "omit IP in command parameters"
+    kind: live
+    check: "s14_omit_ip_params"
+  - issue: 15
+    title: "pushes arrive over the long connection"
+    kind: live
+    check: "s15_push_no_poll"
+  - issue: 16
+    title: "show options reflects the real registry"
+    kind: cli
+    check: "c16_show_options"
+  - issue: 17
+    title: "--tui flag"
+    kind: source
+    file: "crates/cli/src/main_entry.rs"
+    needle: "--tui"
+  - issue: 18
+    title: "workspaces are independent environments"
+    kind: cli
+    check: "c18_workspaces"
+  - issue: 19
+    title: "notification coverage"
+    kind: live
+    check: "s19_notify_full"
+  - issue: 20
+    title: "QUIET suppresses pushes"
+    kind: cli
+    check: "c20_quiet"
+  - issue: 21
+    title: "upload/download a directory"
+    kind: live
+    check: "s21_upload_dir"
+  - issue: 22
+    title: "scheduled messages"
+    kind: live
+    check: "s22_schedule"
+  - issue: 23
+    title: "`show plugins`"
+    kind: cli
+    check: "c23_show_plugins"
+  - issue: 24
+    title: "cannot call yourself"
+    kind: live
+    check: "s24_call_self"
+  - issue: 25
+    title: "call only works inside a freq"
+    kind: live
+    check: "s25_call_needs_freq"
+  - issue: 26
+    title: "ignore/unignore"
+    kind: live
+    check: "s26_ignore"
+  - issue: 27
+    title: "session manager"
+    kind: cli
+    check: "c27_sessions"
+  - issue: 28
+    title: "completions"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::completes_command_prefix"
+  - issue: 29
+    title: "`disband -f`"
+    kind: live
+    check: "s29_disband_force"
+  - issue: 30
+    title: "call cooldown"
+    kind: live
+    check: "s30_call_cooldown"

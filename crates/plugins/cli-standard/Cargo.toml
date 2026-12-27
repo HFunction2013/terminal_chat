@@ -39,6 +39,7 @@ tc-common = { path = "../../tc-common" }
 [build-dependencies]
 yaml2cmd-build = { workspace = true }
 i18n-build = { path = "../../helper/i18n-build" }
+tc-config = { workspace = true }
 
 [lints]
 workspace = true

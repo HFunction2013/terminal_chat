@@ -677,7 +677,7 @@
                 .expect("Files sidebar row painted");
             let pos = row.rect.center();
             click_at(&ctx, &mut gui, pos, 0.2);
-            assert_eq!(gui.app.input, "/ui view switch files ");
+            assert_eq!(gui.app.input, "files ");
             assert!(gui.side_rows.iter().any(|r| r.kind == SideKind::View && r.name == "files"));
             assert!(
                 !gui.app.log.iter().any(|l| l.text.contains("ui view switch files")),

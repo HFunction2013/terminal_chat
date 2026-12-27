@@ -171,7 +171,7 @@ To deploy or operate the backend yourself, see the [server user guide](../../ser
 
 ## Portable mode
 
-Set `setg PORTABLE yes` to keep the client data directory (logs, rc, translations, plugins, workspaces) under `./terminal_chat/` in the current working directory instead of `~/.terminal_chat/`. Default is `no`; this option is a reserved hook for portable use.
+Set `setg PORTABLE yes` to keep the client data directory (logs, rc, translations, plugins, workspaces) under `./terminal_chat/` in the current working directory instead of `~/.terminal_chat/`. Default is `no`. The server's `data_dir = "portable"` resolves to a `terminal_chat` folder next to the server executable and ignores `TC_SRV_DATA_DIR`; `non_portable` (default) honors a non-empty `TC_SRV_DATA_DIR`.
 
 ## Startup rc file
 

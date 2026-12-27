@@ -1,0 +1,164 @@
+scenarios:
+  - issue: 152
+    title: "four-language dictionary completeness"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "i18n_tests::four_language_lookup_sample"
+  - issue: 158
+    title: "interpolated messages use formatted strings"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "i18n::tests::register_and_translate_picks_language_with_fallbacks"
+  - issue: 164
+    title: "plugin search order: exe/plugins, exe, data dir"
+    kind: source
+    file: "crates/cli-core/src/plugins.rs"
+    needle: "add_path(dir.join(\"plugins\"))"
+  - issue: 165
+    title: "rc files: #If mode gates and brace blocks"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "rc::tests::mode_gate_applies_to_next_command_or_block"
+  - issue: 166
+    title: "PORTABLE keeps the data dir under the cwd"
+    kind: source
+    file: "crates/plugins/cli-standard/src/local.rs"
+    needle: "PORTABLE"
+  - issue: 167
+    title: "source and mksource rc-file commands"
+    kind: source
+    file: "crates/plugins/cli-standard/src/commands/mksource.rs"
+    needle: "mksource"
+  - issue: 168
+    title: "LOGLEVEL option and log file under the data dir"
+    kind: source
+    file: "crates/plugins/cli-standard/src/lib.rs"
+    needle: "LOGLEVEL"
+  - issue: 169
+    title: "one enable-tui flag and commands.yaml command type"
+    kind: source
+    file: "crates/cli/src/tui_off.rs"
+    needle: "enable-tui"
+  - issue: 170
+    title: "shared helpers live once in tc-common"
+    kind: source
+    file: "crates/tc-common/src/lib.rs"
+    needle: "pub fn expand_path"
+  - issue: 171
+    title: "deprecated pb_len removed from PluginMetadata"
+    kind: source
+    file: "crates/cli-core-types/src/plugins.rs"
+    needle: "pb_len"
+    present: false
+  - issue: 172
+    title: "startup state is visible to plugins while rc runs"
+    kind: source
+    file: "crates/cli/src/main_repl.rs"
+    needle: "set_startup_state"
+  - issue: 173
+    title: "sidebar entries register click and double-click actions"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::sidebar_section_header_collapses_and_expands_on_click"
+  - issue: 174
+    title: "sidebar/statusbar toggles and alias rename"
+    kind: source
+    file: "crates/plugins/cli-standard/src/menu.rs"
+    needle: "#174"
+  - issue: 175
+    title: "unified file picker style and simple connect form"
+    kind: source
+    file: "crates/plugins/cli-standard/src/forms.rs"
+    needle: "LOCAL_PATH"
+  - issue: 176
+    title: "smaller binaries via fat LTO and stripping"
+    kind: source
+    file: "Cargo.toml"
+    needle: "lto = \"fat\""
+  - issue: 177
+    title: "remote edit locks, view does not lock"
+    kind: source
+    file: "crates/plugins/srv-standard/src/handlers/fs/mod.rs"
+    needle: "handle_lock_file"
+  - issue: 178
+    title: "packets.yaml grouping with a generated packets.lock"
+    kind: source
+    file: "crates/plugins/srv-standard/src/lib.rs"
+    needle: "packets_lock_matches_generated_table"
+  - issue: 180
+    title: "translation plugins load data-dir dictionaries"
+    kind: unit
+    pkg: "translation-cli"
+    target: "lib"
+    filter: "dict::tests::parse_dict_reads_entries_and_rejects_empty_keys"
+  - issue: 181
+    title: "tcpm registry, install and remove over channels"
+    kind: unit
+    pkg: "tcpm-srv"
+    target: "lib"
+    filter: "registry::tests::list_install_and_remove_roundtrip"
+  - issue: 182
+    title: "tcpm update channels and reserved core names"
+    kind: source
+    file: "crates/plugins/cli-standard/src/commands/tcpm/update.rs"
+    needle: "nightly"
+  - issue: 183
+    title: "the website lives in its own repository"
+    kind: source
+    file: "docs/client/user/README.md"
+    needle: "terminal-chat-web"
+  - issue: 184
+    title: "feedback endpoint option and crash recall"
+    kind: source
+    file: "crates/plugins/cli-standard/src/commands/feedback.rs"
+    needle: "FEEDBACK"
+  - issue: 185
+    title: "enable-gui window and the three-build matrix"
+    kind: source
+    file: "crates/cli/src/gui/imp_a.rs"
+    needle: "eframe"
+  - issue: 186
+    title: "README and three-layer docs kept in sync"
+    kind: source
+    file: "docs/client/user/README.md"
+    needle: "gui.md"
+  - issue: 216
+    title: "release workflow includes a native Linux ARM64 build"
+    kind: unit
+    pkg: "tester"
+    target: "bins"
+    filter: "issue::cases::issue_216::release_workflow_builds_linux_arm64"
+  - issue: 217
+    title: "SECURITY.md and CONTRIBUTING.md are complete and linked"
+    kind: unit
+    pkg: "tester"
+    target: "bins"
+    filter: "issue::cases::issue_217::security_and_contributing_docs_are_complete"
+  - issue: 218
+    title: "release workflow can backfill assets for an existing tag"
+    kind: unit
+    pkg: "tester"
+    target: "bins"
+    filter: "issue::cases::issue_218::release_workflow_can_backfill_existing_tag"
+  - issue: 219
+    title: "VERIFY_SERVER_CERTIFICATE validates server certificates"
+    kind: unit
+    pkg: "net-frame"
+    target: "lib"
+    filter: "cert::tests::signed_certificate_verifies_for_loopback_hosts"
+  - issue: 219
+    title: "certificate options are registered"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "option_tests::verify_certificate_options_are_registered"
+  - issue: 225
+    title: "slash command routing, prompt symbols and PREFER_NAKED_COMMANDS"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "input_route::tests::plain_input_is_a_message_when_naked_commands_are_off"

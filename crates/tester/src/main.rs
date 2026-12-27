@@ -132,10 +132,18 @@ fn client_argv(tui: bool, extra: &[String]) -> Vec<String> {
 /// `cargo build --workspace` brings every host and runtime-loaded cdylib up to
 /// date first. Aborts the launch when the build fails.
 fn build_workspace() -> Result<()> {
-    eprintln!("[tester] building workspace (`cargo build --workspace`)…");
+    eprintln!(
+        "[tester] building workspace (`cargo build --workspace --exclude tester --exclude tcmd`)…"
+    );
+    // Never rebuild the running dev tools themselves: on Windows their .exe
+    // files are locked and cargo fails with access denied (os error 5).
     let status = ProcCommand::new("cargo")
         .arg("build")
         .arg("--workspace")
+        .arg("--exclude")
+        .arg("tester")
+        .arg("--exclude")
+        .arg("tcmd")
         .status()
         .context("failed to build workspace")?;
     if !status.success() {

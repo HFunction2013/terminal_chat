@@ -682,8 +682,15 @@ fn parse_table(yaml: &str) -> Result<Vec<Scenario>> {
     Ok(scenarios)
 }
 
+fn scenarios_text() -> String {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/issue/scenarios.yaml");
+    tc_config::read_to_string(&path)
+        .expect("read issue scenarios config")
+        .expect("missing src/issue/scenarios.yaml or scenarios/ folder")
+}
+
 pub fn all() -> Vec<Scenario> {
-    parse_table(include_str!("scenarios.yaml")).expect("invalid issue scenarios YAML")
+    parse_table(&scenarios_text()).expect("invalid issue scenarios YAML")
 }
 
 fn live_fn(name: &str) -> Option<LiveFn> {
@@ -816,8 +823,8 @@ mod tests {
 
     #[test]
     fn yaml_table_parses_without_unknown_checks() {
-        let raw = include_str!("scenarios.yaml");
-        let table = parse_table(raw).expect("scenarios.yaml must parse");
+        let raw = scenarios_text();
+        let table = parse_table(&raw).expect("scenarios.yaml must parse");
         assert_eq!(table.len(), all().len());
         assert!(raw.contains("scenarios:"));
     }

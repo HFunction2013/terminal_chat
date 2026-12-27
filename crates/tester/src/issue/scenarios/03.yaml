@@ -1,0 +1,176 @@
+scenarios:
+  - issue: 210
+    title: "the wheel over the sidebar does not scroll the chat log"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::wheel_over_the_sidebar_does_not_scroll_the_chat_log"
+  - issue: 209
+    title: "inline option=value applies temporarily and is restored"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "run_commands::tests::inline_options_apply_temporarily_and_restore"
+  - issue: 209
+    title: "unknown inline option is rejected"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "run_commands::tests::run_command_rejects_unknown_inline_option"
+  - issue: 209
+    title: "bare input routing follows PREFER_NAKED_COMMANDS"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "input_route::tests::plain_input_is_a_message_when_naked_commands_are_off"
+  - issue: 209
+    title: "TUI submit routes bare input to message or command"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::bare_input_is_a_literal_message_when_naked_commands_are_off"
+  - issue: 209
+    title: "inline option prefix keeps builtin detection"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::inline_option_prefix_keeps_builtin_detection"
+  - issue: 209
+    title: "msg without text opens a multi-line form"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::msg_without_text_opens_multiline_form_unless_external_editor_is_preferred"
+  - issue: 209
+    title: "multi-line form inserts newlines and submits on Ctrl+Enter"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::multiline_form_field_inserts_newlines_and_ctrl_enter_submits"
+  - issue: 215
+    title: "command YAML aliases route to the real subcommand"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "alias_tests::yaml_aliases_route_to_the_real_subcommand"
+  - issue: 208
+    title: "savedInstance put/get/list/delete round-trip under saved_instances/"
+    kind: unit
+    pkg: "tc-common"
+    target: "lib"
+    filter: "saved_instance_tests::put_get_list_delete_round_trip"
+  - issue: 208
+    title: "savedInstance clears only the target plugin folder"
+    kind: unit
+    pkg: "tc-common"
+    target: "lib"
+    filter: "saved_instance_tests::clear_removes_the_whole_plugin_folder"
+  - issue: 208
+    title: "core savedInstance hooks round-trip and clear per plugin"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "saved_instances::tests::hooks_round_trip_under_the_base_and_clear_only_that_plugin"
+  - issue: 208
+    title: "received messages are saved to cli-standard savedInstance"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "saved_instances::tests::received_messages_are_recorded_under_cli_standard_and_capped"
+  - issue: 208
+    title: "closing a session marks the user offline but keeps freq membership"
+    kind: unit
+    pkg: "srv-standard"
+    target: "lib"
+    filter: "saved_state_tests::session_close_marks_offline_keeps_membership_and_notifies_others"
+  - issue: 208
+    title: "offline notification backlog survives and keeps order"
+    kind: unit
+    pkg: "srv-standard"
+    target: "lib"
+    filter: "saved_state_tests::offline_backlog_is_kept_and_flush_preserves_order_on_failure"
+  - issue: 208
+    title: "server state and backlog round-trip; restored users start offline"
+    kind: unit
+    pkg: "srv-standard"
+    target: "lib"
+    filter: "saved_state_tests::saved_state_round_trips_and_restores_users_offline"
+  - issue: 208
+    title: "session lifecycle events reach registered callbacks"
+    kind: unit
+    pkg: "srv-core"
+    target: "lib"
+    filter: "sessions::tests::session_event_reaches_registered_callbacks"
+  - issue: 208
+    title: "plugin terminate is declared in the std command tree"
+    kind: source
+    file: "crates/plugins/cli-standard/commands.yaml"
+    needle: "name: terminate"
+  - issue: 208
+    title: "background no longer sends leave_freq"
+    kind: source
+    file: "crates/plugins/cli-standard/src/commands/background.rs"
+    needle: "rpc(\"leave_freq\""
+    present: false
+  - issue: 208
+    title: "macros are saved into cli-standard savedInstance"
+    kind: source
+    file: "crates/cli-core/src/macros.rs"
+    needle: "SAVED_MACROS_KEY"
+  - issue: 208
+    title: "plugin terminate clears the saved instance"
+    kind: source
+    file: "crates/plugins/cli-standard/src/commands/plugin/terminate.rs"
+    needle: "saved_instance_clear"
+  - issue: 78
+    title: "license dialog shows flat text"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::builtin_license_opens_plain_dialog"
+  - issue: 79
+    title: "LICENSE uses ASCII quotes"
+    kind: source
+    file: "LICENSE"
+    needle: "“"
+    present: false
+  - issue: 80
+    title: "roster is fresh after kick"
+    kind: live
+    check: "s80_roster_after_kick"
+  - issue: 81
+    title: "focus returns to the input after accepting"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::refocus_after_accept_returns_focus_to_input"
+  - issue: 82
+    title: "sidebar marks the current session"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::reconcile_parses_session_list_current_and_background"
+  - issue: 83
+    title: "collapsible sidebar sections"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::sidebar_section_header_collapses_and_expands_on_click"
+  - issue: 84
+    title: "sidebar headers keep their colour"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::registry_sidebar_renders_sections_and_dispatches_snapshot"
+  - issue: 85
+    title: "arg positions do not suggest every command"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::no_command_names_after_command_without_arg_source"
+  - issue: 86
+    title: "repaint after an external subprocess"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::tui_frame_snapshot_reads_sidebar_without_tty"

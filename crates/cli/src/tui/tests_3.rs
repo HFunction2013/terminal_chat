@@ -239,8 +239,8 @@
             "fixed UI menu present"
         );
 
-        // Single click on the Files row puts the switch command, including
-        // the View name, into the prompt without running it yet.
+        // Single click on the Files row inserts the registered View name
+        // fragment into the prompt without running a command.
         let files_node =
             tui.testing_nodes().into_iter().find(|n| n.text.trim() == "Files").expect("Files row");
         let center = Point {
@@ -260,7 +260,7 @@
                 draw(&mut tui, None, &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
             }
         }
-        assert_eq!(app.input, "/ui view switch files ");
+        assert_eq!(app.input, "files ");
         assert_eq!(RAN_ARGV.lock().unwrap().last().cloned(), None);
 
         // A quick second click (double click) executes the switch directly.
@@ -345,8 +345,20 @@
             "dynamic status carries spinner glyph: {status_nodes:?}"
         );
 
+        // The badge must be pinned to the far right, not glued to the left text.
+        let node = status_nodes
+            .iter()
+            .find(|n| n.text.contains("N [2]"))
+            .expect("status node with badge");
+        let badge_at = node.text.find("N [2]").expect("badge position");
+        let spaces_before = node.text[..badge_at].chars().rev().take_while(|c| *c == ' ').count();
+        assert!(
+            spaces_before >= 10,
+            "badge must be right-aligned with padding, got {:?}",
+            node.text
+        );
+
         // Click the N badge to open the right-side notification bar.
-        let node = status_nodes.into_iter().next().expect("status node");
         let center = Point { x: node.x + node.width - 3, y: node.y + node.height / 2 };
         for state in [input::InputMouseState::Left, input::InputMouseState::None] {
             let mouse = input::InputMouse {

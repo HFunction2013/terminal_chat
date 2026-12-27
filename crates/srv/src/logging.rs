@@ -98,17 +98,60 @@ fn write_line(level: Level, message: &str) {
 /// `Portable` puts a `terminal_chat` folder next to the running executable;
 /// `NonPortable` keeps the `TC_SRV_DATA_DIR` / `~/.terminal_chat/server` rule.
 pub(crate) fn resolve_data_dir(mode: DataDirMode) -> PathBuf {
+    let exe = std::env::current_exe().ok();
+    let env = std::env::var(DATA_ENV).ok();
+    resolve_data_dir_for(mode, exe.as_deref(), env.as_deref())
+}
+
+/// Pure resolver for tests: `portable` ignores `TC_SRV_DATA_DIR` and uses
+/// `<exe dir>/terminal_chat`; non-portable prefers a non-empty env override.
+fn resolve_data_dir_for(
+    mode: DataDirMode,
+    exe: Option<&std::path::Path>,
+    env: Option<&str>,
+) -> PathBuf {
     match mode {
-        DataDirMode::Portable => std::env::current_exe()
-            .ok()
+        DataDirMode::Portable => exe
             .and_then(|exe| exe.parent().map(|dir| dir.join("terminal_chat")))
             .unwrap_or_else(|| PathBuf::from("terminal_chat")),
         DataDirMode::NonPortable => {
-            if let Ok(dir) = std::env::var(DATA_ENV) {
+            if let Some(dir) = env.filter(|d| !d.trim().is_empty()) {
                 return PathBuf::from(dir);
             }
             tc_common::server_data_dir()
         }
+    }
+}
+
+#[cfg(test)]
+mod portable_tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn portable_uses_directory_next_to_executable_and_ignores_env() {
+        let exe = Path::new("/opt/tc/bin/tcsrv");
+        assert_eq!(
+            resolve_data_dir_for(DataDirMode::Portable, Some(exe), Some("/tmp/ignored")),
+            PathBuf::from("/opt/tc/bin/terminal_chat")
+        );
+        assert_eq!(
+            resolve_data_dir_for(DataDirMode::Portable, None, None),
+            PathBuf::from("terminal_chat")
+        );
+    }
+
+    #[test]
+    fn non_portable_prefers_non_empty_env_override() {
+        let exe = Path::new("/opt/tc/bin/tcsrv");
+        assert_eq!(
+            resolve_data_dir_for(DataDirMode::NonPortable, Some(exe), Some("/var/tc")),
+            PathBuf::from("/var/tc")
+        );
+        assert_eq!(
+            resolve_data_dir_for(DataDirMode::NonPortable, Some(exe), Some("")),
+            tc_common::server_data_dir()
+        );
     }
 }
 

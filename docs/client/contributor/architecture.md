@@ -178,7 +178,8 @@ Anything that does not map to a listed alias, and the empty/missing case, falls 
 ### 9.2 Dictionary files
 
 - **Host dictionaries** live in the host crate roots: `crates/cli/translations.toml` (cli host) and `crates/srv/translations.toml` (srv host handshake). The vendored `edit-tui` no longer ships a dictionary: its upstream `i18n/edit.toml` was never `include!`d and its generator was pruned.
-- **Plugin dictionaries** keep their own `translations.toml` at the plugin root (next to `commands.yaml`).
+- **Plugin dictionaries** keep their own `translations.toml` at the plugin root (next to `commands.yaml`). YAML/TOML configs may be folder-split (`translations/`, `commands/`, `scenarios/`): `crates/tc-config` rejects a file and same-stem folder coexisting, reads matching files recursively in relative-path order, deep-merges mappings/tables and concatenates sequences. `cli-standard` splits its large commands/translations and the tester splits scenarios this way.
+- **Remote file viewer View** (`files`): `cli-core` owns dynamic View component callbacks (`register_view_component_callback` + `get_current_view`); `cli-standard` renders the active remote directory from `remote_pwd`/`remote_ls` plus the last `/view <path>` preview (bounded and cached, invalidated on each command).
 
 The TOML subset is hand-parsed by `i18n-build`. Each entry is a `[key]` section with four columns; `en` is required, the other three are optional:
 

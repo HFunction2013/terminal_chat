@@ -29,6 +29,7 @@ toml = { workspace = true }
 
 [build-dependencies]
 yaml2cmd-build = { workspace = true }
+tc-config = { workspace = true }
 
 [lints]
 workspace = true

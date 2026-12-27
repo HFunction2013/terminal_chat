@@ -1,0 +1,105 @@
+commands:
+  - name: mv
+    aliases:
+      - move
+    about: Move or rename a remote file/directory.
+    args:
+      - name: from
+        type: REMOTE_PATH
+        required: true
+        value_name: FROM
+        help: Source path.
+      - name: to
+        type: REMOTE_PATH
+        required: true
+        value_name: TO
+        help: Destination path.
+  - name: cp
+    aliases:
+      - copy
+    about: Copy a remote file/directory.
+    args:
+      - name: from
+        type: REMOTE_PATH
+        required: true
+        value_name: FROM
+        help: Source path.
+      - name: to
+        type: REMOTE_PATH
+        required: true
+        value_name: TO
+        help: Destination path.
+  - name: tree
+    about: Show remote directory tree.
+    args:
+      - name: directory
+        type: REMOTE_PATH
+        required: false
+        value_name: DIRECTORY
+        help: "Remote directory (default: current)."
+  - name: checksum
+    about: Get checksum of remote file (SHA256).
+    args:
+      - name: file
+        type: REMOTE_PATH
+        value_name: FILE
+        required: true
+        help: Remote file to check. NO FOLDERS!
+  - name: cd
+    about: Change the current remote directory to DIR.
+    args:
+      - name: dir
+        type: REMOTE_PATH
+        value_name: DIR
+        required: true
+        help: DIR to change.
+  - name: source
+    about: Execute commands from an rc-syntax file
+    args:
+      - name: file
+        type: LOCAL_PATH
+        value_name: FILE
+        required: true
+        help: File to execute
+  - name: mksource
+    about: Write startup commands and current command list to a file
+    args:
+      - name: file
+        type: LOCAL_PATH
+        value_name: FILE
+        required: true
+        help: Output file
+  - name: pwd
+    about: Get current remote directory.
+  - name: ls
+    aliases:
+      - dir
+    about: List files in current directory.
+    args:
+      - name: directory
+        type: REMOTE_PATH
+        required: false
+        value_name: DIRECTORY
+        help: "Remote directory to list (default: current)."
+  - name: mkdir
+    aliases:
+      - md
+    about: Make directory in remote server.
+    args:
+      - name: directory
+        type: REMOTE_PATH
+        required: true 
+        value_name: DIR
+        help: DIR to make.
+  - name: file_info
+    about: Get remote file infomation.
+    args:
+      - name: file
+        type: REMOTE_PATH
+        value_name: FILE
+        required: true
+        help: The remote file
+  - name: leave_freq
+    aliases:
+      - lfreq
+    about: Leave current frequency.

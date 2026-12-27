@@ -1,0 +1,166 @@
+scenarios:
+  - issue: 117
+    title: "regression: mounted namespace star"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::reconcile_plugins_from_core_marks_active_state"
+  - issue: 118
+    title: "detach keeps prefix routing"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::reconcile_plugins_from_core_clears_stale_star_after_detach"
+  - issue: 119
+    title: "collapse glyph under CJK titles"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::section_header_text_keeps_glyph_for_cjk_title"
+  - issue: 120
+    title: "static option-value completion"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_options::tests::builtin_language_and_yesno_seeds_have_static_values"
+  - issue: 121
+    title: "namespace alias subcommand completion"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_commands::tests::list_subcommands_expands_namespace_alias_to_top_level"
+  - issue: 122
+    title: "clap help follows LANGUAGE at runtime"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tests::i18n_lookup_en_zh_and_fallback"
+  - issue: 123
+    title: "Japanese and Traditional Chinese dictionaries"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "i18n_tests::zh_tw_and_ja_entries_populated"
+  - issue: 125
+    title: "release archives classify docs"
+    kind: source
+    file: ".github/workflows/release.yml"
+    needle: "docs/user"
+  - issue: 126
+    title: "tester crate and cargo aliases"
+    kind: source
+    file: ".cargo/config.toml"
+    needle: "runTest"
+  - issue: 127
+    title: "protos and i18n-build restructure"
+    kind: source
+    file: "crates/protos/standard-protos/Cargo.toml"
+    needle: "standard-protos"
+  - issue: 128
+    title: "tester never launches tc-client"
+    kind: source
+    file: "crates/tester/src/main.rs"
+    needle: "tc-client"
+    present: false
+  - issue: 129
+    title: "tester builds the workspace first"
+    kind: source
+    file: "crates/tester/src/main.rs"
+    needle: "\"--workspace\""
+  - issue: 130
+    title: "AES-256 transport encryption"
+    kind: unit
+    pkg: "net-frame"
+    target: "lib"
+    filter: "tests::encrypted_roundtrip_hides_plaintext"
+  - issue: 131
+    title: "ls does not glue the type letter to the name"
+    kind: live
+    check: "s131_ls_marks_dirs_with_a_slash"
+  - issue: 132
+    title: "unset option is not an unknown key"
+    kind: cli
+    check: "c132_absent_keys"
+  - issue: 147
+    title: "server access refusal explains itself to the client"
+    kind: live
+    check: "s147_refusal_reaches_the_client"
+  - issue: 153
+    title: "msg completion excludes the current user"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::member_completion_excludes_own_nickname"
+  - issue: 154
+    title: "built info shows detached hash instead of no branch"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tests::branch_label_strips_prefix_and_falls_back_to_detached_hash"
+  - issue: 156
+    title: "QUIET mutes pushes but not the user's own command result"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "print_content::tests::own_command_output_survives_quiet"
+  - issue: 155
+    title: "missing translation falls back to generic text without leaking the key"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "i18n::tests::missing_key_never_echoes_the_key"
+  - issue: 157
+    title: "Up/Down drive completion; Shift+Up/Down walk history"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::arrow_keys_split_completion_from_history"
+  - issue: 159
+    title: "registered options expose owner and description"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_options::tests::detailed_rows_expose_owner_and_description"
+  - issue: 160
+    title: "Windows-style aliases route to the file-operation commands"
+    kind: live
+    check: "s160_windows_aliases"
+  - issue: 162
+    title: "server shutdown notice maps to a friendly client message"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "network::tests::shutdown_frame_maps_to_the_server_message"
+  - issue: 179
+    title: "tcmd scaffolds client and server plugin templates"
+    kind: unit
+    pkg: "tcmd"
+    target: "bins"
+    filter: "scaffold::tests::cli_scaffold_creates_commented_templates_and_registers_member"
+  - issue: 161
+    title: "srv-core exports run the before/on/after hook chain"
+    kind: unit
+    pkg: "srv-core"
+    target: "lib"
+    filter: "channels::tests::has_channel_handler_runs_registered_after_hook"
+  - issue: 163
+    title: "tcsrvinit supports optional port and portable data dir mode"
+    kind: unit
+    pkg: "srv"
+    target: "bins"
+    filter: "init::tests::port_and_data_dir_merge_and_unknown_mode_is_rejected"
+  - issue: 149
+    title: "project conventions live in AGENTS.md"
+    kind: source
+    file: "AGENTS.md"
+    needle: "conventions"
+  - issue: 150
+    title: "per-issue tests split REPL and TUI scenarios"
+    kind: source
+    file: "crates/tester/src/issue/scenarios.rs"
+    needle: "pub enum Frontend"
+  - issue: 151
+    title: "sweep record for the closed checklist items"
+    kind: source
+    file: "docs/checklist-status.md"
+    needle: "#149-#151"
