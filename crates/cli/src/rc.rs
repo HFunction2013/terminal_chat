@@ -278,6 +278,61 @@ pub fn parse_commands(text: &str, mode: &str) -> Vec<(usize, String)> {
     parse_commands_reporting(text, mode).0
 }
 
+/// Lowest-priority startup defaults declared as comment directives in rc files.
+/// Both directives are order-independent and may appear anywhere in a file.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RcDefaults {
+    /// `# default mode = REPL|TUI|GUI`, normalized to lower case.
+    pub mode: Option<String>,
+    /// `# Initial plugin = <plugin-name>` (e.g. `cli-standard`).
+    pub initial_plugin: Option<String>,
+}
+
+/// Parse directive-shaped comment lines. Returns `Some((key, value))` for the
+/// two recognized directives, `None` for ordinary comments.
+fn directive_parts(line: &str) -> Option<(String, String)> {
+    let body = line.trim().strip_prefix('#')?.trim();
+    let (key, value) = body.split_once('=')?;
+    let key = key.split_whitespace().collect::<Vec<_>>().join(" ").to_ascii_lowercase();
+    if matches!(key.as_str(), "default mode" | "initial plugin") {
+        Some((key, value.trim().to_string()))
+    } else {
+        None
+    }
+}
+
+/// Extract `# default mode` / `# Initial plugin` directives from rc text.
+/// Unknown or invalid directives stay comments, produce a warning, and never
+/// become executable commands. A later valid directive overwrites an earlier one.
+pub fn parse_directives_reporting(text: &str) -> (RcDefaults, Vec<(usize, String)>) {
+    let mut out = RcDefaults::default();
+    let mut warnings = Vec::new();
+    for (idx, raw) in text.lines().enumerate() {
+        let lineno = idx + 1;
+        let Some((key, value)) = directive_parts(raw) else { continue };
+        match key.as_str() {
+            "default mode" => match value.to_ascii_lowercase().as_str() {
+                "repl" => out.mode = Some("repl".to_string()),
+                "tui" => out.mode = Some("tui".to_string()),
+                "gui" => out.mode = Some("gui".to_string()),
+                _ => warnings.push((
+                    lineno,
+                    format!("invalid default mode `{value}` (expected REPL, TUI or GUI)"),
+                )),
+            },
+            "initial plugin" => {
+                if value.is_empty() {
+                    warnings.push((lineno, "invalid Initial plugin: plugin name is empty".into()));
+                } else {
+                    out.initial_plugin = Some(value);
+                }
+            }
+            _ => {}
+        }
+    }
+    (out, warnings)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -442,5 +497,47 @@ setg E 5
         let (cmds, warnings) = parse_commands_reporting(text, "tui");
         assert_eq!(cmds, vec![(4, "setg A 1".to_string())]);
         assert!(warnings.is_empty(), "#Ifx and #If: are plain comments: {warnings:?}");
+    }
+
+    #[test]
+    fn startup_directives_are_order_independent_and_last_wins() {
+        let a = "# default mode = TUI\n# Initial plugin = cli-standard\nnamespace load std\n";
+        let b = "# Initial plugin = cli-standard\n# default mode = TUI\nnamespace load std\n";
+        let (da, wa) = parse_directives_reporting(a);
+        let (db, wb) = parse_directives_reporting(b);
+        assert!(wa.is_empty() && wb.is_empty());
+        assert_eq!(da, db);
+        assert_eq!(da.mode.as_deref(), Some("tui"));
+        assert_eq!(da.initial_plugin.as_deref(), Some("cli-standard"));
+        // Directive comments never leak into the executed command list.
+        assert_eq!(
+            parse_commands(a, "tui"),
+            vec![(3, "namespace load std".to_string())]
+        );
+
+        let (last, warnings) = parse_directives_reporting(
+            "# default mode = REPL\n# default mode = GUI\n# Initial plugin = one\n# Initial plugin = two\n",
+        );
+        assert!(warnings.is_empty());
+        assert_eq!(last.mode.as_deref(), Some("gui"));
+        assert_eq!(last.initial_plugin.as_deref(), Some("two"));
+    }
+
+    #[test]
+    fn startup_directives_accept_spacing_case_and_warn_on_invalid_values() {
+        let (d, w) = parse_directives_reporting(
+            "  #Default   Mode = RePl\n#initial plugin=My-Plugin\n",
+        );
+        assert!(w.is_empty(), "{w:?}");
+        assert_eq!(d.mode.as_deref(), Some("repl"));
+        assert_eq!(d.initial_plugin.as_deref(), Some("My-Plugin"));
+
+        let (d, warnings) = parse_directives_reporting(
+            "# default mode = WEB\n# Initial plugin =   \n# ordinary comment\n",
+        );
+        assert_eq!(d, RcDefaults::default());
+        assert_eq!(warnings.len(), 2);
+        assert!(warnings[0].1.contains("invalid default mode"), "{warnings:?}");
+        assert!(warnings[1].1.contains("Initial plugin"), "{warnings:?}");
     }
 }

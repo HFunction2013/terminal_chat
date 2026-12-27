@@ -8,11 +8,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .map_err(|e| format!("Failed to find symbol 'get_all_plugins': {e}"))?;
     let load_plugin: Symbol<LoadPluginFn> = unsafe { get_cli_core().get(b"load_plugin") }
         .map_err(|e| format!("Failed to find symbol 'load_plugin': {e}"))?;
-    // 默认加载 cli-standard；失败时明确报错而不是静默忽略。
-    let load_res = load_plugin(&"cli_standard".into());
+    // rc header directives have the lowest priority: read them before picking
+    // the initial plugin and front end; explicit CLI flags still win.
+    let rc_defaults = load_rc_defaults();
+    let initial_plugin = initial_plugin_from_rc(&rc_defaults);
+    let dylib = plugin_dylib_name(&initial_plugin);
+    let load_res = load_plugin(&dylib.clone().into());
     if load_res.success != 1 {
         eprintln!(
-            "Failed to load cli_standard: exit_code={} msg={:?}",
+            "Failed to load {initial_plugin} ({dylib}): exit_code={} msg={:?}",
             load_res.exit_code, load_res.msg
         );
     }
@@ -24,9 +28,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .map_err(|e| format!("Failed to find symbol 'mount_namespace': {e}"))?;
     // Report the selected front end to cli-core before rc runs, so runtime `type`
     // gating in `run_command` sees the same front end the rc `#If` filter used.
-    set_core_frontend_mode(frontend_from_args());
-    apply_rc_files(&run_command, &mount_namespace);
-    if std::env::args().any(|a| a == "--gui") {
+    let args: Vec<String> = std::env::args().collect();
+    let frontend = resolve_frontend(&args, rc_defaults.mode.as_deref());
+    set_core_frontend_mode(frontend);
+    apply_rc_files(&run_command, &mount_namespace, frontend);
+    if frontend == "gui" {
         #[cfg(feature = "enable-gui")]
         {
             let wiring = tui::Wiring::load(get_cli_core())?;
@@ -61,7 +67,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // `--auto-connect`：启动后自动连本地回环并补随机昵称（替代原先的 debug 隐式行为）。
     let auto_connect = std::env::args().any(|a| a == "--auto-connect");
     let mut cli = Command::new("tc-cli").no_binary_name(true);
-    let frontend = frontend_from_args();
     let is_active: Option<Symbol<IsNamespaceActiveFn>> =
         unsafe { get_cli_core().get(b"is_namespace_active").ok() };
     let is_active_ref: Option<&IsNamespaceActiveFn> = is_active.as_deref();
@@ -98,8 +103,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
-    // `tc-cli --tui`：edit-tui 框架的全屏聊天界面。
-    if std::env::args().any(|a| a == "--tui") {
+    // `tc-cli --tui` or `# default mode = TUI`: edit-tui full-screen UI.
+    if frontend == "tui" {
         let wiring = tui::Wiring::load(get_cli_core())?;
         register_terminal_hooks(
             tui_terminal_suspend as *const (),

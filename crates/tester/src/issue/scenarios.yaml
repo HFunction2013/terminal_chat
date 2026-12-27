@@ -1250,3 +1250,39 @@ scenarios:
     pkg: "cli"
     target: "bins"
     filter: "gui::imp::tests::arrow_keys_activate_and_cycle_form_completions_in_gui"
+  - issue: 233
+    title: "rc directives are order-independent and last value wins"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "rc::tests::startup_directives_are_order_independent_and_last_wins"
+  - issue: 233
+    title: "rc directive spacing/case and invalid values warn"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "rc::tests::startup_directives_accept_spacing_case_and_warn_on_invalid_values"
+  - issue: 233
+    title: "default rc ships both headers and only namespace load executes"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tests::default_rc_declares_both_order_independent_headers"
+  - issue: 233
+    title: "CLI flags override rc default mode and built-in REPL fallback"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tests::frontend_priority_cli_flags_over_rc_default_over_builtin"
+  - issue: 233
+    title: "initial plugin uses rc value with cli-standard fallback"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tests::initial_plugin_uses_rc_value_with_builtin_fallback"
+  - issue: 233
+    title: "later rc file directives override earlier files"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tests::later_rc_file_defaults_override_earlier_ones"

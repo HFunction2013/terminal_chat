@@ -35,14 +35,17 @@ This guide is for everyday users. After reading it you should be able to connect
 
 ## Startup script (`~/.tcclirc`)
 
-At startup the client loads `cli-standard` and then runs two startup scripts in order: `~/.tcclirc` first, then `./.tcclirc` in the current directory, so a project can override your personal defaults. Each non-empty line is one command; lines starting with `#` are comments.
+At startup the client reads the lowest-priority defaults from `~/.tcclirc` first and then `./.tcclirc` in the current directory (later files win), loads the configured initial plugin (default `cli-standard`), and runs the two startup scripts in order. Each non-empty line is one command; lines starting with `#` are comments.
 
 The first run creates `~/.tcclirc` with:
 
 ```
-# terminal_chat startup commands
+# default mode = REPL
+# Initial plugin = cli-standard
 namespace load std
 ```
+
+The two header directives are order-independent (they may be swapped or placed anywhere in either rc file). `# default mode = REPL|TUI|GUI` selects the front end only when neither `--gui` nor `--tui` was passed on the command line, so the rc setting has the lowest priority and explicit CLI flags win. `# Initial plugin = <plugin>` selects which plugin code is loaded first (hyphens map to the plugin dylib name); it falls back to `cli-standard` when omitted. If both rc files set the same directive, the later file (`./.tcclirc`) wins; an invalid value prints a warning and is ignored, and directive comments are never executed as commands.
 
 The client no longer mounts the `std` namespace implicitly: it is mounted by that line. If you delete the line, `std` commands stay unavailable until you run `namespace load std` yourself — that is the intended way to start with a minimal command set and load only the plugins you want. Every other line is executed as a normal command, one command per line: there is no `\` continuation and `#` only starts a comment at the beginning of a line (a `#` in the middle belongs to the command's arguments). A failing line prints `<file>:<line>: <command> (<message>)` to stderr and startup continues with the next line, so a typo in a project `./.tcclirc` never locks you out of the client.
 
@@ -172,7 +175,7 @@ Set `setg PORTABLE yes` to keep the client data directory (logs, rc, translation
 
 ## Startup rc file
 
-The default rc file starts with `# Initial plugin = cli-standard` followed by `namespace load std`; without a `namespace load` entry no plugin is mounted. `#If <expr>` gates the next command or brace block. Expressions combine the atoms `mode=repl`, `mode=tui`, `mode=gui` and `mode=ui` (`ui` matches the TUI and the GUI together) with the operators `Not`, `And`, `Xor`, `Or` and parentheses; everything is case-sensitive (`Not`, `And`, `Xor`, `Or`, lowercase `mode` and lowercase mode names). Precedence is `Not` > `And` > `Xor` > `Or`, and binary operators are left-associative. A malformed expression prints a `file:line` warning and skips the gated command. `{ ... }` groups commands (multi-line blocks open and close on their own lines). Release archives include this default `.tcclirc`.
+The default rc file starts with `# default mode = REPL` and `# Initial plugin = cli-standard` (in either order) followed by `namespace load std`; without a `namespace load` entry no plugin is mounted. The header directives are lowest-priority defaults: explicit `--gui`/`--tui` flags override `# default mode`, `./.tcclirc` overrides `~/.tcclirc`, and the built-in fallbacks are REPL and `cli-standard`. `#If <expr>` gates the next command or brace block. Expressions combine the atoms `mode=repl`, `mode=tui`, `mode=gui` and `mode=ui` (`ui` matches the TUI and the GUI together) with the operators `Not`, `And`, `Xor`, `Or` and parentheses; everything is case-sensitive (`Not`, `And`, `Xor`, `Or`, lowercase `mode` and lowercase mode names). Precedence is `Not` > `And` > `Xor` > `Or`, and binary operators are left-associative. A malformed expression prints a `file:line` warning and skips the gated command. `{ ... }` groups commands (multi-line blocks open and close on their own lines). Release archives include this default `.tcclirc`.
 
 ## Project links
 

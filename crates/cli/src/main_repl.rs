@@ -243,19 +243,64 @@ fn prepare_startup() -> String {
 }
 
 /// 输出指定 shell 的补全脚本（bash/zsh/fish/powershell/elvish）。
-/// 默认启动脚本内容：首行声明初始插件，随后显式挂载 `std` 命名空间。
-const DEFAULT_RC: &str = "# Initial plugin = cli-standard\nnamespace load std\n";
+/// Default startup script: two order-independent default headers followed by
+/// the explicit `std` namespace mount.
+const DEFAULT_RC: &str =
+    "# default mode = REPL\n# Initial plugin = cli-standard\nnamespace load std\n";
 
-/// 启动脚本路径：`~/.tcclirc` 与当前目录 `.tcclirc`，按此顺序执行。
-/// Front end selected by the command-line flags: `--gui`, `--tui`, else REPL.
-fn frontend_from_args() -> &'static str {
-    if std::env::args().any(|a| a == "--gui") {
+/// Resolve the front end with explicit CLI flags first, then the rc default
+/// mode (lowest-priority user setting), then the built-in REPL fallback.
+fn resolve_frontend(args: &[String], rc_mode: Option<&str>) -> &'static str {
+    if args.iter().any(|a| a == "--gui") {
         "gui"
-    } else if std::env::args().any(|a| a == "--tui") {
+    } else if args.iter().any(|a| a == "--tui") {
         "tui"
-    } else {
+    } else if args.iter().any(|a| a == "completion") {
+        // Shell-completion generation is a non-interactive command; an rc
+        // default mode must not launch a windowed front end for it.
         "repl"
+    } else {
+        match rc_mode {
+            Some("gui") => "gui",
+            Some("tui") => "tui",
+            _ => "repl",
+        }
     }
+}
+
+/// Initial plugin directive value, or the built-in `cli-standard` fallback.
+fn initial_plugin_from_rc(defaults: &rc::RcDefaults) -> String {
+    defaults.initial_plugin.clone().unwrap_or_else(|| "cli-standard".to_string())
+}
+
+/// Plugin manifest names use hyphens (`cli-standard`); dylib names use underscores.
+fn plugin_dylib_name(plugin: &str) -> String {
+    plugin.trim().replace('-', "_")
+}
+
+/// Read the lowest-priority startup defaults from `~/.tcclirc` then
+/// `./.tcclirc`; for both directives the later valid occurrence wins.
+fn merge_rc_defaults(into: &mut rc::RcDefaults, next: rc::RcDefaults) {
+    if next.mode.is_some() {
+        into.mode = next.mode;
+    }
+    if next.initial_plugin.is_some() {
+        into.initial_plugin = next.initial_plugin;
+    }
+}
+
+fn load_rc_defaults() -> rc::RcDefaults {
+    ensure_default_rc();
+    let mut defaults = rc::RcDefaults::default();
+    for path in rc_paths() {
+        let Ok(text) = std::fs::read_to_string(&path) else { continue };
+        let (parsed, warnings) = rc::parse_directives_reporting(&text);
+        for (lineno, warning) in warnings {
+            eprintln!("{}:{}: {warning}", path.display(), lineno);
+        }
+        merge_rc_defaults(&mut defaults, parsed);
+    }
+    defaults
 }
 
 /// Whether a command's YAML `type` list includes `frontend`.
@@ -381,12 +426,15 @@ fn set_core_frontend_mode(frontend: &str) {
     }
 }
 
-fn apply_rc_files(run_command: &Symbol<RunCommandFn>, mount_namespace: &Symbol<MountNamespaceFn>) {
+fn apply_rc_files(
+    run_command: &Symbol<RunCommandFn>,
+    mount_namespace: &Symbol<MountNamespaceFn>,
+    mode: &str,
+) {
     ensure_default_rc();
     set_startup_state(true);
     // `mode=tui` matches only the TUI, `mode=gui` only the GUI, and `mode=ui`
     // matches both windowed front ends.
-    let mode = frontend_from_args();
     for path in rc_paths() {
         let Ok(text) = std::fs::read_to_string(&path) else { continue };
         let (commands, warnings) = rc::parse_commands_reporting(&text, mode);

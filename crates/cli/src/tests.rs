@@ -23,6 +23,70 @@ status away # not a comment
 }
 
 #[test]
+fn default_rc_declares_both_order_independent_headers() {
+    let text = include_str!("../../../examples/default.tcclirc");
+    assert_eq!(text, DEFAULT_RC, "packaged example must match the seeded default rc");
+    let (defaults, warnings) = rc::parse_directives_reporting(text);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_eq!(defaults.mode.as_deref(), Some("repl"));
+    assert_eq!(defaults.initial_plugin.as_deref(), Some("cli-standard"));
+    // Header comments are not executable; only namespace load std remains.
+    assert_eq!(rc_commands(text, "repl"), vec![(3, "namespace load std".to_string())]);
+
+    // Swapping the two header lines yields the same defaults and commands.
+    let swapped = "# Initial plugin = cli-standard\n# default mode = REPL\nnamespace load std\n";
+    assert_eq!(rc::parse_directives_reporting(swapped).0, defaults);
+    assert_eq!(rc_commands(swapped, "repl"), rc_commands(text, "repl"));
+}
+
+#[test]
+fn frontend_priority_cli_flags_over_rc_default_over_builtin() {
+    let args = |items: &[&str]| items.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    assert_eq!(resolve_frontend(&args(&["tccli"]), None), "repl");
+    assert_eq!(resolve_frontend(&args(&["tccli"]), Some("tui")), "tui");
+    assert_eq!(resolve_frontend(&args(&["tccli"]), Some("gui")), "gui");
+    assert_eq!(resolve_frontend(&args(&["tccli", "--tui"]), Some("gui")), "tui");
+    assert_eq!(resolve_frontend(&args(&["tccli", "--gui"]), Some("tui")), "gui");
+    // Non-interactive completion generation ignores the rc default mode unless
+    // the user explicitly passed a frontend flag.
+    assert_eq!(resolve_frontend(&args(&["tccli", "completion", "bash"]), Some("gui")), "repl");
+    assert_eq!(
+        resolve_frontend(&args(&["tccli", "--gui", "completion", "bash"]), Some("tui")),
+        "gui"
+    );
+}
+
+#[test]
+fn later_rc_file_defaults_override_earlier_ones() {
+    let mut merged = rc::RcDefaults {
+        mode: Some("repl".to_string()),
+        initial_plugin: Some("cli-standard".to_string()),
+    };
+    merge_rc_defaults(
+        &mut merged,
+        rc::RcDefaults { mode: Some("tui".to_string()), initial_plugin: None },
+    );
+    assert_eq!(merged.mode.as_deref(), Some("tui"));
+    assert_eq!(merged.initial_plugin.as_deref(), Some("cli-standard"));
+    merge_rc_defaults(
+        &mut merged,
+        rc::RcDefaults { mode: None, initial_plugin: Some("example".to_string()) },
+    );
+    assert_eq!(merged.mode.as_deref(), Some("tui"));
+    assert_eq!(merged.initial_plugin.as_deref(), Some("example"));
+}
+
+#[test]
+fn initial_plugin_uses_rc_value_with_builtin_fallback() {
+    let empty = rc::RcDefaults::default();
+    assert_eq!(initial_plugin_from_rc(&empty), "cli-standard");
+    let custom = rc::RcDefaults { mode: None, initial_plugin: Some("example-plugin".to_string()) };
+    assert_eq!(initial_plugin_from_rc(&custom), "example-plugin");
+    assert_eq!(plugin_dylib_name("cli-standard"), "cli_standard");
+    assert_eq!(plugin_dylib_name("example-plugin"), "example_plugin");
+}
+
+#[test]
 fn command_yaml_is_filtered_for_the_active_frontend() {
     let yaml = r#"commands:
   - name: repl-only

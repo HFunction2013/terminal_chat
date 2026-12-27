@@ -116,6 +116,8 @@ pub mod issue_230;
 pub mod issue_231;
 #[path = "232-tracked.rs"]
 pub mod issue_232;
+#[path = "233-tracked.rs"]
+pub mod issue_233;
 pub mod loglevel;
 pub mod plugin_search_dirs;
 pub mod rc_parser;

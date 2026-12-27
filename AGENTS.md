@@ -46,8 +46,11 @@ conventions and known pitfalls that are easy to rediscover the hard way.
   lists use the same `repl`/`tui`/`gui`/`ui` items (`ui` cannot be mixed with `tui`/`gui`) and
   are enforced at runtime by cli-core for dispatch and completion as well as by cmd-gen's
   `enable-tui` compile gate. A failing line reports `file:line: command (message)` and execution continues.
-  `~/.tcclirc` is read first, then `./.tcclirc` (later wins). The seeded file only contains
-  `namespace load std`; std is no longer mounted implicitly.
+  `~/.tcclirc` is read first, then `./.tcclirc` (later wins). The seeded file contains the
+  order-independent lowest-priority header directives `# default mode = REPL` and
+  `# Initial plugin = cli-standard`, followed by `namespace load std`; std is no longer mounted
+  implicitly. Explicit `--gui`/`--tui` CLI flags override the rc default mode; invalid directive
+  values warn and are ignored, and directive comments never execute as commands.
 
 ## Workflow rules
 
