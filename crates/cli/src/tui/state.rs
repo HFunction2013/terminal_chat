@@ -979,14 +979,20 @@ impl App {
         self.refocus_input = true;
     }
 
-    /// 在候选列表中循环切换高亮下标。
+    /// 在候选列表中循环切换高亮下标。列表尚未激活时首下选首项、首上选末项，
+    /// 之后按方向循环；激活状态由本函数统一维护，调用方无需预先设置。
     pub(crate) fn cycle_completion(&mut self, delta: isize) {
         let n = self.completions.len();
         if n == 0 {
             return;
         }
-        self.comp_idx =
-            if delta > 0 { (self.comp_idx + 1) % n } else { (self.comp_idx + n - 1) % n };
+        if !self.completion_active {
+            self.completion_active = true;
+            self.comp_idx = if delta > 0 { 0 } else { n - 1 };
+        } else {
+            self.comp_idx =
+                if delta > 0 { (self.comp_idx + 1) % n } else { (self.comp_idx + n - 1) % n };
+        }
         self.clamp_completion_scroll();
     }
 

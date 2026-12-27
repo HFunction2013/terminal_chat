@@ -1226,3 +1226,27 @@ scenarios:
     pkg: "cli"
     target: "bins"
     filter: "tui::tests::connect_form_shows_all_fields_and_submits_settings"
+  - issue: 232
+    title: "TUI prompt arrows activate and cycle completions"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::arrow_keys_activate_and_cycle_prompt_completions"
+  - issue: 232
+    title: "TUI form arrows activate and cycle completions"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::arrow_keys_activate_and_cycle_form_completions"
+  - issue: 232
+    title: "GUI prompt arrows activate and cycle completions"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "gui::imp::tests::arrow_keys_activate_and_cycle_prompt_completions_in_gui"
+  - issue: 232
+    title: "GUI form arrows activate and cycle completions"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "gui::imp::tests::arrow_keys_activate_and_cycle_form_completions_in_gui"

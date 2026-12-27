@@ -23,7 +23,7 @@ All four screenshots below come from one live session: `alice` and `bob` in the 
 | --- | --- |
 | <img src="docs/images/tui-history.png" alt="TUI history popup" width="100%"> | <img src="docs/images/gui.png" alt="GUI" width="100%"> |
 
-The GUI draws the same menu bar, sidebar, chat log, input line and status bar as the TUI — every region that the TUI paints with its own widgets is a native window control here, and the key bindings (`Shift+↑`/`Shift+↓` history, `↑`/`↓` completion, `Tab`, `Enter`, `Esc`) behave identically.
+The GUI draws the same menu bar, sidebar, chat log, input line and status bar as the TUI — every region that the TUI paints with its own widgets is a native window control here, and the key bindings (`Shift+↑`/`Shift+↓` history, `↑`/`↓` completion, `Tab`, `Enter`, `Esc`) behave identically. The first `↓` in an inactive completion list highlights the first candidate and the first `↑` highlights the last one, then both wrap while the highlight follows the scroll window.
 
 ## Quick start
 

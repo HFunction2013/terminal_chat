@@ -15,11 +15,9 @@ fn draw(
     let hovering_suggestions = !app.completions.is_empty() && ctx.hover_in_classname("suggestions");
     if app.dialog.is_none() && hovering_suggestions {
         if wheel.y < 0 {
-            app.completion_active = true;
             app.cycle_completion(-1);
             ctx.set_input_consumed();
         } else if wheel.y > 0 {
-            app.completion_active = true;
             app.cycle_completion(1);
             ctx.set_input_consumed();
         }
@@ -563,12 +561,10 @@ fn draw_input(
         if let Some(key) = ctx.keyboard_input() {
             match resolve_input_action(key, !app.completions.is_empty()) {
                 InputAction::CompletionPrev => {
-                    app.completion_active = true;
                     app.cycle_completion(-1);
                     ctx.set_input_consumed();
                 }
                 InputAction::CompletionNext => {
-                    app.completion_active = true;
                     app.cycle_completion(1);
                     ctx.set_input_consumed();
                 }

@@ -53,7 +53,7 @@ If your build has no GUI (plain `tccli`), `--gui` prints `GUI support is not com
 | Input | Effect |
 | --- | --- |
 | Enter | Run the typed command; in a dialog, advance to the next field (or submit from the last) |
-| ↑ / ↓ | Move through the completion list, or through the sidebar while it holds the keyboard |
+| ↑ / ↓ | Move through the completion list (first `↓` highlights the first candidate, first `↑` the last, then wraps), or through the sidebar while it holds the keyboard |
 | Shift+↑ / Shift+↓ | Walk the command history (same ring as the REPL) |
 | Tab | Accept the highlighted completion; in a dialog without candidates, focus the next field (`Shift+Tab` previous) |
 | Esc | Close the completion floater; in a dialog, cancel |
@@ -68,7 +68,7 @@ The sidebar takes the keyboard when you click one of its entries: the clicked ro
 ## Behaviour shared with the terminal front-ends
 
 - Both front-ends drive the same state machine (`tui::App` + `tui::Wiring` + `App::pump`): commands, completion sources, menu actions, sidebar actions, forms, confirmations and pushes are handled by one implementation, not two.
-- The command history is the same `.tcclihistory` file the REPL and the TUI use: `Shift+↑`/`Shift+↓` walk it, `history` lists it, `history <N>` / `history search <keyword>` filter it, `history clear` empties both the ring and the file, and `setg HISTORY_FILE <path>` switches the file on the fly. `↑`/`↓` stay bound to completion, so the two popups never fight over the arrow keys.
+- The command history is the same `.tcclihistory` file the REPL and the TUI use: `Shift+↑`/`Shift+↓` walk it, `history` lists it, `history <N>` / `history search <keyword>` filter it, `history clear` empties both the ring and the file, and `setg HISTORY_FILE <path>` switches the file on the fly. `↑`/`↓` stay bound to completion, so the two popups never fight over the arrow keys. The first `↓` activates the list on the first candidate rather than skipping it, and the first `↑` activates it on the last candidate; in form dialogs the same arrows highlight candidates inside the focused field.
 - Commands are dispatched through the same core router, so aliases, namespaces, forms and every option (`setg LANGUAGE`, `QUIET`, …) behave identically.
 - `Tab` (and clicking a completion candidate) inserts the accepted completion plus a trailing space and puts the cursor at the end of the line, ready for the next argument; the same cursor-at-end rule applies after `Shift+↑`/`Shift+↓`, prefill actions and sidebar inserts.
 - Startup scripts (`~/.tcclirc`, then `./.tcclirc`) run before the window appears.

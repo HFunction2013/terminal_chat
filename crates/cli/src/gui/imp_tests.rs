@@ -787,3 +787,84 @@
                 );
             }
         }
+
+        unsafe extern "C" fn stub_three_commands(
+            out: Out<'_, safer_ffi::vec::Vec<safer_ffi::String>>,
+        ) -> cli_core_types::Result {
+            let rows: Vec<safer_ffi::String> =
+                ["connect", "copyright", "copy"].iter().map(|s| (*s).into()).collect();
+            out.write(rows.into());
+            cli_core_types::Result::success()
+        }
+
+        /// #232: Up/Down activate the prompt completion list without skipping
+        /// candidate 0; the first Up selects the last candidate and wraps follow.
+        #[test]
+        fn arrow_keys_activate_and_cycle_prompt_completions_in_gui() {
+            let mut gui = gui();
+            gui.app.list_commands = Some(stub_three_commands);
+            gui.app.input = "co".into();
+            let ctx = egui::Context::default();
+            let _ = ctx.run(raw_input(Vec::new()), |ctx| gui.frame(ctx));
+            assert_eq!(gui.app.completions.len(), 3);
+            assert!(!gui.app.completion_active);
+
+            press(&ctx, &mut gui, egui::Modifiers::NONE, egui::Key::ArrowDown);
+            assert!(gui.app.completion_active, "Down activates the completion list");
+            assert_eq!(gui.app.comp_idx, 0, "first Down highlights the first candidate");
+            press(&ctx, &mut gui, egui::Modifiers::NONE, egui::Key::ArrowDown);
+            assert_eq!(gui.app.comp_idx, 1, "second Down advances one item");
+            press(&ctx, &mut gui, egui::Modifiers::NONE, egui::Key::ArrowUp);
+            assert_eq!(gui.app.comp_idx, 0, "Up walks back one item");
+            press(&ctx, &mut gui, egui::Modifiers::NONE, egui::Key::ArrowUp);
+            assert_eq!(gui.app.comp_idx, 2, "Up wraps to the last candidate");
+            press(&ctx, &mut gui, egui::Modifiers::NONE, egui::Key::ArrowDown);
+            assert_eq!(gui.app.comp_idx, 0, "Down wraps to the first candidate");
+
+            press(&ctx, &mut gui, egui::Modifiers::NONE, egui::Key::Escape);
+            assert!(!gui.app.completion_active, "Escape closes selection");
+            press(&ctx, &mut gui, egui::Modifiers::NONE, egui::Key::ArrowUp);
+            assert!(gui.app.completion_active, "Up reactivates the completion list");
+            assert_eq!(gui.app.comp_idx, 2, "reactivating with Up selects the last candidate");
+        }
+
+        /// #232: form dialog arrows must highlight the candidate, and Tab accepts
+        /// the highlighted first candidate after a fresh first Down.
+        #[test]
+        fn arrow_keys_activate_and_cycle_form_completions_in_gui() {
+            let mut gui = gui();
+            gui.app.members = vec![
+                "alice".to_string().into(),
+                "bob".to_string().into(),
+                "carol".to_string().into(),
+            ];
+            let field = crate::tui::FormField {
+                label: "Member:".into(),
+                required: true,
+                secret: false,
+                kind: crate::tui::FieldKind::Member,
+                flag: String::new(),
+                split: false,
+            };
+            let spec = crate::tui::FormSpec {
+                title: "Message".into(),
+                cmd: "msg".into(),
+                prefill: "msg ".into(),
+                fields: vec![field],
+            };
+            gui.app.open_form(&spec);
+            let ctx = egui::Context::default();
+            let _ = ctx.run(raw_input(Vec::new()), |ctx| gui.frame(ctx));
+            assert_eq!(gui.app.completions.len(), 3);
+            assert!(!gui.app.completion_active);
+
+            press(&ctx, &mut gui, egui::Modifiers::NONE, egui::Key::ArrowDown);
+            assert!(gui.app.completion_active, "Down highlights a form candidate");
+            assert_eq!(gui.app.comp_idx, 0, "first Down in a form selects candidate 0");
+            let first = gui.app.completions[0].clone();
+            press(&ctx, &mut gui, egui::Modifiers::NONE, egui::Key::Tab);
+            let Some(crate::tui::Dialog::Form(form)) = gui.app.dialog.as_ref() else {
+                panic!("form stays open")
+            };
+            assert_eq!(form.values[0], first, "Tab accepts the highlighted first candidate");
+        }

@@ -316,11 +316,9 @@
                 self.cursor_to_end = true;
             }
             if key(ctx, egui::Modifiers::NONE, egui::Key::ArrowUp) {
-                self.app.completion_active = true;
                 self.app.cycle_completion(-1);
             }
             if key(ctx, egui::Modifiers::NONE, egui::Key::ArrowDown) {
-                self.app.completion_active = true;
                 self.app.cycle_completion(1);
             }
             if key(ctx, egui::Modifiers::NONE, egui::Key::Tab) && !self.app.completions.is_empty() {

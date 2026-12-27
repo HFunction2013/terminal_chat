@@ -17,7 +17,7 @@ After entering the TUI (`cargo run -p cli -- --tui`), the interface is split int
 | --- | --- |
 | `Enter` | Run the command in the input box; accept the highlighted candidate when the completion popup is active; confirm in a popup |
 | `Tab` | Accept the highlighted completion candidate and fill it into the input box |
-| `↑` / `↓` | Move between completion candidates only |
+| `↑` / `↓` | Move between completion candidates only: the first `↓` highlights the first candidate, the first `↑` highlights the last, and repeated presses wrap around |
 | `Shift+↑` / `Shift+↓` | Walk the command history |
 | `Esc` | Close the current popup / overlay |
 | `F10` | Open the top menu |
@@ -47,6 +47,7 @@ Parameterized commands open a unified parameter form when you are not in command
 
 - All fields are visible and editable in one popup; commands without a hand-written form get an automatic form from their `commands.yaml` arguments (value-taking positionals and `--option` flags; boolean `set_true` flags are not fields). Multi-word commands such as `ui component remove` open when typed without trailing arguments.
 - `Enter` advances to the next field (or submits from the last field); a missing required field keeps the dialog open and focuses that field. `Esc` cancels.
+- `↑` / `↓` highlight completion candidates inside the focused field (the first `↓` selects the first candidate, the first `↑` selects the last, then both cycle with the highlight visible).
 - `Tab` accepts the highlighted completion when candidates are open, otherwise moves focus to the next field; `Shift+Tab` moves to the previous field. Click a field to focus it directly.
 - Fields marked secret (password) do not echo input.
 - The `connect` form (opened by `/connect` when connection settings are incomplete, or the Connection menu item) shows server, nickname, certificate verification and CA certificate in one dialog, prefilled from the current options; `VERIFY_SERVER_CERTIFICATE` defaults to `off`.

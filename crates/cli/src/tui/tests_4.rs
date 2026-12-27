@@ -823,3 +823,116 @@
         assert!(menu_item_visible(&run("tui component add sidebar"), true, true, true));
         assert!(menu_item_visible(&run("about"), false, false, true));
     }
+
+    /// #232: Up/Down must activate the completion list without skipping the
+    /// first candidate: first Down highlights candidate 0, first Up highlights
+    /// the last one, and Tab accepts the highlighted candidate.
+    #[cfg(debug_assertions)]
+    #[test]
+    fn arrow_keys_activate_and_cycle_prompt_completions() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        set_session(None);
+        set_global(None);
+        let mut tui = Tui::new().unwrap();
+        tui.set_size(Size { width: 100, height: 30 });
+        let mut app = App::new();
+        stub_command_table(&mut app);
+        *STUB_COMMANDS.lock().unwrap() =
+            vec!["connect".to_string(), "copyright".to_string(), "copy".to_string()];
+        let groups = builtin_groups();
+        app.input = "co".to_string();
+        draw(
+            &mut tui,
+            Some(Input::Resize(Size { width: 100, height: 30 })),
+            &mut app,
+            &STUB_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &STUB_RUN, &STUB_DRAIN, &groups);
+        }
+        let n = app.completions.len();
+        assert_eq!(n, 3, "candidates: {:?}", app.completions);
+        assert!(!app.completion_active, "popup starts inactive");
+
+        let key = |tui: &mut Tui, app: &mut App, code: InputKey| {
+            draw(tui, Some(Input::Keyboard(code)), app, &STUB_RUN, &STUB_DRAIN, &groups);
+            while tui.needs_settling() {
+                draw(tui, None, app, &STUB_RUN, &STUB_DRAIN, &groups);
+            }
+        };
+        key(&mut tui, &mut app, vk::DOWN);
+        assert!(app.completion_active, "Down activates the popup");
+        assert_eq!(app.comp_idx, 0, "first Down must highlight the first candidate");
+        key(&mut tui, &mut app, vk::DOWN);
+        assert_eq!(app.comp_idx, 1, "second Down advances");
+        key(&mut tui, &mut app, vk::UP);
+        assert_eq!(app.comp_idx, 0, "Up walks back");
+        key(&mut tui, &mut app, vk::UP);
+        assert_eq!(app.comp_idx, n - 1, "Up wraps to the last candidate");
+        key(&mut tui, &mut app, vk::DOWN);
+        assert_eq!(app.comp_idx, 0, "Down wraps to the first candidate");
+
+        key(&mut tui, &mut app, vk::ESCAPE);
+        assert!(!app.completion_active, "Escape closes selection");
+        key(&mut tui, &mut app, vk::UP);
+        assert!(app.completion_active, "Up reactivates the popup");
+        assert_eq!(app.comp_idx, n - 1, "reactivating with Up selects the last candidate");
+
+        // Tab accepts candidate 0 after a fresh first Down (not candidate 1).
+        key(&mut tui, &mut app, vk::ESCAPE);
+        key(&mut tui, &mut app, vk::DOWN);
+        let first = app.completions[0].clone();
+        key(&mut tui, &mut app, vk::TAB);
+        assert_eq!(app.input, format!("{first} "), "Tab accepts the highlighted first candidate");
+    }
+
+    /// #232: arrow keys inside a form field must highlight candidates too.
+    #[cfg(debug_assertions)]
+    #[test]
+    fn arrow_keys_activate_and_cycle_form_completions() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        set_session(None);
+        set_global(None);
+        let mut tui = Tui::new().unwrap();
+        tui.set_size(Size { width: 100, height: 30 });
+        let mut app = App::new();
+        app.members = vec![
+            "alice".to_string().into(),
+            "bob".to_string().into(),
+            "carol".to_string().into(),
+        ];
+        let mut field = stub_field(true, false);
+        field.label = "Member:".into();
+        field.kind = FieldKind::Member;
+        app.open_form(&stub_spec("msg", "msg ", vec![field]));
+        let groups = builtin_groups();
+        draw(
+            &mut tui,
+            Some(Input::Resize(Size { width: 100, height: 30 })),
+            &mut app,
+            &STUB_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &STUB_RUN, &STUB_DRAIN, &groups);
+        }
+        assert_eq!(app.completions.len(), 3);
+        assert!(!app.completion_active);
+
+        let key = |tui: &mut Tui, app: &mut App, code: InputKey| {
+            draw(tui, Some(Input::Keyboard(code)), app, &STUB_RUN, &STUB_DRAIN, &groups);
+            while tui.needs_settling() {
+                draw(tui, None, app, &STUB_RUN, &STUB_DRAIN, &groups);
+            }
+        };
+        key(&mut tui, &mut app, vk::DOWN);
+        assert!(app.completion_active, "Down highlights the form candidate");
+        assert_eq!(app.comp_idx, 0, "first Down in a form selects candidate 0");
+        let first = app.completions[0].clone();
+        key(&mut tui, &mut app, vk::TAB);
+        let Some(Dialog::Form(form)) = app.dialog.as_ref() else { panic!("form stays open") };
+        assert_eq!(form.values[0], first, "Tab accepts the highlighted first candidate");
+    }

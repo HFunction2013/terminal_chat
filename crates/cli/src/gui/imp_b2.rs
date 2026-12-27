@@ -218,6 +218,7 @@
                 });
             if let Some(idx) = hovered {
                 self.app.comp_idx = idx;
+                self.app.completion_active = true;
             }
             if let Some(idx) = picked {
                 self.app.comp_idx = idx;
@@ -251,11 +252,9 @@
                 ctx.input_mut(|i| i.consume_key(modifiers, k))
             };
             if key(ctx, egui::Modifiers::NONE, egui::Key::ArrowUp) {
-                self.app.completion_active = true;
                 self.app.cycle_completion(-1);
             }
             if key(ctx, egui::Modifiers::NONE, egui::Key::ArrowDown) {
-                self.app.completion_active = true;
                 self.app.cycle_completion(1);
             }
             if key(ctx, egui::Modifiers::SHIFT, egui::Key::Tab) {

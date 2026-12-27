@@ -641,9 +641,34 @@
     }
 
     #[test]
+    fn completion_arrows_activate_first_down_and_last_up() {
+        let mut app = App::new();
+        app.completions = vec!["a".to_string(), "b".to_string(), "c".to_string()];
+        // Inactive list: first Down selects the first candidate, not the second.
+        app.cycle_completion(1);
+        assert!(app.completion_active);
+        assert_eq!(app.comp_idx, 0);
+        app.cycle_completion(1);
+        assert_eq!(app.comp_idx, 1);
+        app.cycle_completion(-1);
+        assert_eq!(app.comp_idx, 0);
+        // Inactive list: first Up selects the last candidate.
+        app.completion_active = false;
+        app.cycle_completion(-1);
+        assert!(app.completion_active);
+        assert_eq!(app.comp_idx, 2);
+        // Active list wraps in both directions.
+        app.cycle_completion(1);
+        assert_eq!(app.comp_idx, 0);
+        app.cycle_completion(-1);
+        assert_eq!(app.comp_idx, 2);
+    }
+
+    #[test]
     fn completion_window_follows_highlight_down() {
         let mut app = App::new();
         app.completions = (0..8).map(|i| format!("c{i}")).collect();
+        app.completion_active = true;
         // 下移到第 6 项（idx 5），窗口平移到 1。
         for _ in 0..5 {
             app.cycle_completion(1);
@@ -662,6 +687,7 @@
     fn completion_window_follows_highlight_up() {
         let mut app = App::new();
         app.completions = (0..8).map(|i| format!("c{i}")).collect();
+        app.completion_active = true;
         app.comp_idx = 7;
         app.comp_scroll = 3;
         // 上移到 idx 2：高亮落出窗口顶部，窗口回卷到 2。

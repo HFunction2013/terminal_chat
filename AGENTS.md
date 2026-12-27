@@ -87,6 +87,11 @@ conventions and known pitfalls that are easy to rediscover the hard way.
 - Completion candidates reuse the existing sidebar/core snapshot (member names, plugin names,
   namespaces); do not rebuild a separate candidate source and do not fall back to
   `NoCompletion` for those cases.
+- `App::cycle_completion` owns completion activation for TUI prompt, TUI form fields and both
+  GUI paths: inactive first Down highlights candidate 0, inactive first Up highlights the last
+  candidate, and later presses wrap with `comp_scroll` following. Never pre-set
+  `completion_active` before calling it; keep real key-dispatch regression tests for prompt and
+  form dialogs in both TUI and GUI.
 - Network encryption lives in the shared send path: the handshake is plaintext with ephemeral
   X25519 keys, then all frames are AES-256-GCM. Plugins never encrypt or touch plaintext on
   the wire themselves. `VERIFY_SERVER_CERTIFICATE` (default off) enables server X.509
