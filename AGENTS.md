@@ -83,6 +83,7 @@ conventions and known pitfalls that are easy to rediscover the hard way.
   double click activates the section action (GUI must test `double_clicked()` before
   `clicked()`); the GUI status-bar `N [count]` badge is right-aligned and toggles the
   notification bar.
+- Command forms are unified multi-field dialogs: all fields are painted in one popup (TUI and GUI), every command with value-taking arguments gets an automatic form derived from `commands.yaml` unless a hand-written spec overrides it, and nested command paths must match in the form registry. Do not reintroduce single-field staged dialogs; `connect` uses its four-field form (server, nickname, verify certificate, CA certificate).
 - Completion candidates reuse the existing sidebar/core snapshot (member names, plugin names,
   namespaces); do not rebuild a separate candidate source and do not fall back to
   `NoCompletion` for those cases.

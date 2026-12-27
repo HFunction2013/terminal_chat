@@ -145,6 +145,10 @@ pub(crate) struct FormField {
     pub(crate) secret: bool,
     /// 字段类别：决定补全候选来源（命令名 / 成员 / 远端路径 / 本地路径）。
     pub(crate) kind: FieldKind,
+    /// 自动生成表单使用的命令行选项名（如 `--target`）；空串表示位置参数。
+    pub(crate) flag: String,
+    /// 是否把空白分隔的多值拆成多个 argv 参数。
+    pub(crate) split: bool,
 }
 
 /// 输入字段的补全类别。
@@ -283,6 +287,8 @@ fn reg_spec_to_spec(rs: ui_registry::RegFormSpec) -> FormSpec {
                 required: f.required,
                 secret: f.secret,
                 kind: reg_field_kind(f.kind),
+                flag: f.flag,
+                split: f.split,
             })
             .collect(),
     }
@@ -294,14 +300,16 @@ fn registry_form_spec(
     argv: &[String],
     form_fn: Option<&ui_registry::GetFormSpecFn>,
 ) -> Option<FormSpec> {
-    if let Some(two) = argv.first_chunk::<2>() {
-        let compound = format!("{} {}", two[0], two[1]);
-        if let Some(rs) = ui_registry::fetch_form_spec(&compound, form_fn) {
+    // Try the longest command path first so nested three-word commands
+    // (`ui component remove`) resolve before their parents (`ui component`).
+    let max = argv.len().min(4);
+    for n in (1..=max).rev() {
+        let candidate = argv[..n].join(" ");
+        if let Some(rs) = ui_registry::fetch_form_spec(&candidate, form_fn) {
             return Some(reg_spec_to_spec(rs));
         }
     }
-    let first = argv.first()?;
-    ui_registry::fetch_form_spec(first, form_fn).map(reg_spec_to_spec)
+    None
 }
 
 /// 注册表菜单动作 → 宿主动作；表单动作按需经查询钩子补全规格。

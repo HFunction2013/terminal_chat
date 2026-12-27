@@ -239,7 +239,6 @@
             match kind {
                 DialogKind::Info => self.dialog_info(ctx),
                 DialogKind::Confirm => self.dialog_confirm(ctx),
-                DialogKind::Connect => self.dialog_connect(ctx),
                 DialogKind::Form => self.dialog_form(ctx),
             }
         }
@@ -259,21 +258,37 @@
                 self.app.completion_active = true;
                 self.app.cycle_completion(1);
             }
-            if key(ctx, egui::Modifiers::NONE, egui::Key::Tab) && !self.app.completions.is_empty() {
-                self.app.accept_completion();
+            if key(ctx, egui::Modifiers::SHIFT, egui::Key::Tab) {
+                if kind == DialogKind::Form {
+                    crate::tui::form_move_focus(&mut self.app, -1);
+                }
+            } else if key(ctx, egui::Modifiers::NONE, egui::Key::Tab) {
+                if kind == DialogKind::Form && self.app.completions.is_empty() {
+                    crate::tui::form_move_focus(&mut self.app, 1);
+                } else if !self.app.completions.is_empty() {
+                    self.app.accept_completion();
+                }
             }
             if key(ctx, egui::Modifiers::NONE, egui::Key::Escape) {
                 self.app.dialog = None;
                 self.focus_input = true;
                 return;
             }
-            if key(ctx, egui::Modifiers::NONE, egui::Key::Enter) {
-                if kind == DialogKind::Info {
-                    self.app.dialog = None;
-                    self.focus_input = true;
-                } else {
-                    self.advance_dialog();
-                }
+            let current_multiline = matches!(&self.app.dialog, Some(Dialog::Form(form))
+                if form.spec.fields.get(form.focus).is_some_and(|f| {
+                    f.kind == crate::tui::FieldKind::Multiline && !self.app.external_editor
+                }));
+            let submit_multiline = key(ctx, egui::Modifiers::CTRL, egui::Key::Enter);
+            let enter = if current_multiline {
+                false
+            } else {
+                key(ctx, egui::Modifiers::NONE, egui::Key::Enter)
+            };
+            if kind == DialogKind::Info && enter {
+                self.app.dialog = None;
+                self.focus_input = true;
+            } else if kind != DialogKind::Info && (enter || submit_multiline) {
+                self.advance_dialog();
             }
         }
 
@@ -331,64 +346,6 @@
             }
         }
 
-        fn dialog_connect(&mut self, ctx: &egui::Context) {
-            let title = crate::tr("dialog.connect").to_string();
-            let server_label = crate::tr("dialog.connect_server").to_string();
-            let user_label = crate::tr("dialog.nickname").to_string();
-            let mut advance = false;
-            let mut cancel = false;
-            egui::Window::new(title)
-                .collapsible(false)
-                .resizable(false)
-                .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-                .show(ctx, |ui| {
-                    let Some(Dialog::Connect { stage, server, username }) =
-                        self.app.dialog.as_mut()
-                    else {
-                        return;
-                    };
-                    ui.label(egui::RichText::new(&server_label).monospace());
-                    match stage {
-                        DialogStage::AskServer => {
-                            let resp = ui.add(
-                                egui::TextEdit::singleline(server)
-                                    .font(egui::TextStyle::Monospace)
-                                    .desired_width(320.0),
-                            );
-                            resp.request_focus();
-                        }
-                        DialogStage::AskUser => {
-                            ui.label(egui::RichText::new(server.as_str()).monospace());
-                        }
-                    }
-                    ui.label(egui::RichText::new(&user_label).monospace());
-                    match stage {
-                        DialogStage::AskUser => {
-                            let resp = ui.add(
-                                egui::TextEdit::singleline(username)
-                                    .font(egui::TextStyle::Monospace)
-                                    .desired_width(320.0),
-                            );
-                            resp.request_focus();
-                        }
-                        DialogStage::AskServer => {
-                            ui.label(egui::RichText::new(username.as_str()).monospace());
-                        }
-                    }
-                    ui.add_space(4.0);
-                    ui.horizontal(|ui| {
-                        advance = ui.button(crate::tr("dialog.next")).clicked();
-                        cancel = ui.button(crate::tr("dialog.cancel")).clicked();
-                    });
-                });
-            if advance {
-                self.advance_dialog();
-            } else if cancel {
-                self.app.dialog = None;
-                self.focus_input = true;
-            }
-        }
-
         fn dialog_form(&mut self, ctx: &egui::Context) {
             let title = match self.app.dialog.as_ref() {
                 Some(Dialog::Form(form)) => form.spec.title.clone(),
@@ -396,48 +353,60 @@
             };
             let cands = self.app.completions.clone();
             let external_editor = self.app.external_editor;
+            let want_refocus = self.app.refocus_input;
             let mut advance = false;
             let mut cancel = false;
             let mut picked: Option<usize> = None;
+            let mut focus_changed = false;
             egui::Window::new(title)
                 .collapsible(false)
                 .resizable(false)
                 .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
                 .show(ctx, |ui| {
                     let Some(Dialog::Form(form)) = self.app.dialog.as_mut() else { return };
-                    let field = &form.spec.fields[form.focus];
-                    let label = field.label.clone();
-                    let secret = field.secret;
-                    let multiline =
-                        field.kind == crate::tui::FieldKind::Multiline && !external_editor;
-                    let counter = format!("{}/{}", form.focus + 1, form.spec.fields.len());
-                    ui.horizontal(|ui| {
+                    let field_count = form.spec.fields.len();
+                    for i in 0..field_count {
+                        let label = form.spec.fields[i].label.clone();
+                        let secret = form.spec.fields[i].secret;
+                        let multiline = form.spec.fields[i].kind
+                            == crate::tui::FieldKind::Multiline
+                            && !external_editor;
                         ui.label(egui::RichText::new(label).monospace());
-                        ui.label(egui::RichText::new(counter).monospace().weak());
-                    });
-                    let resp = if multiline {
-                        // #209 D.3: multi-line text carries its own scroll area; Enter
-                        // inserts a newline, the Next / Submit button advances.
-                        egui::ScrollArea::vertical()
-                            .max_height(160.0)
-                            .show(ui, |ui| {
-                                ui.add(
-                                    egui::TextEdit::multiline(&mut form.values[form.focus])
-                                        .font(egui::TextStyle::Monospace)
-                                        .desired_rows(4)
-                                        .desired_width(320.0),
-                                )
-                            })
-                            .inner
-                    } else {
-                        ui.add(
-                            egui::TextEdit::singleline(&mut form.values[form.focus])
-                                .font(egui::TextStyle::Monospace)
-                                .password(secret)
-                                .desired_width(320.0),
-                        )
-                    };
-                    resp.request_focus();
+                        let resp = if multiline {
+                            // #209 D.3: multi-line text carries its own scroll area;
+                            // Enter inserts a newline, Next / Submit advances.
+                            egui::ScrollArea::vertical()
+                                .id_salt(("tc-form-scroll", i))
+                                .max_height(160.0)
+                                .show(ui, |ui| {
+                                    ui.add(
+                                        egui::TextEdit::multiline(&mut form.values[i])
+                                            .id(egui::Id::new(("tc-form-field", i)))
+                                            .font(egui::TextStyle::Monospace)
+                                            .desired_rows(4)
+                                            .desired_width(320.0),
+                                    )
+                                })
+                                .inner
+                        } else {
+                            ui.add(
+                                egui::TextEdit::singleline(&mut form.values[i])
+                                    .id(egui::Id::new(("tc-form-field", i)))
+                                    .font(egui::TextStyle::Monospace)
+                                    .password(secret)
+                                    .desired_width(320.0),
+                            )
+                        };
+                        if resp.clicked() || resp.has_focus() {
+                            if form.focus != i {
+                                form.focus = i;
+                                focus_changed = true;
+                            }
+                        }
+                        if i == form.focus && want_refocus {
+                            resp.request_focus();
+                        }
+                    }
                     if !cands.is_empty() {
                         egui::Frame::group(ui.style()).show(ui, |ui| {
                             let visible = COMPLETION_VIEW.min(cands.len());
@@ -462,7 +431,7 @@
                         });
                     }
                     ui.add_space(4.0);
-                    let last = form.focus + 1 >= form.spec.fields.len();
+                    let last = form.focus + 1 >= field_count;
                     ui.horizontal(|ui| {
                         let next = if last {
                             crate::tr("dialog.submit")
@@ -473,6 +442,15 @@
                         cancel = ui.button(crate::tr("dialog.cancel")).clicked();
                     });
                 });
+            if want_refocus {
+                self.app.refocus_input = false;
+            }
+            if focus_changed {
+                self.app.completion_active = false;
+                self.app.comp_idx = 0;
+                self.app.comp_scroll = 0;
+                self.app.refresh_completions();
+            }
             if let Some(idx) = picked {
                 self.app.comp_idx = idx;
                 self.app.accept_completion();

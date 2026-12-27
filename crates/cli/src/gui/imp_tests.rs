@@ -738,3 +738,52 @@
                 "notification bar content painted: {texts:?}"
             );
         }
+
+        /// #230/#231: every field of a unified form (including connect's four
+        /// connection fields) is painted in the same window.
+        #[test]
+        fn unified_form_paints_every_field_and_connect_form_has_four_fields() {
+            let mut g = gui();
+            let field = |label: &str| crate::tui::FormField {
+                label: label.into(),
+                required: false,
+                secret: false,
+                kind: crate::tui::FieldKind::Plain,
+                flag: String::new(),
+                split: false,
+            };
+            let spec = crate::tui::FormSpec {
+                title: "Message".into(),
+                cmd: "reply".into(),
+                prefill: "reply ".into(),
+                fields: vec![field("Users:"), field("Message:")],
+            };
+            g.app.open_form(&spec);
+            if let Some(crate::tui::Dialog::Form(form)) = g.app.dialog.as_mut() {
+                form.values[0] = "alice".into();
+                form.values[1] = "hello".into();
+            }
+            let texts = painted_text(&mut g);
+            let all = texts.join("\n");
+            assert!(all.contains("Message"), "title painted: {all}");
+            assert!(all.contains("Users:"), "first label painted: {all}");
+            assert!(all.contains("Message:"), "second label painted: {all}");
+            assert!(all.contains("alice"), "first value painted: {all}");
+            assert!(all.contains("hello"), "second value painted: {all}");
+
+            let mut gui = gui();
+            gui.app.open_connect_dialog(None);
+            let texts = painted_text(&mut gui);
+            for key in [
+                "dialog.connect_server",
+                "dialog.nickname",
+                "dialog.connect_verify",
+                "dialog.connect_ca_certificate",
+            ] {
+                let label = crate::tr(key);
+                assert!(
+                    texts.iter().any(|t| t.contains(label)),
+                    "connect label {label:?} painted: {texts:?}"
+                );
+            }
+        }

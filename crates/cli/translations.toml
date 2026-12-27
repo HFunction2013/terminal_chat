@@ -91,6 +91,18 @@ zh = "昵称："
 zh-tw = "暱稱："
 ja = "ニックネーム："
 
+[dialog.connect_verify]
+en = "Verify certificate [on/off]:"
+zh = "校验证书 [开/关]："
+zh-tw = "驗證憑證 [開/關]："
+ja = "証明書を検証 [on/off]："
+
+[dialog.connect_ca_certificate]
+en = "CA certificate file:"
+zh = "CA 证书文件："
+zh-tw = "CA 憑證檔案："
+ja = "CA 証明書ファイル："
+
 [dialog.build_info]
 en = "Build Info"
 zh = "构建信息"

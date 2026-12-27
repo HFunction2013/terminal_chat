@@ -104,6 +104,8 @@ tc> /connect
 Connect: success welcome, hfxd@127.0.0.1.
 ```
 
+If `SERVER` or `USERNAME` is unset, `/connect` (and the TUI/GUI **Connection → Connect** menu item) opens one form containing all connection fields at once: `Server [host:port]`, `Nickname`, `Verify certificate [on/off]` and `CA certificate file`. Fill or edit any field and submit; the client writes the corresponding `SERVER`/`PORT`/`USERNAME`/`VERIFY_SERVER_CERTIFICATE`/`SERVER_CA_CERTIFICATE` options and then connects.
+
 Use `disconnect` to drop the current connection, `reconnect` to re-establish it after a drop, and `status` to test reachability.
 
 ### 3. Join or create a frequency

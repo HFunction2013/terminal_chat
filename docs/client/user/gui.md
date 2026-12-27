@@ -46,16 +46,16 @@ If your build has no GUI (plain `tccli`), `--gui` prints `GUI support is not com
 | Completion floater | Candidates for the current word, up to 5 rows, following the highlight | floating list of clickable rows |
 | Status bar | Left: the fragments plugins register through the bottom-fragment callback, joined with a pipe separator (click toggles the timestamp). Middle: dynamic notifications with an animated spinner in the remaining space. Right: `N [count]` (`99+` for 100+); click to open/close the notification bar | text row with clickable labels |
 | Notification bar | Right-side scrollable bar opened from the `N` badge; each entry has an `X` remove control and at most 3 preview lines with `…` when collapsed; single-click expands/collapses, double-click opens the full message | scrollable list of clickable labels |
-| Dialogs | Connect (server, then nickname), command forms, danger confirmation, info | window with fields and buttons |
+| Dialogs | Unified command forms (including Connect: server, nickname, certificate verification, CA certificate), danger confirmation, info | window with all fields visible at once and buttons |
 
 ## Keys and mouse
 
 | Input | Effect |
 | --- | --- |
-| Enter | Run the typed command; in a dialog, advance to the next field |
+| Enter | Run the typed command; in a dialog, advance to the next field (or submit from the last) |
 | ↑ / ↓ | Move through the completion list, or through the sidebar while it holds the keyboard |
 | Shift+↑ / Shift+↓ | Walk the command history (same ring as the REPL) |
-| Tab | Accept the highlighted completion |
+| Tab | Accept the highlighted completion; in a dialog without candidates, focus the next field (`Shift+Tab` previous) |
 | Esc | Close the completion floater; in a dialog, cancel |
 | Ctrl+Q | Close the window (same as the TUI quit key) |
 | Mouse | Click a menu, collapse a sidebar section, click an entry to insert its name (double-click runs its command), click a completion, scroll the log, click the status-bar timestamp or `N` badge, click `X` to remove a notification, single-click to expand/collapse and double-click to open its full text |

@@ -61,6 +61,8 @@ tc> /setg USERNAME hfxd
 tc> /connect
 ```
 
+Without a configured `SERVER`/`USERNAME`, `/connect` (and the Connection menu's Connect item) opens one form with server, nickname, certificate verification and CA certificate fields; submitting writes those options and connects.
+
 ### Command history
 
 Every front end records the commands you submit into one `.tcclihistory` file (one command per line, adjacent duplicates collapsed, 500 entries kept), so a session started in the REPL can be picked up in the TUI or the GUI:
@@ -167,6 +169,7 @@ Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) fo
 
 ## Recent additions
 
+- Unified command forms: parameterized commands open one multi-field dialog (all fields visible together; TUI `Tab`/`Shift+Tab` moves between fields), with forms derived automatically from `commands.yaml` for commands that have no hand-written spec; `connect` uses its own four-field form (server, nickname, verify certificate, CA certificate).
 - Global options: `LOGLEVEL` (client log level), `PORTABLE` (`yes` keeps data under `./terminal_chat/`), `HISTORY_FILE` (path of the command history file), `VERIFY_SERVER_CERTIFICATE` (default `off`; verify the server X.509 certificate and handshake signature), `SERVER_CA_CERTIFICATE` (optional trusted CA PEM bundle), and `FEEDBACK` (website feedback endpoint).
 - Command history: `.tcclihistory` shared by the REPL, the TUI and the GUI; `history [<N> | search <keyword> | clear]` built-ins; the REPL queues keys typed while a command is running.
 - GUI: `--gui` (feature `enable-gui`) redraws the TUI layout with native widgets and the same key bindings; system CJK fonts are loaded automatically (`TC_GUI_FONT` overrides), popups and menus use a black background, and Tab completion appends a space and keeps the cursor at the end of the line.

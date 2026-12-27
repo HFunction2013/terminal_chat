@@ -1,17 +1,6 @@
-/// `connect` 缺配置时的弹窗询问阶段。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum DialogStage {
-    /// 先问服务器地址（SERVER[:PORT]）。
-    AskServer,
-    /// 再问昵称（USERNAME）。
-    AskUser,
-}
-
 /// 激活中的弹窗。
 pub(crate) enum Dialog {
-    /// 连接配置：先服务器后昵称，两阶段。
-    Connect { stage: DialogStage, server: String, username: String },
-    /// 命令参数表单：按字段逐阶段收集。
+    /// 命令参数表单：所有字段在同一个弹窗内展示，`focus` 指向当前字段。
     Form(FormDialog),
     /// 危险操作二次确认：确认后执行 `argv`，取消则丢弃。
     Confirm { message: String, argv: Vec<String> },
@@ -518,24 +507,110 @@ impl App {
         }
     }
 
-    /// 打开连接配置弹窗：先问缺失的服务器地址，再问缺失的昵称。
-    pub(crate) fn open_connect_dialog(&mut self) {
-        let stage =
-            if self.server.is_empty() { DialogStage::AskServer } else { DialogStage::AskUser };
-        self.dialog = Some(Dialog::Connect {
-            stage,
-            server: self.server.clone(),
-            username: self.username.clone(),
-        });
+    /// Read one effective option via host callback, falling back to the cached
+    /// connection snapshot when the callback is unavailable (tests/stubs).
+    fn dialog_option(&self, key: &str) -> String {
+        let Some(get) = self.get_option else { return String::new() };
+        crate::host_api::opt_get_effective(None, &get, key)
     }
 
-    /// 打开命令参数表单弹窗：按字段逐阶段收集。
-    pub(crate) fn open_form(&mut self, spec: &FormSpec) {
+    /// Values prefilled into the unified connect form.
+    fn connect_form_values(&self, server_override: Option<String>) -> Vec<String> {
+        let mut server = server_override.unwrap_or_else(|| {
+            let stored = self.dialog_option("SERVER");
+            if stored.is_empty() { self.server.clone() } else { stored }
+        });
+        let port = self.dialog_option("PORT");
+        if !server.is_empty() && !server.contains(':') && !port.is_empty() {
+            server = format!("{server}:{port}");
+        }
+        let username = {
+            let stored = self.dialog_option("USERNAME");
+            if stored.is_empty() { self.username.clone() } else { stored }
+        };
+        let verify = self.dialog_option("VERIFY_SERVER_CERTIFICATE");
+        let verify = if verify.trim().is_empty() { "off".to_string() } else { verify };
+        let ca = self.dialog_option("SERVER_CA_CERTIFICATE");
+        vec![server, username, verify, ca]
+    }
+
+    /// Build the unified connect form spec (server, username, certificate
+    /// verification, CA certificate) shared by menu and typed dialogs.
+    pub(crate) fn connect_form_spec() -> FormSpec {
+        FormSpec {
+            title: crate::tr("dialog.connect").to_string(),
+            cmd: "connect".to_string(),
+            prefill: "connect ".to_string(),
+            fields: vec![
+                FormField {
+                    label: crate::tr("dialog.connect_server").to_string(),
+                    required: true,
+                    secret: false,
+                    kind: FieldKind::Plain,
+                    flag: String::new(),
+                    split: false,
+                },
+                FormField {
+                    label: crate::tr("dialog.nickname").to_string(),
+                    required: false,
+                    secret: false,
+                    kind: FieldKind::Plain,
+                    flag: String::new(),
+                    split: false,
+                },
+                FormField {
+                    label: crate::tr("dialog.connect_verify").to_string(),
+                    required: false,
+                    secret: false,
+                    kind: FieldKind::Plain,
+                    flag: String::new(),
+                    split: false,
+                },
+                FormField {
+                    label: crate::tr("dialog.connect_ca_certificate").to_string(),
+                    required: false,
+                    secret: false,
+                    kind: FieldKind::LocalPath,
+                    flag: String::new(),
+                    split: false,
+                },
+            ],
+        }
+    }
+
+    fn show_form(&mut self, spec: &FormSpec, values: Vec<String>) {
+        let focus = if spec.cmd == "connect" {
+            values
+                .iter()
+                .position(|v| v.trim().is_empty())
+                .unwrap_or(0)
+        } else {
+            0
+        };
         self.dialog = Some(Dialog::Form(FormDialog {
             spec: spec.clone(),
-            values: vec![String::new(); spec.fields.len()],
-            focus: 0,
+            values,
+            focus: focus.min(spec.fields.len().saturating_sub(1)),
         }));
+        self.refocus_input = true;
+    }
+
+    /// Open the unified connect form prefilled from current settings. A
+    /// server override (e.g. `/connect host`) wins over the stored SERVER.
+    pub(crate) fn open_connect_dialog(&mut self, server_override: Option<String>) {
+        let spec = Self::connect_form_spec();
+        let values = self.connect_form_values(server_override);
+        self.show_form(&spec, values);
+    }
+
+    /// Open a command form. All fields are rendered together in one modal.
+    pub(crate) fn open_form(&mut self, spec: &FormSpec) {
+        let values = if spec.cmd == "connect" {
+            self.connect_form_values(None)
+        } else {
+            vec![String::new(); spec.fields.len()]
+        };
+        self.show_form(spec, values);
     }
 
     /// 打开危险操作二次确认弹窗。
@@ -564,10 +639,6 @@ impl App {
     pub(crate) fn dialog_buffer(&mut self) -> Option<&mut String> {
         let d = self.dialog.as_mut()?;
         match d {
-            Dialog::Connect { stage, server, username } => Some(match stage {
-                DialogStage::AskServer => server,
-                DialogStage::AskUser => username,
-            }),
             Dialog::Form(form) => Some(&mut form.values[form.focus]),
             Dialog::Confirm { .. } | Dialog::Info { .. } => None,
         }

@@ -20,24 +20,36 @@ use std::sync::{LazyLock, Mutex};
 
 /// 单个参数规格（内部模型）。
 struct ArgSpec {
-    /// 参数名（保留供后续补全占位 / 提示使用，当前补全只读取 kind/custom）。
-    #[allow(dead_code)]
+    /// Argument name from commands.yaml.
     name: String,
-    /// 内置补全类别序号（[`ui_field_kind`]）。
+    /// Built-in completion category (see [`ui_field_kind`]).
     kind: i32,
-    /// 插件自定义类型名；非空表示该类型 core 未内置，需走插件 `complete_arg` 回调。
+    /// Plugin-defined category name, or empty when built in.
     custom: String,
-    /// 是否为选项（布尔 flag 或带值 option：带 `short`/`long` 或声明 `action`）。
-    /// 选项不占用命令行位置参数序号；`arg_spec` 只在位置参数中按序号取规格。
+    /// Whether this arg is an option rather than a positional argument.
     option: bool,
+    /// Whether this arg consumes a value (false for set_true flags).
+    takes_value: bool,
+    /// Required marker from YAML.
+    required: bool,
+    /// Canonical option flag (`--long` / `-short`), empty for positionals.
+    flag: String,
+    /// Human-facing label used by auto-generated forms.
+    label: String,
+    /// Split whitespace-separated values into multiple argv tokens (num_args ranges).
+    split: bool,
 }
 
 /// 一条命令 / 子命令条目（内部模型）。
 struct CommandEntry {
     name: String,
+    /// Full command path (e.g. `ui component remove`), used by auto forms.
+    path: String,
     /// 父命令名；顶层命令为 `None`。
     parent: Option<String>,
     args: Vec<ArgSpec>,
+    /// Command description from YAML, used as auto-form title.
+    about: String,
     /// 归属插件名；内置命令为空串。
     owner: String,
     /// 该命令的别名（yaml `aliases`）；别名不单独建条目，只在路由时归一到本名。
@@ -78,8 +90,10 @@ static TABLE: LazyLock<Mutex<Vec<CommandEntry>>> = LazyLock::new(|| {
         .iter()
         .map(|name| CommandEntry {
             name: (*name).to_string(),
+            path: (*name).to_string(),
             parent: None,
             args: Vec::new(),
+            about: String::new(),
             owner: String::new(),
             aliases: Vec::new(),
             frontends: crate::frontend::FRONT_ALL,
@@ -163,6 +177,22 @@ fn map_type(raw: &str) -> (i32, String) {
     }
 }
 
+/// Map a YAML arg type to the host form-field category. View types are
+/// custom-completion categories in the command table but have dedicated
+/// built-in form kinds on the host.
+fn form_kind_for(kind: i32, custom: &str) -> i32 {
+    match custom.trim().to_ascii_uppercase().as_str() {
+        "VIEW_ACTIVE" => ui_field_kind::VIEW_ACTIVE,
+        "VIEW_REMOVED" => ui_field_kind::VIEW_REMOVED,
+        _ => kind,
+    }
+}
+
+/// Keep auto-generated titles/labels safe for the `|`-delimited FFI rows.
+fn clean_form_label(raw: &str) -> String {
+    raw.lines().next().unwrap_or("").replace('|', "/").trim().to_string()
+}
+
 #[derive(serde::Deserialize)]
 struct YamlDoc {
     commands: Vec<YamlCmd>,
@@ -171,6 +201,8 @@ struct YamlDoc {
 #[derive(serde::Deserialize)]
 struct YamlCmd {
     name: String,
+    #[serde(default)]
+    about: Option<String>,
     #[serde(default, rename = "type")]
     frontends: Option<Vec<String>>,
     #[serde(default)]
@@ -194,6 +226,14 @@ struct YamlArg {
     long: Option<String>,
     #[serde(default)]
     action: Option<String>,
+    #[serde(default)]
+    required: bool,
+    #[serde(default)]
+    value_name: Option<String>,
+    #[serde(default)]
+    help: Option<String>,
+    #[serde(default)]
+    num_args: Option<String>,
 }
 
 impl YamlCmd {
@@ -204,6 +244,7 @@ impl YamlCmd {
     fn into_entries(
         self,
         parent: Option<String>,
+        parent_path: &str,
         parent_frontends: u8,
         parent_hidden: bool,
         owner: &str,
@@ -212,6 +253,9 @@ impl YamlCmd {
         let frontends =
             parent_frontends & crate::frontend::mask_for_types(self.frontends.as_deref());
         let hidden = parent_hidden || self.hidden;
+        let name = self.name.clone();
+        let path =
+            if parent_path.is_empty() { name.clone() } else { format!("{parent_path} {name}") };
         let args = self
             .args
             .into_iter()
@@ -221,19 +265,49 @@ impl YamlCmd {
                     .as_deref()
                     .map(map_type)
                     .unwrap_or((ui_field_kind::PLAIN, String::new()));
-                // 带短/长选项名或声明 action 的是选项（flag / 带值 option），不计入位置参数序号。
-                let option = a.short.is_some() || a.long.is_some() || a.action.is_some();
-                ArgSpec { name: a.name, kind, custom, option }
+                let action = a.action.clone().unwrap_or_default();
+                let is_flag = action == "set_true";
+                let long = a.long.clone().unwrap_or_default();
+                let short = a.short.clone().unwrap_or_default();
+                let option = !long.is_empty() || !short.is_empty() || !action.is_empty();
+                let flag = if is_flag {
+                    String::new()
+                } else if !long.is_empty() {
+                    format!("--{long}")
+                } else if !short.is_empty() {
+                    format!("-{short}")
+                } else {
+                    String::new()
+                };
+                let label = a
+                    .value_name
+                    .clone()
+                    .filter(|v| !v.trim().is_empty())
+                    .or_else(|| a.help.clone().filter(|v| !v.trim().is_empty()))
+                    .unwrap_or_else(|| a.name.clone());
+                let split = a.num_args.as_deref().map(|v| v.contains("..")).unwrap_or(false);
+                ArgSpec {
+                    label: clean_form_label(&label),
+                    name: a.name,
+                    kind,
+                    custom,
+                    option,
+                    takes_value: !is_flag,
+                    required: a.required,
+                    flag,
+                    split,
+                }
             })
             .collect();
-        let name = self.name.clone();
         for sub in self.subcommands {
-            sub.into_entries(Some(name.clone()), frontends, hidden, owner, out);
+            sub.into_entries(Some(name.clone()), &path, frontends, hidden, owner, out);
         }
         out.push(CommandEntry {
             name,
+            path,
             parent,
             args,
+            about: self.about.unwrap_or_default(),
             owner: owner.to_string(),
             aliases: self.aliases,
             frontends,
@@ -253,7 +327,7 @@ pub(crate) fn register_yaml(yaml: &str, owner: &str) -> std::result::Result<(), 
     };
     let mut entries: Vec<CommandEntry> = Vec::new();
     for cmd in doc.commands {
-        cmd.into_entries(None, crate::frontend::FRONT_ALL, false, owner, &mut entries);
+        cmd.into_entries(None, "", crate::frontend::FRONT_ALL, false, owner, &mut entries);
     }
     let mut table = TABLE.lock().unwrap();
 
@@ -315,13 +389,49 @@ pub(crate) fn register_yaml(yaml: &str, owner: &str) -> std::result::Result<(), 
         }
     }
 
+    let mut auto_forms = Vec::new();
     for entry in entries {
         let exists = table
             .iter()
             .any(|e| e.name == entry.name && e.parent == entry.parent && e.owner == entry.owner);
         if !exists {
+            let fields: Vec<crate::registered_ui::AutoFormField> = entry
+                .args
+                .iter()
+                .filter(|a| a.takes_value)
+                .map(|a| crate::registered_ui::AutoFormField {
+                    label: a.label.clone(),
+                    required: a.required,
+                    secret: a.name.to_ascii_lowercase().contains("password"),
+                    kind: form_kind_for(a.kind, &a.custom),
+                    flag: a.flag.clone(),
+                    split: a.split,
+                })
+                .collect();
+            if !fields.is_empty() {
+                auto_forms.push((
+                    entry.path.clone(),
+                    clean_form_label(&if entry.about.trim().is_empty() {
+                        entry.path.clone()
+                    } else {
+                        entry.about.clone()
+                    }),
+                    entry.path.clone(),
+                    fields,
+                ));
+            }
             table.push(entry);
         }
+    }
+    drop(table);
+    for (cmd, title, prefill, fields) in auto_forms {
+        crate::registered_ui::register_auto_form(
+            owner,
+            &cmd,
+            &title,
+            &format!("{prefill} "),
+            fields,
+        );
     }
     Ok(())
 }
@@ -1087,5 +1197,59 @@ commands:
         unsafe {
             let _ = crate::plugins::unregister_plugin(&"front-plug".into());
         }
+    }
+
+    #[test]
+    fn yaml_derives_auto_form_fields_with_flags_and_split() {
+        let yaml = r#"
+commands:
+  - name: tools
+    subcommands:
+      - name: rename
+        about: Rename workspace
+        args:
+          - name: name
+            type: PLAIN
+            required: true
+            value_name: NAME
+          - name: target
+            long: target
+            value_name: TARGET
+          - name: local
+            short: l
+            value_name: DIR
+            type: LOCAL_PATH
+          - name: force
+            long: force
+            action: set_true
+          - name: tags
+            long: tags
+            value_name: TAGS
+            num_args: "1.."
+"#;
+        for key in ["Rename workspace", "NAME", "TARGET", "DIR", "TAGS"] {
+            crate::i18n::register_entry("auto-form-plug", key, key, key, key, key);
+        }
+        let mut meta = cli_core_types::PluginMetadata::default();
+        meta.name = "auto-form-plug".into();
+        meta.dylib_name = "auto_form_plug".into();
+        meta.command_name = "afp".into();
+        meta.command_yaml = yaml.into();
+        unsafe {
+            let _ = crate::plugins::register_plugin(&meta);
+        }
+        let rows = crate::registered_ui::form_rows_for_test("tools rename");
+        assert_eq!(rows.len(), 5, "spec + 4 value-taking fields: {rows:?}");
+        assert_eq!(rows[0], "SPEC|Rename workspace|tools rename|tools rename ");
+        assert_eq!(rows[1], "FIELD|NAME|1|0|0");
+        assert_eq!(rows[2], "FIELD|TARGET|0|0|0|--target|0");
+        assert_eq!(rows[3], "FIELD|DIR|0|0|3|-l|0");
+        assert_eq!(rows[4], "FIELD|TAGS|0|0|0|--tags|1");
+
+        unsafe {
+            let _ = crate::plugins::unregister_plugin(&"auto-form-plug".into());
+        }
+        crate::i18n::unregister_by_owner("auto-form-plug");
+        assert!(crate::registered_ui::form_rows_for_test("tools rename").is_empty());
     }
 }

@@ -8,7 +8,6 @@
     enum DialogKind {
         Info,
         Confirm,
-        Connect,
         Form,
     }
 
@@ -17,7 +16,6 @@
             match dialog {
                 Dialog::Info { .. } => DialogKind::Info,
                 Dialog::Confirm { .. } => DialogKind::Confirm,
-                Dialog::Connect { .. } => DialogKind::Connect,
                 Dialog::Form(_) => DialogKind::Form,
             }
         }

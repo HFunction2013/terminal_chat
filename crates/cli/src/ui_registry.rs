@@ -18,6 +18,10 @@ pub struct RegFormField {
     pub secret: bool,
     /// 补全类别序号（对齐 `cli_core_types::ui::ui_field_kind`）。
     pub kind: i32,
+    /// Canonical option flag (`--long` / `-short`) for auto-derived forms.
+    pub flag: String,
+    /// Split whitespace-separated values into multiple argv tokens.
+    pub split: bool,
 }
 
 /// 待提交命令的表单规格（owned 模型）。
@@ -173,6 +177,8 @@ pub fn parse_form_spec_rows(rows: &[String]) -> Option<RegFormSpec> {
                     required: bool_from_i32(p[2]),
                     secret: bool_from_i32(p[3]),
                     kind: p[4].trim().parse().unwrap_or(0),
+                    flag: p[5].trim().to_string(),
+                    split: bool_from_i32(p[6]),
                 };
                 if let Some(spec) = spec.as_mut() {
                     spec.fields.push(field);

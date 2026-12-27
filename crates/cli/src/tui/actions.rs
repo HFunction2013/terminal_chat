@@ -41,9 +41,16 @@ fn execute_or_dialog(
         return;
     }
     let wants_connect = argv_eff.first().map(|s| s == "connect").unwrap_or(false);
-    if wants_connect && (app.server.is_empty() || app.username.is_empty()) {
-        app.open_connect_dialog();
-        return;
+    if wants_connect {
+        let server_arg = argv_eff.get(1).cloned().filter(|s| !s.trim().is_empty());
+        if server_arg.is_none() && (app.server.is_empty() || app.username.is_empty()) {
+            app.open_connect_dialog(None);
+            return;
+        }
+        if server_arg.is_some() && app.username.is_empty() {
+            app.open_connect_dialog(server_arg);
+            return;
+        }
     }
     // 需连接的云端命令：未连接时直接提示，不发 RPC、不弹表单。
     let cmd = argv_eff.first().map(|s| s.as_str()).unwrap_or("");
@@ -54,11 +61,14 @@ fn execute_or_dialog(
     // 带参命令在命令行偏好关闭、且未带任何参数时，打开参数表单收集；
     // 已敲参数则按原样执行。命令行偏好开启时保持直接走命令行（见 #51 反向口径）。
     if !app.prefer_cli
-        && argv_eff.len() <= 1
+        && !wants_connect
         && let Some(spec) = registry_form_spec(argv_eff, app.get_form_spec.as_ref())
     {
-        app.open_form(&spec);
-        return;
+        let command_words = spec.cmd.split_whitespace().count();
+        if argv_eff.len() <= command_words {
+            app.open_form(&spec);
+            return;
+        }
     }
     // #209 D.3：多行文本优先外部编辑器（PREFER_EXTERNAL_EDITOR）关闭时，未带正文的
     // `msg` / `reply` 改走带滚动条的多行输入表单，而不是由插件拉起外部编辑器。
@@ -242,16 +252,6 @@ pub(crate) fn dialog_advance(
 ) {
     let Some(d) = app.dialog.as_mut() else { return };
     match d {
-        Dialog::Connect { stage, username, .. } => match stage {
-            DialogStage::AskServer => {
-                if username.is_empty() {
-                    *stage = DialogStage::AskUser;
-                } else {
-                    finish_dialog(app, run_command, output_drain);
-                }
-            }
-            DialogStage::AskUser => finish_dialog(app, run_command, output_drain),
-        },
         Dialog::Form(form) => {
             let field = &form.spec.fields[form.focus];
             let value = form.values[form.focus].trim();
@@ -261,12 +261,32 @@ pub(crate) fn dialog_advance(
             }
             if form.focus + 1 < form.spec.fields.len() {
                 form.focus += 1;
+                app.refocus_input = true;
             } else {
                 finish_form(app, run_command, output_drain);
             }
         }
         Dialog::Confirm { .. } => finish_confirm(app, run_command, output_drain),
         Dialog::Info { .. } => {}
+    }
+}
+
+/// Move focus between fields in the unified multi-field form. Does not
+/// validate the current field: Enter validates/advances, Tab is free browsing.
+pub(crate) fn form_move_focus(app: &mut App, delta: isize) {
+    let Some(Dialog::Form(form)) = app.dialog.as_mut() else { return };
+    let len = form.spec.fields.len();
+    if len == 0 {
+        return;
+    }
+    let next = (form.focus as isize + delta).rem_euclid(len as isize) as usize;
+    if next != form.focus {
+        form.focus = next;
+        app.completions.clear();
+        app.comp_idx = 0;
+        app.comp_scroll = 0;
+        app.completion_active = false;
+        app.refocus_input = true;
     }
 }
 
@@ -307,19 +327,18 @@ pub(crate) fn seed_autoconnect(
     }
 }
 
-/// 弹窗完成：把收集到的服务器 / 昵称经 `setg` 回填全局选项，再执行 `connect`。
-pub(crate) fn finish_dialog(
+/// Persist the unified connect form values through `setg` and then run
+/// `connect` (queued so the settings take effect before the RPC).
+pub(crate) fn finish_connect_form(
     app: &mut App,
     run_command: &RunCommandFn,
     output_drain: &OutputDrainFn,
+    vals: &[String],
 ) {
-    let Some(d) = app.dialog.take() else { return };
-    let (server, username) = match d {
-        Dialog::Connect { server, username, .. } => (server, username),
-        Dialog::Form(_) | Dialog::Confirm { .. } | Dialog::Info { .. } => return,
-    };
+    let val = |i: usize| vals.get(i).map(|s| s.trim()).unwrap_or("");
+    let server = val(0);
     if !server.is_empty() {
-        let (host, port) = split_host_port(&server);
+        let (host, port) = split_host_port(server);
         if !host.is_empty() {
             run_argv(
                 app,
@@ -341,12 +360,44 @@ pub(crate) fn finish_dialog(
             );
         }
     }
+    let username = val(1);
     if !username.is_empty() {
         run_argv(
             app,
             run_command,
             output_drain,
-            &["setg".to_string(), "USERNAME".to_string(), username],
+            &["setg".to_string(), "USERNAME".to_string(), username.to_string()],
+            false,
+            true,
+        );
+    }
+    let verify = val(2);
+    if !verify.is_empty() {
+        let normalized = match verify.to_ascii_lowercase().as_str() {
+            "on" | "yes" | "true" | "1" => "on",
+            "off" | "no" | "false" | "0" => "off",
+            _ => verify,
+        };
+        run_argv(
+            app,
+            run_command,
+            output_drain,
+            &[
+                "setg".to_string(),
+                "VERIFY_SERVER_CERTIFICATE".to_string(),
+                normalized.to_string(),
+            ],
+            false,
+            true,
+        );
+    }
+    let ca = val(3);
+    if !ca.is_empty() {
+        run_argv(
+            app,
+            run_command,
+            output_drain,
+            &["setg".to_string(), "SERVER_CA_CERTIFICATE".to_string(), ca.to_string()],
             false,
             true,
         );
@@ -535,17 +586,63 @@ pub(crate) fn form_argv(spec: &FormSpec, vals: &[String]) -> Vec<String> {
             }
             argv
         }
-        _ => vec![spec.cmd.clone()],
+        _ => {
+            // Auto-derived forms carry per-field flag/split metadata from
+            // commands.yaml; assemble them generically.
+            let mut argv: Vec<String> = spec
+                .cmd
+                .split_whitespace()
+                .map(str::to_string)
+                .collect();
+            for (i, field) in spec.fields.iter().enumerate() {
+                let Some(v) = opt(i) else { continue };
+                if field.flag.is_empty() {
+                    if field.split {
+                        argv.extend(
+                            shell_words::split(&v).unwrap_or_else(|_| vec![v.clone()]),
+                        );
+                    } else {
+                        argv.push(v);
+                    }
+                } else {
+                    argv.push(field.flag.clone());
+                    if field.split {
+                        argv.extend(shell_words::split(&v).unwrap_or_else(|_| vec![v.clone()]));
+                    } else {
+                        argv.push(v);
+                    }
+                }
+            }
+            argv
+        }
     }
 }
 
 /// 表单完成：按命令名把收集到的字段组装成 argv 并执行。
 pub(crate) fn finish_form(app: &mut App, run_command: &RunCommandFn, output_drain: &OutputDrainFn) {
+    if let Some(Dialog::Form(form)) = app.dialog.as_mut() {
+        if let Some(idx) = form
+            .spec
+            .fields
+            .iter()
+            .enumerate()
+            .find(|(i, f)| f.required && form.values[*i].trim().is_empty())
+            .map(|(i, _)| i)
+        {
+            form.focus = idx;
+            app.refocus_input = true;
+            return;
+        }
+    }
     let Some(Dialog::Form(form)) = app.dialog.take() else { return };
     // 多行字段在 Windows 上经 TextBuffer 回读为 CRLF；提交前统一成 LF，
     // 保证消息文本跨平台一致（#209 D.3 / CI Windows 修复）。
     let vals: Vec<String> =
         form.values.iter().map(|s| s.replace("\r\n", "\n").trim().to_string()).collect();
+    if form.spec.cmd == "connect" {
+        finish_connect_form(app, run_command, output_drain, &vals);
+        return;
+    }
     let argv = form_argv(&form.spec, &vals);
     let cmd = argv.first().map(|s| s.as_str()).unwrap_or("");
     if needs_confirm(cmd) {

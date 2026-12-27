@@ -67,9 +67,11 @@ Action kinds (`cli_core_types::ui::ui_action_kind`):
 
 | Hook | Signature | Purpose |
 | --- | --- | --- |
-| `register_form_spec` | `fn(title: &String, cmd: &String, prefill: &String) -> Result` | Register a form skeleton: `title` is an i18n key, along with the submit command and the input-box prefix |
+| `register_form_spec` | `fn(title: &String, cmd: &String, prefill: &String) -> Result` | Register a form skeleton: `title` is an i18n key, along with the submit command and the input-box prefix. A hand-written spec replaces any auto-derived default for the same `cmd` (its field list is cleared first) |
 | `register_form_field` | `fn(form_cmd: &String, label: &String, required: &i32, secret: &i32, kind: &i32) -> Result` | Append a field to the form identified by `form_cmd`; `label` is an i18n key |
-| `get_form_spec` | `fn(form_cmd: &String, Out<Vec<String>>) -> Result` | Fetch a form spec: first row `SPEC|title|cmd|prefill`, then `FIELD|label|required|secret|kind` rows; title/label are translated at query time |
+| `get_form_spec` | `fn(form_cmd: &String, Out<Vec<String>>) -> Result` | Fetch a form spec: first row `SPEC|title|cmd|prefill`, then `FIELD|label|required|secret|kind` rows; title/label are translated at query time. Auto-derived fields with option/range metadata append `|flag|split` (for example `FIELD|TARGET|0|0|0|--target|0`), where `flag` is the argv option and `split` means whitespace-separated values expand into multiple argv tokens |
+
+**Unified multi-field forms.** The host renders every field of a form in one dialog at the same time (TUI and GUI); `focus` selects the active field, and TUI `Tab`/`Shift+Tab` move focus between fields. Commands that declare value-taking arguments in `commands.yaml` but have no hand-written spec automatically get a form at plugin mount: value-taking positionals and options become fields (boolean `action: set_true` flags are skipped), the command path is the form key (nested commands such as `ui component remove` included), `required`/`value_name`/`help`/`num_args` flow into the field metadata, and submission rebuilds the argv generically. Hand-written `register_form_spec` entries remain the rich override and are never overwritten by the automatic pass. `connect` is a hand-written four-field form (server, nickname, certificate verification, CA certificate) and its menu item is a `FORM` action.
 
 Field completion kinds (`cli_core_types::ui::ui_field_kind`):
 

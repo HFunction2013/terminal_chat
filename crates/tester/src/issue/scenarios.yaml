@@ -1190,3 +1190,39 @@ scenarios:
     pkg: "cli"
     target: "bins"
     filter: "gui::imp::tests::notification_badge_is_right_aligned_and_click_opens_the_bar"
+  - issue: 230
+    title: "auto-derived forms include value args and option flags"
+    kind: unit
+    pkg: "cli-core"
+    target: "lib"
+    filter: "registered_commands::tests::yaml_derives_auto_form_fields_with_flags_and_split"
+  - issue: 230
+    title: "unified forms render every field at once and Tab moves focus"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::unified_form_renders_all_fields_at_once_and_tab_moves_focus"
+  - issue: 230
+    title: "auto forms assemble flags and split multi-value arguments"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::auto_form_argv_uses_flags_and_split_values"
+  - issue: 230
+    title: "GUI unified form paints all fields"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "gui::imp::tests::unified_form_paints_every_field_and_connect_form_has_four_fields"
+  - issue: 231
+    title: "connect form exposes server, nickname, verify and CA fields"
+    kind: unit
+    pkg: "cli-standard"
+    target: "lib"
+    filter: "forms::tests::connect_form_exposes_all_connection_fields"
+  - issue: 231
+    title: "connect form shows four fields and submits all settings"
+    kind: unit
+    pkg: "cli"
+    target: "bins"
+    filter: "tui::tests::connect_form_shows_all_fields_and_submits_settings"

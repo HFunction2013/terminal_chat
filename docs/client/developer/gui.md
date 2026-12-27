@@ -48,11 +48,11 @@ Never add a GUI-only command path. If something is missing from the window, exte
 | `draw_input` → `editline` | `egui::TextEdit::singleline` with `Gui::INPUT_ID` |
 | `draw_suggestions` → floater list | `egui::Area` + `Frame::popup` + `selectable_label` rows |
 | `draw_status` → `status_text` | bottom panel label |
-| `draw_dialog` → `modal_begin` | `egui::Window` anchored centre, native fields and buttons |
+| `draw_dialog` → `modal_begin` | `egui::Window` anchored centre, every form field painted at once with native fields and buttons |
 
 Panel stacking order reproduces the TUI rows: `TopBottomPanel::top("tc-menubar")`, then `bottom("tc-status")`, then `bottom("tc-input")`, then `SidePanel::left("tc-sidebar")` and `CentralPanel`. egui stacks bottom panels bottom-up, so status ends up below the prompt.
 
-Key bindings mirror `resolve_input_action` in the TUI: ↑/↓ drive completions, Shift+↑/↓ walk history, Tab accepts, Esc closes, Enter submits (`App::submit` → `execute_or_dialog`). Keys are consumed through `ctx.input_mut(|i| i.consume_key(..))` *before* the text field is built so they never leak into the buffer.
+Key bindings mirror `resolve_input_action` in the TUI: ↑/↓ drive completions, Shift+↑/↓ walk history, Tab accepts (or moves between dialog fields when there are no candidates), Shift+Tab moves to the previous dialog field, Esc closes, Enter submits (`App::submit` → `execute_or_dialog`) or advances in dialogs. Keys are consumed through `ctx.input_mut(|i| i.consume_key(..))` *before* the text field is built so they never leak into the buffer.
 
 Two details keep those bindings reachable:
 

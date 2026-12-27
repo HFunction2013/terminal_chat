@@ -3609,3 +3609,33 @@ en = "choose at most one of --removed, --active, --added"
 zh = "--removed、--active、--added 最多只能选一个"
 zh-tw = "--removed、--active、--added 最多只能選一個"
 ja = "--removed、--active、--added は最大 1 つだけ指定できます"
+
+[std.form.connect.title]
+en = "Connect"
+zh = "连接"
+zh-tw = "連線"
+ja = "接続"
+
+[std.field.connect.server]
+en = "Server [host:port]:"
+zh = "服务器 [主机:端口]："
+zh-tw = "伺服器 [主機:連接埠]："
+ja = "サーバー [ホスト:ポート]："
+
+[std.field.connect.nickname]
+en = "Nickname:"
+zh = "昵称："
+zh-tw = "暱稱："
+ja = "ニックネーム："
+
+[std.field.connect.verify]
+en = "Verify certificate [on/off]:"
+zh = "校验证书 [开/关]："
+zh-tw = "驗證憑證 [開/關]："
+ja = "証明書を検証 [on/off]："
+
+[std.field.connect.ca_certificate]
+en = "CA certificate file:"
+zh = "CA 证书文件："
+zh-tw = "CA 憑證檔案："
+ja = "CA 証明書ファイル："

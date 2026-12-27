@@ -1,7 +1,5 @@
     use super::*;
-    use crate::tui::{
-        Action, App, COMPLETION_VIEW, Dialog, DialogStage, LineKind, MenuGroup, Wiring,
-    };
+    use crate::tui::{Action, App, COMPLETION_VIEW, Dialog, LineKind, MenuGroup, Wiring};
     use crate::ui_registry;
     use eframe::egui;
 

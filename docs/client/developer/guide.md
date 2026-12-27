@@ -216,7 +216,7 @@ let _ = register_menu_item(
 );
 ```
 
-Menus, forms, sidebar sections/items, and status-bar fragments are all registered the same way; the host TUI renders from these registries only.
+Menus, forms, sidebar sections/items, and status-bar fragments are all registered the same way; the host TUI and GUI render from these registries only. Forms are unified multi-field dialogs: a hand-written `register_form_spec`/`register_form_field` pair overrides the automatically derived default for any command whose `commands.yaml` has value-taking arguments.
 
 ## Localized strings
 

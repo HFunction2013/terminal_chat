@@ -60,12 +60,6 @@ const RUN_ENTRIES: &[RunEntry] = &[
     },
     // Connection (C)
     RunEntry {
-        label: "std.menu.connection.connect",
-        group: "std.group.connection",
-        accel: "C",
-        argv: "connect",
-    },
-    RunEntry {
         label: "std.menu.connection.reconnect",
         group: "std.group.connection",
         accel: "C",

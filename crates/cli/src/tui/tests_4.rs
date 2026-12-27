@@ -621,6 +621,8 @@
             required: true,
             secret: false,
             kind: FieldKind::Member,
+            flag: String::new(),
+            split: false,
         };
         let spec = stub_spec("join_freq", "", vec![field]);
         app.open_form(&spec);

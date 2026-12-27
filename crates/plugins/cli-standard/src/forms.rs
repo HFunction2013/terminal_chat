@@ -1,6 +1,6 @@
 //! 参数表单规格注册表登记（#90）。
 //!
-//! 42 个表单规格登记在 cli-core 注册表：先 `register_form_spec` 登记标题 / 命令 /
+//! 手写表单规格登记在 cli-core 注册表（其余带值参数命令由 commands.yaml 自动派生）：先 `register_form_spec` 登记标题 / 命令 /
 //! 前缀，再 `register_form_field` 按命令追加字段。表单字段的补全类别序号对齐
 //! `cli_core_types::ui::ui_field_kind`；宿主 TUI 按注册表规格渲染表单。
 //!
@@ -610,6 +610,37 @@ const FORM_SPECS: &[FormSpecDef] = &[
         }],
     },
     FormSpecDef {
+        cmd: "connect",
+        title: "std.form.connect.title",
+        prefill: "connect ",
+        fields: &[
+            FormFieldDef {
+                label: "std.field.connect.server",
+                required: true,
+                secret: false,
+                kind: PLAIN,
+            },
+            FormFieldDef {
+                label: "std.field.connect.nickname",
+                required: false,
+                secret: false,
+                kind: PLAIN,
+            },
+            FormFieldDef {
+                label: "std.field.connect.verify",
+                required: false,
+                secret: false,
+                kind: PLAIN,
+            },
+            FormFieldDef {
+                label: "std.field.connect.ca_certificate",
+                required: false,
+                secret: false,
+                kind: LOCAL_PATH,
+            },
+        ],
+    },
+    FormSpecDef {
         cmd: "freq_info",
         title: "std.form.freq_info.title",
         prefill: "freq_info ",
@@ -653,6 +684,13 @@ pub struct FormEntry {
 
 /// 表单类菜单项（动作类别 FORM）；`form_cmd` 关联 [`FORM_SPECS`] 中的规格。
 pub const FORM_ENTRIES: &[FormEntry] = &[
+    // Connection (C)
+    FormEntry {
+        label: "std.menu.connection.connect",
+        group: "std.group.connection",
+        accel: "C",
+        form_cmd: "connect",
+    },
     // Workspace (W)
     FormEntry {
         label: "std.menu.workspace.switch",
@@ -980,5 +1018,22 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// #231: connect's hand-written form exposes server, nickname, certificate
+    /// verification and CA certificate fields, and its menu entry uses that form.
+    #[test]
+    fn connect_form_exposes_all_connection_fields() {
+        let spec = FORM_SPECS
+            .iter()
+            .find(|s| s.cmd == "connect")
+            .expect("connect form spec is registered");
+        assert_eq!(spec.fields.len(), 4, "connect form has four fields");
+        assert!(spec.fields[0].required, "server is required");
+        assert_eq!(spec.fields[3].kind, k::LOCAL_PATH, "CA field picks a local file");
+        assert!(
+            FORM_ENTRIES.iter().any(|e| e.form_cmd == "connect"),
+            "connect menu entry opens the connect form"
+        );
     }
 }

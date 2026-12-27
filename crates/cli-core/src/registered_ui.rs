@@ -27,6 +27,21 @@ struct FormField {
     required: bool,
     secret: bool,
     kind: i32,
+    /// Canonical option flag (`--long` / `-short`) for auto-generated forms.
+    flag: String,
+    /// Split whitespace-separated values into multiple argv tokens.
+    split: bool,
+}
+
+/// Description of one auto-derived form field (from commands.yaml metadata).
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct AutoFormField {
+    pub label: String,
+    pub required: bool,
+    pub secret: bool,
+    pub kind: i32,
+    pub flag: String,
+    pub split: bool,
 }
 
 /// 待提交命令的表单规格（内部模型）。
@@ -207,6 +222,9 @@ fn register_form_spec(
     spec.cmd = cmd.to_string();
     spec.prefill = prefill.to_string();
     spec.owner = crate::plugins::current_owner().unwrap_or_default();
+    // A manually registered spec is the rich override for any auto-derived
+    // default with the same command; replace its fields instead of appending.
+    spec.fields.clear();
     Result::success()
 }
 
@@ -229,8 +247,41 @@ fn register_form_field(
         required: *required != 0,
         secret: *secret != 0,
         kind: *kind,
+        flag: String::new(),
+        split: false,
     });
     Result::success()
+}
+
+/// Store a default form derived from commands.yaml for a command that has
+/// no manual spec. Manual `register_form_spec` calls later replace it.
+pub(crate) fn register_auto_form(
+    owner: &str,
+    cmd: &str,
+    title: &str,
+    prefill: &str,
+    fields: Vec<AutoFormField>,
+) {
+    let spec = FormSpec {
+        title: title.to_string(),
+        cmd: cmd.to_string(),
+        prefill: prefill.to_string(),
+        fields: fields
+            .into_iter()
+            .map(|f| FormField {
+                label: f.label,
+                required: f.required,
+                secret: f.secret,
+                kind: f.kind,
+                flag: f.flag,
+                split: f.split,
+            })
+            .collect(),
+        owner: owner.to_string(),
+    };
+    // Manual forms register during plugin init before commands.yaml runs;
+    // never let an auto default replace a hand-written rich spec.
+    FORM_SPECS.lock().unwrap().entry(cmd.to_string()).or_insert(spec);
 }
 
 /// 登记一个侧栏可折叠大项（栏目壳）。
@@ -673,13 +724,17 @@ fn get_form_spec(
             spec.prefill
         ));
         for f in &spec.fields {
-            rows.push(format!(
+            let mut row = format!(
                 "FIELD|{}|{}|{}|{}",
                 crate::i18n::translate(&f.label),
                 i32::from(f.required),
                 i32::from(f.secret),
                 f.kind
-            ));
+            );
+            if !f.flag.is_empty() || f.split {
+                row.push_str(&format!("|{}|{}", f.flag, i32::from(f.split)));
+            }
+            rows.push(row);
         }
     }
     let vec: safer_ffi::vec::Vec<safer_ffi::String> =
@@ -733,6 +788,17 @@ pub(crate) fn clear_all() {
         added: false,
     }];
     *CURRENT_VIEW.lock().unwrap() = "main".to_string();
+}
+
+/// Expose form spec rows to sibling module tests (auto-form coverage).
+#[cfg(test)]
+pub(crate) fn form_rows_for_test(form_cmd: &str) -> Vec<String> {
+    let mut buf: std::mem::ManuallyDrop<safer_ffi::vec::Vec<safer_ffi::String>> =
+        std::mem::ManuallyDrop::new(safer_ffi::vec::Vec::from(std::vec::Vec::new()));
+    unsafe {
+        let _ = get_form_spec(&form_cmd.into(), Out::from(&mut buf));
+    }
+    std::mem::ManuallyDrop::into_inner(buf).iter().map(|s| s.to_string()).collect()
 }
 
 #[cfg(test)]
@@ -1097,6 +1163,82 @@ mod tests {
         assert!(!menu_rows().iter().any(|r| r.starts_with("Owner B Menu|")));
         assert_eq!(crate::i18n::translate("menu.b"), "(message unavailable)");
 
+        clear_lang();
+    }
+
+    #[test]
+    fn auto_form_metadata_round_trips_and_manual_override_wins() {
+        let _guard = TEST_LOCK.lock().unwrap();
+        clear_lang();
+        for key in ["auto.cmd", "Name", "Target", "Manual Title", "Manual Field"] {
+            let text = match key {
+                "auto.cmd" => "Auto command",
+                other => other,
+            };
+            crate::i18n::register_entry("auto-test", key, text, text, text, text);
+        }
+        register_auto_form(
+            "auto-owner",
+            "auto cmd",
+            "auto.cmd",
+            "auto cmd ",
+            vec![
+                AutoFormField {
+                    label: "Name".into(),
+                    required: true,
+                    secret: false,
+                    kind: 0,
+                    flag: String::new(),
+                    split: false,
+                },
+                AutoFormField {
+                    label: "Target".into(),
+                    required: false,
+                    secret: false,
+                    kind: 0,
+                    flag: "--target".into(),
+                    split: true,
+                },
+            ],
+        );
+        let rows = spec_rows("auto cmd");
+        assert_eq!(rows[0], "SPEC|Auto command|auto cmd|auto cmd ");
+        assert_eq!(rows[1], "FIELD|Name|1|0|0");
+        assert_eq!(rows[2], "FIELD|Target|0|0|0|--target|1");
+
+        // A hand-written spec replaces the auto default instead of being appended.
+        unsafe {
+            let _ =
+                register_form_spec(&"Manual Title".into(), &"auto cmd".into(), &"auto cmd ".into());
+            let _ = register_form_field(&"auto cmd".into(), &"Manual Field".into(), &1, &0, &0);
+        }
+        let rows = spec_rows("auto cmd");
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0], "SPEC|Manual Title|auto cmd|auto cmd ");
+        assert_eq!(rows[1], "FIELD|Manual Field|1|0|0");
+
+        // A subsequent auto registration must not overwrite the manual override.
+        register_auto_form(
+            "auto-other",
+            "auto cmd",
+            "Auto Again",
+            "auto cmd ",
+            vec![AutoFormField {
+                label: "Wrong".into(),
+                required: false,
+                secret: false,
+                kind: 0,
+                flag: String::new(),
+                split: false,
+            }],
+        );
+        let rows = spec_rows("auto cmd");
+        assert_eq!(rows[0], "SPEC|Manual Title|auto cmd|auto cmd ");
+        assert_eq!(rows[1], "FIELD|Manual Field|1|0|0");
+
+        unregister_by_owner("auto-owner");
+        unregister_by_owner("auto-other");
+        crate::i18n::unregister_by_owner("auto-test");
         clear_lang();
     }
 }

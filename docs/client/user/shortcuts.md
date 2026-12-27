@@ -43,11 +43,14 @@ After entering the TUI (`cargo run -p cli -- --tui`), the interface is split int
 
 ## Form popups
 
-Parameterized commands open a parameter form when you are not in command-line preference mode:
+Parameterized commands open a unified parameter form when you are not in command-line preference mode. Every field is shown in the same dialog:
 
-- Fill in the fields one by one; fields marked secret (password) do not echo input.
-- `Enter` confirms and submits, `Esc` cancels.
-- A multi-line field (`msg`/`reply`/`schedule_msg` without a message body while `PREFER_EXTERNAL_EDITOR` is `false`) is a scrollable text box: `Enter` inserts a newline, `Ctrl+Enter` submits, `Esc` cancels, `Tab` moves focus instead of completing. Set `setg PREFER_EXTERNAL_EDITOR true` to use the external editor instead.
+- All fields are visible and editable in one popup; commands without a hand-written form get an automatic form from their `commands.yaml` arguments (value-taking positionals and `--option` flags; boolean `set_true` flags are not fields). Multi-word commands such as `ui component remove` open when typed without trailing arguments.
+- `Enter` advances to the next field (or submits from the last field); a missing required field keeps the dialog open and focuses that field. `Esc` cancels.
+- `Tab` accepts the highlighted completion when candidates are open, otherwise moves focus to the next field; `Shift+Tab` moves to the previous field. Click a field to focus it directly.
+- Fields marked secret (password) do not echo input.
+- The `connect` form (opened by `/connect` when connection settings are incomplete, or the Connection menu item) shows server, nickname, certificate verification and CA certificate in one dialog, prefilled from the current options; `VERIFY_SERVER_CERTIFICATE` defaults to `off`.
+- A multi-line field (`msg`/`reply`/`schedule_msg` without a message body while `PREFER_EXTERNAL_EDITOR` is `false`) is a scrollable text box: `Enter` inserts a newline, `Ctrl+Enter` advances/submits, `Esc` cancels, `Tab`/`Shift+Tab` move focus. Set `setg PREFER_EXTERNAL_EDITOR true` to use the external editor instead.
 - To run such commands directly on the terminal command line instead, set `setg PREFER_COMMAND_LINE true`.
 
 ## REPL interface

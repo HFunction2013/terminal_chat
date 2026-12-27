@@ -563,6 +563,8 @@
                 required: true,
                 secret: false,
                 kind: FieldKind::Multiline,
+                flag: String::new(),
+                split: false,
             }],
         });
         draw(
@@ -947,3 +949,270 @@
         );
     }
 
+
+    static CONN_TEST_OPTS: std::sync::Mutex<Vec<(String, String)>> =
+        std::sync::Mutex::new(Vec::new());
+    extern "C" fn stub_conn_option(
+        key: &safer_ffi::String,
+        out: Out<'_, TaggedOption<safer_ffi::String>>,
+    ) -> cli_core_types::Result {
+        let needle = key.to_string();
+        let value = CONN_TEST_OPTS
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|(k, _)| k == &needle)
+            .map(|(_, v)| v.clone());
+        out.write(value.map(|v| v.into()).into());
+        cli_core_types::Result::success()
+    }
+    const STUB_CONN_OPTION: GetOptionFn = stub_conn_option;
+
+    /// #230: a unified form draws every field in the same modal at once and
+    /// Tab / Shift+Tab move focus between them before the final Enter submits.
+    #[cfg(debug_assertions)]
+    #[test]
+    fn unified_form_renders_all_fields_at_once_and_tab_moves_focus() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        set_session(None);
+        set_global(None);
+        RAN_ARGV.lock().unwrap().clear();
+        let mut tui = Tui::new().unwrap();
+        tui.set_size(Size { width: 90, height: 28 });
+        let mut app = App::new();
+        let groups = builtin_groups();
+        app.open_form(&stub_spec(
+            "create_freq",
+            "create_freq ",
+            vec![stub_field(true, false), stub_field(false, true)],
+        ));
+        if let Some(Dialog::Form(form)) = app.dialog.as_mut() {
+            form.spec.fields[0].label = "Frequency:".into();
+            form.spec.fields[1].label = "Password:".into();
+        }
+        draw(
+            &mut tui,
+            Some(Input::Resize(Size { width: 90, height: 28 })),
+            &mut app,
+            &RECORD_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+        }
+        let labels: Vec<String> =
+            tui.testing_find("dlg-prompt").into_iter().map(|n| n.text).collect();
+        assert!(labels.iter().any(|t| t == "Frequency:"), "first label painted: {labels:?}");
+        assert!(labels.iter().any(|t| t == "Password:"), "second label painted: {labels:?}");
+        let inputs = tui.testing_find("dlg-input");
+        assert_eq!(inputs.len(), 2, "both fields render in one modal");
+        let first = inputs.iter().find(|n| n.text.contains("Frequency")).or(inputs.first());
+        assert!(first.is_some());
+        let focused: Vec<_> = inputs.iter().filter(|n| n.focused).collect();
+        assert_eq!(focused.len(), 1, "exactly one field has focus");
+        let first_y = inputs.iter().map(|n| n.y).min().unwrap();
+        assert_eq!(focused[0].y, first_y, "first field starts focused");
+
+        draw(
+            &mut tui,
+            Some(Input::Text("room")),
+            &mut app,
+            &RECORD_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+        }
+        draw(
+            &mut tui,
+            Some(Input::Keyboard(vk::TAB)),
+            &mut app,
+            &RECORD_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+        }
+        let Some(Dialog::Form(form)) = app.dialog.as_ref() else { panic!("form stays open") };
+        assert_eq!(form.focus, 1, "Tab moves to the next field");
+        assert_eq!(form.values[0], "room");
+        let inputs = tui.testing_find("dlg-input");
+        let second = inputs.iter().find(|n| n.focused).expect("second field focused");
+        let max_y = inputs.iter().map(|n| n.y).max().unwrap();
+        assert_eq!(second.y, max_y, "focus moved to the lower field");
+
+        draw(
+            &mut tui,
+            Some(Input::Text("secret")),
+            &mut app,
+            &RECORD_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+        }
+        draw(
+            &mut tui,
+            Some(Input::Keyboard(vk::RETURN)),
+            &mut app,
+            &RECORD_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+        }
+        assert!(app.dialog.is_none(), "Enter on the last field submits");
+        assert_eq!(
+            RAN_ARGV.lock().unwrap().clone(),
+            vec![vec!["create_freq".to_string(), "room".to_string(), "secret".to_string()]]
+        );
+    }
+
+    /// #230: auto-derived forms assemble option flags and split multi-value
+    /// arguments without per-command host branches.
+    #[test]
+    fn auto_form_argv_uses_flags_and_split_values() {
+        let spec = FormSpec {
+            title: "Rename".into(),
+            cmd: "tools rename".into(),
+            prefill: "tools rename ".into(),
+            fields: vec![
+                FormField {
+                    label: "NAME".into(),
+                    required: true,
+                    secret: false,
+                    kind: FieldKind::Plain,
+                    flag: String::new(),
+                    split: false,
+                },
+                FormField {
+                    label: "TARGET".into(),
+                    required: false,
+                    secret: false,
+                    kind: FieldKind::Plain,
+                    flag: "--target".into(),
+                    split: false,
+                },
+                FormField {
+                    label: "TAGS".into(),
+                    required: false,
+                    secret: false,
+                    kind: FieldKind::Plain,
+                    flag: "--tags".into(),
+                    split: true,
+                },
+            ],
+        };
+        let argv = form_argv(&spec, &["new".into(), "dir".into(), "a b".into()]);
+        assert_eq!(
+            argv,
+            vec!["tools", "rename", "new", "--target", "dir", "--tags", "a", "b"]
+        );
+    }
+
+    /// #230: nested multi-word commands (three tokens) open their form only
+    /// when no trailing arguments were typed.
+    #[test]
+    fn nested_command_opens_form_only_without_arguments() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        *STUB_FORM_CMDS.lock().unwrap() = vec!["ui component remove".to_string()];
+        let mut app = App::new();
+        app.get_form_spec = Some(STUB_FORM_SPEC);
+        let cmd = vec!["ui".to_string(), "component".to_string(), "remove".to_string()];
+        execute_or_dialog(&mut app, &STUB_RUN, &STUB_DRAIN, &cmd);
+        let Some(Dialog::Form(form)) = &app.dialog else {
+            panic!("nested command form should open");
+        };
+        assert_eq!(form.spec.cmd, "ui component remove");
+
+        let mut app = App::new();
+        app.get_form_spec = Some(STUB_FORM_SPEC);
+        let mut with_arg = cmd.clone();
+        with_arg.push("notification".into());
+        execute_or_dialog(&mut app, &STUB_RUN, &STUB_DRAIN, &with_arg);
+        assert!(app.dialog.is_none(), "with arguments the form is not opened");
+    }
+
+    /// #231: connect uses the unified four-field form prefilled from settings,
+    /// and submitting writes every connection option before connecting.
+    #[cfg(debug_assertions)]
+    #[test]
+    fn connect_form_shows_all_fields_and_submits_settings() {
+        let _guard = OPT_TEST_LOCK.lock().unwrap();
+        set_session(None);
+        set_global(None);
+        RAN_ARGV.lock().unwrap().clear();
+        {
+            let mut opts = CONN_TEST_OPTS.lock().unwrap();
+            opts.clear();
+            opts.push(("SERVER".into(), "example.com".into()));
+            opts.push(("PORT".into(), "50051".into()));
+            opts.push(("USERNAME".into(), "nick".into()));
+            opts.push(("VERIFY_SERVER_CERTIFICATE".into(), "on".into()));
+            opts.push(("SERVER_CA_CERTIFICATE".into(), "/tmp/ca.pem".into()));
+        }
+        let mut tui = Tui::new().unwrap();
+        tui.set_size(Size { width: 90, height: 30 });
+        let mut app = App::new();
+        app.get_option = Some(STUB_CONN_OPTION);
+        let groups = builtin_groups();
+        execute_or_dialog(&mut app, &RECORD_RUN, &STUB_DRAIN, &["connect".to_string()]);
+        let Some(Dialog::Form(form)) = app.dialog.as_ref() else {
+            panic!("connect opens the unified form");
+        };
+        assert_eq!(form.spec.cmd, "connect");
+        assert_eq!(form.spec.fields.len(), 4);
+        assert_eq!(
+            form.values,
+            vec!["example.com:50051", "nick", "on", "/tmp/ca.pem"]
+        );
+        draw(
+            &mut tui,
+            Some(Input::Resize(Size { width: 90, height: 30 })),
+            &mut app,
+            &RECORD_RUN,
+            &STUB_DRAIN,
+            &groups,
+        );
+        while tui.needs_settling() {
+            draw(&mut tui, None, &mut app, &RECORD_RUN, &STUB_DRAIN, &groups);
+        }
+        let labels: Vec<String> =
+            tui.testing_find("dlg-prompt").into_iter().map(|n| n.text).collect();
+        assert_eq!(labels.len(), 4, "all connect fields are visible at once: {labels:?}");
+        assert!(labels.iter().any(|t| t.contains("Server")), "{labels:?}");
+        assert!(labels.iter().any(|t| t.contains("Nickname")), "{labels:?}");
+        assert!(labels.iter().any(|t| t.contains("certificate")), "{labels:?}");
+        assert_eq!(tui.testing_find("dlg-input").len(), 4);
+
+        if let Some(Dialog::Form(form)) = app.dialog.as_mut() {
+            form.values[1] = "new-nick".into();
+            form.values[2] = "off".into();
+        }
+        finish_form(&mut app, &RECORD_RUN, &STUB_DRAIN);
+        assert_eq!(
+            RAN_ARGV.lock().unwrap().clone(),
+            vec![
+                vec!["setg".to_string(), "SERVER".to_string(), "example.com".to_string()],
+                vec!["setg".to_string(), "PORT".to_string(), "50051".to_string()],
+                vec!["setg".to_string(), "USERNAME".to_string(), "new-nick".to_string()],
+                vec![
+                    "setg".to_string(),
+                    "VERIFY_SERVER_CERTIFICATE".to_string(),
+                    "off".to_string()
+                ],
+                vec![
+                    "setg".to_string(),
+                    "SERVER_CA_CERTIFICATE".to_string(),
+                    "/tmp/ca.pem".to_string()
+                ],
+                vec!["connect".to_string()],
+            ]
+        );
+        CONN_TEST_OPTS.lock().unwrap().clear();
+    }

@@ -44,7 +44,14 @@
 
     /// 测试用字段桩：自由文本类别。
     fn stub_field(required: bool, secret: bool) -> FormField {
-        FormField { label: String::new(), required, secret, kind: FieldKind::Plain }
+        FormField {
+            label: String::new(),
+            required,
+            secret,
+            kind: FieldKind::Plain,
+            flag: String::new(),
+            split: false,
+        }
     }
 
     /// 测试用表单规格桩：标题留空，仅携带命令名 / 前缀 / 字段。
