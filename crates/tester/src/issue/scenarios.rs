@@ -111,6 +111,16 @@ impl Scenario {
 // Shared helpers
 // ---------------------------------------------------------------------------
 
+/// Format a local path for a REPL command line.
+///
+/// Windows temp paths contain backslashes, which the command-line splitter
+/// treats as escapes; forward slashes work in Windows APIs and quote only when
+/// the path contains whitespace.
+fn local_path_arg(path: &std::path::Path) -> String {
+    let text = path.to_string_lossy().replace('\\', "/");
+    if text.chars().any(char::is_whitespace) { format!("\"{text}\"") } else { text }
+}
+
 /// A freq id unique to the scenario (freq ids are decimals in `[0, 1]`).
 fn freq(issue: u32) -> String {
     format!("0.{issue:03}")
@@ -265,13 +275,14 @@ fn s21_upload_dir(c: &mut Client, _s: &Server, issue: u32) -> Result<()> {
     std::fs::write(dir.join("nested/b.txt"), b"hello-b")?;
     open_freq(c, issue)?;
     let remote = format!("/up{issue}");
-    c.run(&format!("upload {} {remote}", dir.display()), "uploaded")?;
+    c.run(&format!("upload {} {remote}", local_path_arg(&dir)), "uploaded")?;
     let tree = c.run(&format!("tree {remote}"), "a.txt")?;
     if !tree.contains("b.txt") {
         return Err(anyhow!("nested file missing from uploaded tree:\n{tree}"));
     }
     let local = std::env::temp_dir().join(format!("tc-issue-{issue}-down"));
-    let out = c.run(&format!("download {remote}/a.txt {}", local.display()), "downloaded")?;
+    let out =
+        c.run(&format!("download {remote}/a.txt {}", local_path_arg(&local)), "downloaded")?;
     if !out.contains("bytes") {
         return Err(anyhow!("download did not report a size:\n{out}"));
     }
@@ -374,7 +385,7 @@ fn s36_name_clash(c: &mut Client, _s: &Server, issue: u32) -> Result<()> {
     let local = std::env::temp_dir().join(format!("clash{issue}.txt"));
     std::fs::write(&local, b"x")?;
     // Uploading onto an existing directory name must answer, not hang or panic.
-    let out = c.run_raw(&format!("upload {} {dir}", local.display()))?;
+    let out = c.run_raw(&format!("upload {} {dir}", local_path_arg(&local)))?;
     if out.trim().is_empty() {
         return Err(anyhow!("upload onto a directory name produced no answer"));
     }
@@ -387,7 +398,7 @@ fn s38_more_fs(c: &mut Client, _s: &Server, issue: u32) -> Result<()> {
     let local = std::env::temp_dir().join(format!("fs{issue}.txt"));
     std::fs::write(&local, b"payload")?;
     let base = format!("/m{issue}");
-    c.run(&format!("upload {} {base}.txt", local.display()), "uploaded")?;
+    c.run(&format!("upload {} {base}.txt", local_path_arg(&local)), "uploaded")?;
     c.run(&format!("cp {base}.txt {base}.copy"), "copied")?;
     c.run(&format!("mv {base}.copy {base}.moved"), "moved")?;
     let info = c.run(&format!("file_info {base}.moved"), "Size:")?;
@@ -428,7 +439,7 @@ fn s56_first_rpc(c: &mut Client, _s: &Server, issue: u32) -> Result<()> {
 fn s59_upload_requires_freq(c: &mut Client, _s: &Server, issue: u32) -> Result<()> {
     let local = std::env::temp_dir().join(format!("nofreq{issue}.txt"));
     std::fs::write(&local, b"z")?;
-    let out = c.run(&format!("upload {} /nofreq.txt", local.display()), "freq")?;
+    let out = c.run(&format!("upload {} /nofreq.txt", local_path_arg(&local)), "freq")?;
     if out.contains("uploaded") {
         return Err(anyhow!("upload reported success while not in a freq:\n{out}"));
     }
@@ -470,13 +481,13 @@ fn s115_persist_across_sessions(c: &mut Client, server: &Server, issue: u32) -> 
     let local = std::env::temp_dir().join(format!("persist{issue}.txt"));
     std::fs::write(&local, b"persisted-bytes")?;
     open_freq(c, issue)?;
-    c.run(&format!("upload {} /persist.txt", local.display()), "uploaded")?;
+    c.run(&format!("upload {} /persist.txt", local_path_arg(&local)), "uploaded")?;
     let mut second = peer(server, issue, "v")?;
     // The VFS is per freq, so the second session has to join before it can
     // read what the first session uploaded.
     second.run(&format!("join_freq {f}"), "joined freq")?;
     let down = std::env::temp_dir().join(format!("persist{issue}-down.txt"));
-    second.run(&format!("download /persist.txt {}", down.display()), "downloaded")?;
+    second.run(&format!("download /persist.txt {}", local_path_arg(&down)), "downloaded")?;
     let got = std::fs::read(&down).unwrap_or_default();
     if got != b"persisted-bytes" {
         return Err(anyhow!("uploaded file did not survive into another session: {got:?}"));
