@@ -70,7 +70,11 @@ def library_exports(crate: str):
         return pe_exports(lib.read_bytes())
     flag = "-gU" if lib.suffix == ".dylib" else "-D"
     out = subprocess.check_output(["nm", flag, "--defined-only", str(lib)], text=True)
-    return {line.split()[-1] for line in out.splitlines() if line.strip()}
+    names = {line.split()[-1] for line in out.splitlines() if line.strip()}
+    if lib.suffix == ".dylib":
+        # Mach-O C symbols carry a leading underscore in nm output.
+        names = {n[1:] if n.startswith("_") else n for n in names}
+    return names
 
 def main():
     ok = True
