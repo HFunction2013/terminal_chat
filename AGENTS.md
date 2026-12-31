@@ -116,7 +116,7 @@ conventions and known pitfalls that are easy to rediscover the hard way.
   configs at or above ~1000 lines must be split. Validate with `python3 scripts/validate_schemas.py`.
 - After touching hooks, build `cli-core`/`srv-core` and run `python3 scripts/check_hook_exports.py`.
 - `tcmd test` excludes `tester`/`tcmd` from the workspace build on Windows to avoid locking its
-  own executables; CI runs the full platform matrix and runs `cargo run -p tester -- issue run`
+  own executables; CI runs the full platform matrix and runs `cargo run -p tester -- issue run -k` (including GUI unit scenarios under `enable-gui`)
   (all 251+ scenarios) on every platform.
 - Prefer the headless harness (in-memory TUI arena/framebuffer + stubbed FFI callbacks) over a
   real pty/raw mode/alt-screen. Host-side command dispatch, registry menus/sidebar/forms,

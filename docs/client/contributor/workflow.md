@@ -60,13 +60,14 @@ The client's `--auto-connect` flag replays the startup seed: fill `127.0.0.1:500
 
 ### Issue regression suite
 
-`tester issue` keeps one regression scenario per closed issue, so a fixed bug cannot quietly come back. Scenarios live in `crates/tester/src/issue/scenarios.yaml` or the sibling `scenarios/` folder (same-stem folder split, recursively merged in relative-path order; file and folder cannot coexist), parsed at runtime by `crates/tester/src/issue/scenarios.rs`; each row names `issue`, `title`, `kind` (`live`, `cli`, `unit`, `source`) and the kind-specific fields (`check`, or `pkg`/`target`/`filter`, or `file`/`needle`/optional `present`). Keeping the table in YAML makes it easy to see which issues are covered and which are not.
+`tester issue` keeps one regression scenario per closed issue, so a fixed bug cannot quietly come back. Scenarios live in `crates/tester/src/issue/scenarios.yaml` or the sibling `scenarios/` folder (same-stem folder split, recursively merged in relative-path order; file and folder cannot coexist), parsed at runtime by `crates/tester/src/issue/scenarios.rs`; each row names `issue`, `title`, `kind` (`live`, `cli`, `unit`, `source`) and the kind-specific fields (`check`, or `pkg`/`target`/`filter` plus optional `features`, or `file`/`needle`/optional `present`). Keeping the table in YAML makes it easy to see which issues are covered and which are not.
 
 ```sh
 cargo run -p tester -- issue list                  # scenario table (id, kind, title)
 cargo run -p tester -- issue run                   # build the workspace, run everything
-# CI runs this same `tester issue run` command on every Linux/macOS/Windows matrix entry.
-cargo run -p tester -- issue run 12 130            # selected issues only
+# CI runs this same `tester issue run -k` command on every Linux/macOS/Windows matrix entry.
+# GUI unit scenarios pass `features: [enable-gui]`; Linux CI installs the X11/Wayland headers first.
+cargo run -p tester -- issue run 12 130            # selected issues only (all scenarios for those issues)
 cargo run -p tester -- issue run --no-build -k     # reuse the last build, keep going on failure
 ```
 
