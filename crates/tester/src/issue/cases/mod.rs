@@ -139,3 +139,6 @@ pub mod issue_237;
 
 #[path = "238-tracked.rs"]
 pub mod issue_238;
+
+#[path = "240-tracked.rs"]
+pub mod issue_240;

@@ -245,3 +245,9 @@ scenarios:
     pkg: "tester"
     target: "bins"
     filter: "issue::cases::issue_239::tester_build_excludes_dev_executables_and_ci_covers_all_platforms"
+  - issue: 240
+    title: "CI runs the complete tester issue suite on all platforms"
+    kind: unit
+    pkg: "tester"
+    target: "bins"
+    filter: "issue::cases::issue_240::ci_runs_the_complete_tester_issue_suite_on_all_platforms"

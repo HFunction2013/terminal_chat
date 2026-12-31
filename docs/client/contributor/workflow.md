@@ -65,6 +65,7 @@ The client's `--auto-connect` flag replays the startup seed: fill `127.0.0.1:500
 ```sh
 cargo run -p tester -- issue list                  # scenario table (id, kind, title)
 cargo run -p tester -- issue run                   # build the workspace, run everything
+# CI runs this same `tester issue run` command on every Linux/macOS/Windows matrix entry.
 cargo run -p tester -- issue run 12 130            # selected issues only
 cargo run -p tester -- issue run --no-build -k     # reuse the last build, keep going on failure
 ```

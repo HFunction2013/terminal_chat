@@ -52,6 +52,9 @@ jobs:
       - name: Verify register_hook exports
         run: python3 scripts/check_hook_exports.py
 
+      - name: Run tester issue suite
+        run: cargo run -p tester --locked -- issue run
+
   schemas:
     name: plugin manifest schemas
     runs-on: ubuntu-latest
