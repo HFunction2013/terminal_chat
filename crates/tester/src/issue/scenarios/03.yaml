@@ -104,7 +104,7 @@ scenarios:
   - issue: 208
     title: "plugin terminate is declared in the std command tree"
     kind: source
-    file: "crates/plugins/cli-standard/commands.yaml"
+    file: "crates/plugins/cli-standard/commands"
     needle: "name: terminate"
   - issue: 208
     title: "background no longer sends leave_freq"

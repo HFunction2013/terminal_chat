@@ -165,21 +165,38 @@ pub fn server_connect() -> Result {
 /// 服务端在 `tcsrvinit.toml` 的 `[access]` 拒绝连接时不会走到握手，旧版服务端甚至
 /// 只关连接，客户端看到的都是"读到 EOF"。这句话把用户指向真正的原因，而不是留一个
 /// `failed to fill whole buffer`。
-fn handshake_read_failure(addr: &str, err: &anyhow::Error) -> String {
-    let closed = err.chain().filter_map(|cause| cause.downcast_ref::<std::io::Error>()).any(|io| {
+fn handshake_peer_closed(err: &anyhow::Error) -> bool {
+    err.chain().filter_map(|cause| cause.downcast_ref::<std::io::Error>()).any(|io| {
         matches!(
             io.kind(),
             std::io::ErrorKind::UnexpectedEof
                 | std::io::ErrorKind::ConnectionReset
                 | std::io::ErrorKind::ConnectionAborted
+                | std::io::ErrorKind::BrokenPipe
         )
-    });
-    if closed {
-        format!(
-            "{addr} closed the connection during the handshake; this address is probably not allowed by the server's access policy (tcsrvinit.toml [access])"
-        )
+    })
+}
+
+fn handshake_closed_message(addr: &str) -> String {
+    format!(
+        "{addr} closed the connection during the handshake; this address is probably not allowed by the server's access policy (tcsrvinit.toml [access])"
+    )
+}
+
+fn handshake_read_failure(addr: &str, err: &anyhow::Error) -> String {
+    if handshake_peer_closed(err) {
+        handshake_closed_message(addr)
     } else {
         format!("handshake read failed: {err}")
+    }
+}
+
+/// 握手阶段写失败的说明：对端提前关闭时与读失败给同一句可操作提示。
+fn handshake_write_failure(addr: &str, err: &anyhow::Error) -> String {
+    if handshake_peer_closed(err) {
+        handshake_closed_message(addr)
+    } else {
+        format!("handshake write failed: {err}")
     }
 }
 
@@ -212,7 +229,7 @@ fn connect_inner() -> std::result::Result<(), (i32, String)> {
     };
     framed
         .write_frame(frame_type::CONNECT_REQUEST, &req.encode_to_vec())
-        .map_err(|e| (12, format!("handshake write failed: {e}")))?;
+        .map_err(|e| (12, handshake_write_failure(&addr, &e)))?;
 
     let (ty, resp_buf) =
         framed.read_frame().map_err(|e| (12, handshake_read_failure(&addr, &e)))?;

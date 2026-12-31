@@ -124,12 +124,14 @@ scenarios:
     pkg: "cli"
     target: "bins"
     filter: "gui::imp::tests::ctrl_z_and_ctrl_y_undo_and_redo_the_prompt"
+    features: [enable-gui]
   - issue: 215
     title: "GUI shows the root completion popup without an anchor"
     kind: unit
     pkg: "cli"
     target: "bins"
     filter: "gui::imp::tests::root_completions_pop_without_an_anchor"
+    features: [enable-gui]
   - issue: 211
     title: "moderation actions notify the operated-on target"
     kind: unit

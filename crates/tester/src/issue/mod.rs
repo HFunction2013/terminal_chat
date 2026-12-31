@@ -42,15 +42,14 @@ pub fn run(only: &[u32], skip_build: bool, keep_going: bool) -> Result<()> {
     let selected: Vec<&Scenario> = if only.is_empty() {
         table.iter().collect()
     } else {
-        let mut picked = Vec::new();
         for id in only {
-            let scenario = table
-                .iter()
-                .find(|s| s.issue == *id)
-                .ok_or_else(|| anyhow!("issue #{id} has no scenario"))?;
-            picked.push(scenario);
+            if !table.iter().any(|s| s.issue == *id) {
+                return Err(anyhow!("issue #{id} has no scenario"));
+            }
         }
-        picked
+        // Every scenario owned by a requested issue is selected (an issue can
+        // have REPL, TUI, GUI and source scenarios).
+        table.iter().filter(|s| only.contains(&s.issue)).collect()
     };
 
     let mut units = Units::new();
@@ -93,7 +92,9 @@ pub fn run(only: &[u32], skip_build: bool, keep_going: bool) -> Result<()> {
                 }
                 Err(err) => Err(err),
             },
-            Kind::Unit { pkg, target, filter } => units.check(pkg, *target, filter),
+            Kind::Unit { pkg, target, filter, features } => {
+                units.check(pkg, *target, filter, features)
+            }
             Kind::Source { file, needle, present } => run_source(file, needle, *present),
         };
 
@@ -164,7 +165,7 @@ fn cargo_bin() -> String {
 /// than in the tests, so every (package, target) pair runs once and each
 /// scenario then looks its own test name up in the parsed output.
 struct Units {
-    results: HashMap<(String, UnitTarget), HashMap<String, bool>>,
+    results: HashMap<(String, UnitTarget, Vec<String>), HashMap<String, bool>>,
 }
 
 impl Units {
@@ -172,19 +173,42 @@ impl Units {
         Self { results: HashMap::new() }
     }
 
-    fn check(&mut self, pkg: &str, target: UnitTarget, filter: &str) -> Result<()> {
-        let key = (pkg.to_string(), target);
+    fn check(
+        &mut self,
+        pkg: &str,
+        target: UnitTarget,
+        filter: &str,
+        features: &[String],
+    ) -> Result<()> {
+        let key = (pkg.to_string(), target, features.to_vec());
         if !self.results.contains_key(&key) {
-            let table = run_package(pkg, target)?;
+            let table = run_package(pkg, target, features)?;
             self.results.insert(key.clone(), table);
         }
-        match self.results[&key].get(filter) {
-            Some(true) => Ok(()),
-            Some(false) => Err(anyhow!("unit test `{filter}` in `{pkg}` fails")),
-            None => Err(anyhow!(
-                "unit test `{filter}` no longer exists in `{pkg}` (renamed or removed?)"
-            )),
+        let table = &self.results[&key];
+        if let Some(passed) = table.get(filter) {
+            return if *passed {
+                Ok(())
+            } else {
+                Err(anyhow!("unit test `{filter}` in `{pkg}` fails"))
+            };
         }
+        // A filter ending in `::` selects every test in that module, mirroring
+        // `cargo test`'s prefix filter while still failing when the module is gone.
+        if filter.ends_with("::") {
+            let matches: Vec<(&String, &bool)> =
+                table.iter().filter(|(name, _)| name.starts_with(filter)).collect();
+            if !matches.is_empty() {
+                let failed: Vec<&str> =
+                    matches.iter().filter(|(_, ok)| !**ok).map(|(name, _)| name.as_str()).collect();
+                return if failed.is_empty() {
+                    Ok(())
+                } else {
+                    Err(anyhow!("unit tests in `{pkg}` fail: {}", failed.join(", ")))
+                };
+            }
+        }
+        Err(anyhow!("unit test `{filter}` no longer exists in `{pkg}` (renamed or removed?)"))
     }
 }
 
@@ -192,16 +216,20 @@ impl Units {
 ///
 /// A non-zero exit is expected when the package has an unrelated failing test,
 /// so only a run that never reported a `test result:` line counts as an error.
-fn run_package(pkg: &str, target: UnitTarget) -> Result<HashMap<String, bool>> {
-    let output = Command::new(cargo_bin())
-        .current_dir(workspace_root())
-        .arg("test")
-        .arg("-p")
-        .arg(pkg)
-        .arg(match target {
-            UnitTarget::Lib => "--lib",
-            UnitTarget::Bins => "--bins",
-        })
+fn run_package(
+    pkg: &str,
+    target: UnitTarget,
+    features: &[String],
+) -> Result<HashMap<String, bool>> {
+    let mut command = Command::new(cargo_bin());
+    command.current_dir(workspace_root()).arg("test").arg("-p").arg(pkg).arg(match target {
+        UnitTarget::Lib => "--lib",
+        UnitTarget::Bins => "--bins",
+    });
+    if !features.is_empty() {
+        command.arg("--features").arg(features.join(","));
+    }
+    let output = command
         .arg("--")
         .arg("--test-threads=1")
         .output()
@@ -227,9 +255,37 @@ fn run_package(pkg: &str, target: UnitTarget) -> Result<HashMap<String, bool>> {
     Ok(table)
 }
 
+fn read_source_path(path: &std::path::Path) -> std::io::Result<String> {
+    if !path.is_dir() {
+        return std::fs::read_to_string(path);
+    }
+    // Config folders are logically one document: concatenate every nested file
+    // in stable order so source contracts can point at `commands/` as a whole.
+    let mut files = Vec::new();
+    let mut stack = vec![path.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir)? {
+            let entry = entry?;
+            let entry_path = entry.path();
+            if entry_path.is_dir() {
+                stack.push(entry_path);
+            } else if entry_path.is_file() {
+                files.push(entry_path);
+            }
+        }
+    }
+    files.sort();
+    let mut text = String::new();
+    for file in files {
+        text.push_str(&std::fs::read_to_string(&file)?);
+        text.push('\n');
+    }
+    Ok(text)
+}
+
 fn run_source(file: &str, needle: &str, present: bool) -> Result<()> {
     let path = workspace_root().join(file);
-    let text = match std::fs::read_to_string(&path) {
+    let text = match read_source_path(&path) {
         Ok(text) => text,
         // A missing file cannot contain the needle; that satisfies an
         // "absent" contract (removed plugin) but fails a "present" one.

@@ -445,8 +445,12 @@ pub(crate) fn canonical_name(name: &str) -> String {
     if table.iter().any(|e| e.name == name) {
         return name.to_string();
     }
+    // Top-level routing resolves the first word, so nested subcommand aliases
+    // (for example `plugin unload`'s `del`) must not shadow a top-level alias
+    // such as `rm`'s `del`.
     table
         .iter()
+        .filter(|e| e.parent.is_none())
         .find(|e| e.aliases.iter().any(|a| a == name))
         .map(|e| e.name.clone())
         .unwrap_or_else(|| name.to_string())

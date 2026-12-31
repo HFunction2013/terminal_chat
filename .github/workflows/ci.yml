@@ -52,8 +52,18 @@ jobs:
       - name: Verify register_hook exports
         run: python3 scripts/check_hook_exports.py
 
+      # The tester issue suite runs GUI unit tests through `enable-gui`, which
+      # links winit/glow against the X11/Wayland development headers on Linux.
+      - name: Install GUI system dependencies
+        if: startsWith(matrix.os, 'ubuntu')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libx11-dev libxcursor-dev libxrandr-dev libxi-dev libxkbcommon-dev \
+            libwayland-dev libgl1-mesa-dev pkg-config
+
       - name: Run tester issue suite
-        run: cargo run -p tester --locked -- issue run
+        run: cargo run -p tester --locked -- issue run -k
 
   schemas:
     name: plugin manifest schemas

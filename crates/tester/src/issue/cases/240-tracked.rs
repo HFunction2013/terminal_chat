@@ -6,7 +6,7 @@
 fn ci_runs_the_complete_tester_issue_suite_on_all_platforms() {
     let ci = include_str!("../../../../../.github/workflows/ci.yml");
     assert!(
-        ci.contains("cargo run -p tester --locked -- issue run"),
+        ci.contains("cargo run -p tester --locked -- issue run -k"),
         "CI must execute the complete tester issue suite"
     );
     for os in [

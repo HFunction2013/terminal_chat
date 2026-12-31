@@ -42,7 +42,7 @@ pub enum UnitTarget {
 pub enum Kind {
     Live(LiveFn),
     Cli(CliFn),
-    Unit { pkg: String, target: UnitTarget, filter: String },
+    Unit { pkg: String, target: UnitTarget, filter: String, features: Vec<String> },
     Source { file: String, needle: String, present: bool },
 }
 
@@ -496,8 +496,8 @@ fn c16_show_options(c: &mut Client) -> Result<()> {
             return Err(anyhow!("`show options` does not list {key}:\n{out}"));
         }
     }
-    if !out.contains("Currently set") {
-        return Err(anyhow!("`show options` does not report current values:\n{out}"));
+    if !out.contains("QUIET = off") {
+        return Err(anyhow!("`show options` does not report the current QUIET value:\n{out}"));
     }
     Ok(())
 }
@@ -636,6 +636,8 @@ struct RawScenario {
     #[serde(default)]
     filter: Option<String>,
     #[serde(default)]
+    features: Option<Vec<String>>,
+    #[serde(default)]
     file: Option<String>,
     #[serde(default)]
     needle: Option<String>,
@@ -669,6 +671,7 @@ fn parse_table(yaml: &str) -> Result<Vec<Scenario>> {
                     .target
                     .ok_or_else(|| anyhow!("#{} unit scenario is missing `target`", raw.issue))?,
                 filter: require(raw.filter, "filter")?,
+                features: raw.features.unwrap_or_default(),
             },
             "source" => Kind::Source {
                 file: require(raw.file, "file")?,

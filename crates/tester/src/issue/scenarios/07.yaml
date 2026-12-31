@@ -17,12 +17,14 @@ scenarios:
     pkg: "cli"
     target: "bins"
     filter: "gui::imp::tests::menu_entries_use_pure_white_text"
+    features: [enable-gui]
   - issue: 227
     title: "View sidebar single click prefills and double click runs"
     kind: unit
     pkg: "cli"
     target: "bins"
     filter: "gui::imp::tests::view_sidebar_single_click_prefills_and_double_click_runs"
+    features: [enable-gui]
   - issue: 227
     title: "TUI View sidebar click behavior"
     kind: unit
@@ -53,6 +55,7 @@ scenarios:
     pkg: "cli"
     target: "bins"
     filter: "gui::imp::tests::notification_badge_is_right_aligned_and_click_opens_the_bar"
+    features: [enable-gui]
   - issue: 230
     title: "auto-derived forms include value args and option flags"
     kind: unit
@@ -77,6 +80,7 @@ scenarios:
     pkg: "cli"
     target: "bins"
     filter: "gui::imp::tests::unified_form_paints_every_field_and_connect_form_has_four_fields"
+    features: [enable-gui]
   - issue: 231
     title: "connect form exposes server, nickname, verify and CA fields"
     kind: unit
@@ -107,12 +111,14 @@ scenarios:
     pkg: "cli"
     target: "bins"
     filter: "gui::imp::tests::arrow_keys_activate_and_cycle_prompt_completions_in_gui"
+    features: [enable-gui]
   - issue: 232
     title: "GUI form arrows activate and cycle completions"
     kind: unit
     pkg: "cli"
     target: "bins"
     filter: "gui::imp::tests::arrow_keys_activate_and_cycle_form_completions_in_gui"
+    features: [enable-gui]
   - issue: 233
     title: "rc directives are order-independent and last value wins"
     kind: unit
@@ -191,6 +197,7 @@ scenarios:
     pkg: "cli"
     target: "bins"
     filter: "gui::imp::tests::view_sidebar_single_click_prefills_and_double_click_runs"
+    features: [enable-gui]
   - issue: 237
     title: "dynamic view component callback emits each line"
     kind: unit
