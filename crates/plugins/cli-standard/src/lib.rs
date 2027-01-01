@@ -120,6 +120,7 @@ const BUILTIN_OPTIONS: &[(&str, &str)] = &[
         "SERVER_CA_CERTIFICATE",
         "PEM file with trusted CA certificates for VERIFY_SERVER_CERTIFICATE",
     ),
+    ("SERVER_PASSWORD", "Optional server password"),
 ];
 
 #[ffi_export]
@@ -250,6 +251,7 @@ mod option_tests {
     fn verify_certificate_options_are_registered() {
         assert!(crate::BUILTIN_OPTIONS.iter().any(|(key, _)| *key == "VERIFY_SERVER_CERTIFICATE"));
         assert!(crate::BUILTIN_OPTIONS.iter().any(|(key, _)| *key == "SERVER_CA_CERTIFICATE"));
+        assert!(crate::BUILTIN_OPTIONS.iter().any(|(key, _)| *key == "SERVER_PASSWORD"));
     }
 }
 

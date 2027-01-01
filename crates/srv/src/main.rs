@@ -179,11 +179,74 @@ fn now_ts() -> u64 {
 use net_frame::frame_type;
 use net_frame::{SessionCipher, TcpFramed};
 
+/// Constant-time comparison for the optional shared server password.
+fn password_matches(expected: &str, supplied: &str) -> bool {
+    let expected = expected.as_bytes();
+    let supplied = supplied.as_bytes();
+    let mut diff = expected.len() ^ supplied.len();
+    let max = expected.len().max(supplied.len());
+    for index in 0..max {
+        let a = expected.get(index).copied().unwrap_or(0);
+        let b = supplied.get(index).copied().unwrap_or(0);
+        diff |= usize::from(a ^ b);
+    }
+    diff == 0
+}
+
+/// Verify the encrypted post-handshake password frame from the client.
+fn authenticate_client(framed: &mut TcpFramed, expected: &str, peer: &str) -> bool {
+    let (ty, buf) = match framed.read_frame() {
+        Ok(frame) => frame,
+        Err(err) => {
+            srv_log!(Level::Info, "[srv] password frame read failed from {peer}: {err}");
+            return false;
+        }
+    };
+    if ty != frame_type::AUTH_REQUEST {
+        srv_log!(
+            Level::Warn,
+            "[srv] rejected {peer}: expected password authentication frame, got {ty}"
+        );
+        return false;
+    }
+    let req = match protos::connect::ConnectAuthRequest::decode(&buf[..]) {
+        Ok(req) => req,
+        Err(err) => {
+            srv_log!(Level::Warn, "[srv] rejected {peer}: bad password frame: {err}");
+            return false;
+        }
+    };
+    let ok = password_matches(expected, &req.password);
+    let resp = protos::connect::ConnectAuthResponse {
+        status: if ok {
+            protos::connect::ConnectStatus::ConnectSuccess as i32
+        } else {
+            protos::connect::ConnectStatus::ConnectError as i32
+        },
+        message: if ok {
+            None
+        } else {
+            Some(crate::i18n::t("srv.auth.wrong_password").to_string())
+        },
+    };
+    if let Err(err) = framed.write_frame(frame_type::AUTH_RESPONSE, &resp.encode_to_vec()) {
+        srv_log!(Level::Info, "[srv] failed to send password response to {peer}: {err}");
+        return false;
+    }
+    if ok {
+        srv_log!(Level::Info, "[srv] password accepted for {peer}");
+    } else {
+        srv_log!(Level::Warn, "[srv] rejected {peer}: wrong password");
+    }
+    ok
+}
+
 /// 处理单个客户端连接：握手 → 会话注册 → 帧循环 → 断开清理。
 fn handle_client(
     stream: TcpStream,
     symbols: SrvSymbols,
     certificate: Option<Arc<net_frame::cert::ServerIdentity>>,
+    password: Option<String>,
 ) {
     let peer = match stream.peer_addr() {
         Ok(a) => a.to_string(),
@@ -206,7 +269,6 @@ fn handle_client(
                         .cloned()
                         .filter(|u| !u.trim().is_empty())
                         .unwrap_or_else(|| "anonymous".to_string());
-                    SESSION_USERS.lock().unwrap().insert(peer.clone(), username.clone());
                     srv_log!(
                         Level::Info,
                         "[srv] handshake from {peer}: user={username} vers={}",
@@ -243,6 +305,7 @@ fn handle_client(
                                         server_certificate,
                                         certificate_chain,
                                         handshake_signature,
+                                        password_required: password.is_some(),
                                     };
                                     // 握手帧必须保持明文，故在装配密钥之前写出。
                                     match framed.write_frame(
@@ -297,6 +360,14 @@ fn handle_client(
         Arc::new(SessionCipher::new(&keys.client_to_server)),
         Arc::new(SessionCipher::new(&keys.server_to_client)),
     );
+
+    // 握手后的密码校验在加密会话内完成，密码不会以明文出现在握手帧里。
+    if let Some(expected) = password.as_deref() {
+        if !authenticate_client(&mut framed, expected, &peer) {
+            return;
+        }
+    }
+    SESSION_USERS.lock().unwrap().insert(peer.clone(), username.clone());
 
     // 注册推送通道：写线程消费 mpsc，向本连接的克隆连接写 PACKET 帧。
     let full_user = format!("{username}@{}", peer_ip(&peer));
@@ -475,6 +546,7 @@ fn refuse_connection(stream: TcpStream, peer: &str) {
         server_certificate: Vec::new(),
         certificate_chain: Vec::new(),
         handshake_signature: Vec::new(),
+        password_required: false,
     };
     if let Err(err) = framed.write_frame(frame_type::CONNECT_RESPONSE, &resp.encode_to_vec()) {
         srv_log!(Level::Warn, "[srv] failed to send the refusal to {peer}: {err}");
@@ -637,7 +709,8 @@ fn main() -> Result<()> {
                 }
                 let symbols = symbols;
                 let certificate = certificate.clone();
-                thread::spawn(move || handle_client(stream, symbols, certificate));
+                let password = config.access.password.clone();
+                thread::spawn(move || handle_client(stream, symbols, certificate, password));
             }
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
                 thread::sleep(Duration::from_millis(50));
@@ -728,6 +801,15 @@ mod tests {
         assert_eq!(resp.message, crate::i18n::t("srv.shutdown"));
         // The server closes the socket right after the notice.
         assert!(client.read_frame().is_err());
+    }
+
+    #[test]
+    fn password_comparison_matches_exactly() {
+        assert!(super::password_matches("secret", "secret"));
+        assert!(!super::password_matches("secret", "Secret"));
+        assert!(!super::password_matches("secret", "secre"));
+        assert!(!super::password_matches("secret", "secret "));
+        assert!(super::password_matches("密码", "密码"));
     }
 
     #[test]

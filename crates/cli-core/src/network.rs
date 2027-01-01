@@ -4,7 +4,7 @@
 //! 插件只递交明文 prost 字节的 base64 文本，从不接触 socket 或密钥。
 //!
 //! 服务器地址与身份来自全局选项：`SERVER`（可含 `:port`）、`PORT`（缺省
-//! 50051）、`USERNAME`（未设置时拒绝任何云端操作）。
+//! 50051）、`USERNAME`（未设置时拒绝任何云端操作）、可选的 `SERVER_PASSWORD`。
 //!
 //! 推送帧（`channel == "notification_push"`）由后台读线程旁路解析成一行文本后
 //! 写入 core 的推送队列；其余响应帧按 seq 与 [`server_request`] 匹配。
@@ -278,6 +278,27 @@ fn connect_inner() -> std::result::Result<(), (i32, String)> {
         Arc::new(SessionCipher::new(&keys.server_to_client)),
         Arc::new(SessionCipher::new(&keys.client_to_server)),
     );
+
+    // 服务端启用密码校验时，在加密会话内完成认证后才进入正常帧循环。
+    if resp.password_required {
+        let password = crate::global_settings::raw_option("SERVER_PASSWORD").unwrap_or_default();
+        let auth = protos::connect::ConnectAuthRequest { password };
+        framed
+            .write_frame(frame_type::AUTH_REQUEST, &auth.encode_to_vec())
+            .map_err(|e| (12, format!("handshake auth write failed: {e}")))?;
+        let (auth_ty, auth_buf) =
+            framed.read_frame().map_err(|e| (12, format!("handshake auth read failed: {e}")))?;
+        if auth_ty != frame_type::AUTH_RESPONSE {
+            return Err((12, format!("unexpected frame type {auth_ty} during handshake auth")));
+        }
+        let auth_resp = protos::connect::ConnectAuthResponse::decode(&auth_buf[..])
+            .map_err(|e| (12, format!("bad ConnectAuthResponse: {e}")))?;
+        if auth_resp.status != protos::connect::ConnectStatus::ConnectSuccess as i32 {
+            let reason =
+                auth_resp.message.unwrap_or_else(|| "server password is incorrect".to_string());
+            return Err((13, format!("{addr}: {reason}")));
+        }
+    }
 
     // 常驻读线程：推送帧进推送队列，其余响应入队供请求匹配；出错即清连接。
     let mut reader = framed.try_clone().map_err(|e| (12, format!("clone failed: {e}")))?;

@@ -402,6 +402,17 @@ pub(crate) fn finish_connect_form(
             true,
         );
     }
+    let password = val(4);
+    if !password.is_empty() {
+        run_argv(
+            app,
+            run_command,
+            output_drain,
+            &["setg".to_string(), "SERVER_PASSWORD".to_string(), password.to_string()],
+            false,
+            true,
+        );
+    }
     run_argv(app, run_command, output_drain, &["connect".to_string()], false, true);
 }
 

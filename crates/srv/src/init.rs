@@ -14,6 +14,7 @@
 //! [access]
 //! mode = "allow"                 # off (default) | deny | allow
 //! ips = ["10.0.0.0/8", "127.0.0.1"]
+//! password = "secret"            # optional connection password
 //!
 //! [certificate]
 //! cert = "/etc/terminal_chat/server.pem"   # PEM leaf + optional intermediates
@@ -154,6 +155,8 @@ impl Cidr {
 pub struct Access {
     pub mode: Mode,
     pub rules: Vec<Cidr>,
+    /// Optional shared password required after the encrypted handshake.
+    pub password: Option<String>,
 }
 
 impl Access {
@@ -170,9 +173,10 @@ impl Access {
         let rules: Vec<String> =
             self.rules.iter().map(|rule| format!("{}/{}", rule.base, rule.prefix)).collect();
         format!(
-            "mode={}{}",
+            "mode={}{} password={}",
             self.mode.as_str(),
-            if rules.is_empty() { String::new() } else { format!(" ips=[{}]", rules.join(", ")) }
+            if rules.is_empty() { String::new() } else { format!(" ips=[{}]", rules.join(", ")) },
+            if self.password.is_some() { "set" } else { "off" }
         )
     }
 }
@@ -248,6 +252,7 @@ struct RawPlugins {
 struct RawAccess {
     mode: Option<String>,
     ips: Option<Vec<String>>,
+    password: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -293,6 +298,7 @@ fn load_from(paths: &[PathBuf]) -> Result<InitConfig, String> {
     let mut plugins: Option<Vec<String>> = None;
     let mut mode: Option<String> = None;
     let mut ips: Option<Vec<String>> = None;
+    let mut password: Option<String> = None;
     let mut port: Option<u16> = None;
     let mut data_dir: Option<String> = None;
     let mut cert_path: Option<String> = None;
@@ -327,6 +333,9 @@ fn load_from(paths: &[PathBuf]) -> Result<InitConfig, String> {
             if let Some(ips_file) = access_file.ips {
                 ips = Some(ips_file);
             }
+            if let Some(password_file) = access_file.password {
+                password = Some(password_file);
+            }
         }
         if let Some(certificate_file) = raw.certificate {
             if let Some(cert) = certificate_file.cert {
@@ -354,6 +363,12 @@ fn load_from(paths: &[PathBuf]) -> Result<InitConfig, String> {
         rules.push(rule);
     }
 
+    if let Some(raw) = &password {
+        if raw.trim().is_empty() {
+            return Err(format!("{INIT_FILE}: [access].password must be non-empty"));
+        }
+    }
+
     let data_dir_mode = match data_dir {
         Some(raw) => DataDirMode::parse(&raw)?,
         None => DataDirMode::default(),
@@ -374,7 +389,7 @@ fn load_from(paths: &[PathBuf]) -> Result<InitConfig, String> {
 
     Ok(InitConfig {
         plugins,
-        access: Access { mode, rules },
+        access: Access { mode, rules, password },
         certificate,
         port,
         data_dir_mode,
@@ -532,13 +547,17 @@ mod tests {
         let rule = Cidr::parse("10.1.0.0/16").unwrap();
         let mapped: IpAddr = Ipv6Addr::from(Ipv4Addr::new(10, 1, 2, 3).to_ipv6_mapped()).into();
         assert!(rule.contains(mapped));
-        let access = Access { mode: Mode::Deny, rules: vec![rule] };
+        let access = Access { mode: Mode::Deny, rules: vec![rule], password: None };
         assert!(!access.allows(mapped));
     }
 
     #[test]
     fn allow_mode_always_accepts_loopback() {
-        let access = Access { mode: Mode::Allow, rules: vec![Cidr::parse("10.0.0.0/8").unwrap()] };
+        let access = Access {
+            mode: Mode::Allow,
+            rules: vec![Cidr::parse("10.0.0.0/8").unwrap()],
+            password: None,
+        };
         assert!(access.allows(Ipv4Addr::LOCALHOST.into()));
         assert!(access.allows(Ipv6Addr::LOCALHOST.into()));
         assert!(!access.allows(Ipv4Addr::new(203, 0, 113, 1).into()));
@@ -564,7 +583,26 @@ mod tests {
 
     #[test]
     fn deny_mode_does_not_spare_loopback() {
-        let access = Access { mode: Mode::Deny, rules: vec![Cidr::parse("127.0.0.1").unwrap()] };
+        let access = Access {
+            mode: Mode::Deny,
+            rules: vec![Cidr::parse("127.0.0.1").unwrap()],
+            password: None,
+        };
         assert!(!access.allows(Ipv4Addr::LOCALHOST.into()));
+    }
+
+    #[test]
+    fn optional_password_is_merged_and_rejects_empty() {
+        let dir = temp_dir("password");
+        let first = write(&dir, "first.toml", "[access]\npassword = \"old\"\n");
+        let second = write(&dir, "second.toml", "[access]\npassword = \"new\"\n");
+        let cfg = load_from(&[first, second]).unwrap();
+        assert_eq!(cfg.access.password.as_deref(), Some("new"));
+        assert!(cfg.describe().contains("password=set"));
+        assert!(!cfg.describe().contains("new"));
+
+        let blank = write(&dir, "blank.toml", "[access]\npassword = \"   \"\n");
+        let err = load_from(&[blank]).unwrap_err();
+        assert!(err.contains("[access].password"), "{err}");
     }
 }

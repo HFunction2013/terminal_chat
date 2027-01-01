@@ -209,3 +209,9 @@ en = "CA certificate file:"
 zh = "CA 证书文件："
 zh-tw = "CA 憑證檔案："
 ja = "CA 証明書ファイル："
+
+[std.field.connect.password]
+en = "Server password:"
+zh = "服务器密码："
+zh-tw = "伺服器密碼："
+ja = "サーバーのパスワード："

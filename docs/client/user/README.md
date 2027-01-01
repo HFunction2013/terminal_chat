@@ -32,6 +32,7 @@ This guide is for everyday users. After reading it you should be able to connect
 | `HISTORY_FILE` | Path of the command history file, overriding the default `.tcclihistory` location (`setg HISTORY_FILE ~/my.history`); takes effect immediately in the REPL, TUI and GUI. `$TC_HISTORY_FILE` still takes precedence |
 | `VERIFY_SERVER_CERTIFICATE` | Default `off`: when set to `on`/`yes`/`true`/`1`, the client requires the server to present a valid X.509 certificate and a signature over the handshake transcript before deriving session keys. Requires the server to configure `[certificate]` in `tcsrvinit.toml` |
 | `SERVER_CA_CERTIFICATE` | Optional PEM file with trusted CA certificates for `VERIFY_SERVER_CERTIFICATE`. When unset, the built-in Mozilla root store is used |
+| `SERVER_PASSWORD` | Optional shared server password, sent in an encrypted post-handshake authentication frame when the server requests it. Hidden as `******` by `show globals` |
 
 ## Startup script (`~/.tcclirc`)
 
@@ -107,7 +108,7 @@ tc> /connect
 Connect: success welcome, hfxd@127.0.0.1.
 ```
 
-If `SERVER` or `USERNAME` is unset, `/connect` (and the TUI/GUI **Connection → Connect** menu item) opens one form containing all connection fields at once: `Server [host:port]`, `Nickname`, `Verify certificate [on/off]` and `CA certificate file`. Fill or edit any field and submit; the client writes the corresponding `SERVER`/`PORT`/`USERNAME`/`VERIFY_SERVER_CERTIFICATE`/`SERVER_CA_CERTIFICATE` options and then connects.
+If `SERVER` or `USERNAME` is unset, `/connect` (and the TUI/GUI **Connection → Connect** menu item) opens one form containing all connection fields at once: `Server [host:port]`, `Nickname`, `Verify certificate [on/off]`, `CA certificate file` and `Server password`. Fill or edit any field and submit; the client writes the corresponding `SERVER`/`PORT`/`USERNAME`/`VERIFY_SERVER_CERTIFICATE`/`SERVER_CA_CERTIFICATE`/`SERVER_PASSWORD` options and then connects. The password field is masked as you type and is sent only over the encrypted session when the server advertises `password_required`.
 
 Use `disconnect` to drop the current connection, `reconnect` to re-establish it after a drop, and `status` to test reachability.
 

@@ -25,3 +25,9 @@ en = "Server is shutting down; connection closed."
 zh = "服务端正在关闭，连接已断开。"
 zh-tw = "伺服器正在關閉，連線已中斷。"
 ja = "サーバーがシャットダウンしています。接続が切断されました。"
+
+[srv.auth.wrong_password]
+en = "server password is incorrect"
+zh = "服务器密码错误"
+zh-tw = "伺服器密碼錯誤"
+ja = "サーバーのパスワードが正しくありません"

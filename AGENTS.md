@@ -87,7 +87,7 @@ conventions and known pitfalls that are easy to rediscover the hard way.
   double click activates the section action (GUI must test `double_clicked()` before
   `clicked()`); the GUI status-bar `N [count]` badge is right-aligned and toggles the
   notification bar.
-- Command forms are unified multi-field dialogs: all fields are painted in one popup (TUI and GUI), every command with value-taking arguments gets an automatic form derived from `commands.yaml` unless a hand-written spec overrides it, and nested command paths must match in the form registry. Do not reintroduce single-field staged dialogs; `connect` uses its four-field form (server, nickname, verify certificate, CA certificate).
+- Command forms are unified multi-field dialogs: all fields are painted in one popup (TUI and GUI), every command with value-taking arguments gets an automatic form derived from `commands.yaml` unless a hand-written spec overrides it, and nested command paths must match in the form registry. Do not reintroduce single-field staged dialogs; `connect` uses its five-field form (server, nickname, verify certificate, CA certificate, masked server password).
 - Completion candidates reuse the existing sidebar/core snapshot (member names, plugin names,
   namespaces); do not rebuild a separate candidate source and do not fall back to
   `NoCompletion` for those cases.
@@ -100,7 +100,7 @@ conventions and known pitfalls that are easy to rediscover the hard way.
   X25519 keys, then all frames are AES-256-GCM. Plugins never encrypt or touch plaintext on
   the wire themselves. `VERIFY_SERVER_CERTIFICATE` (default off) enables server X.509
   certificate + transcript-signature verification in the handshake; server cert/key come from
-  `[certificate]` in `tcsrvinit.toml`, optional CA bundle from `SERVER_CA_CERTIFICATE`.
+  `[certificate]` in `tcsrvinit.toml`, optional CA bundle from `SERVER_CA_CERTIFICATE`; optional `[access].password` is validated over the encrypted post-handshake `AUTH_REQUEST`/`AUTH_RESPONSE` frames and supplied by `SERVER_PASSWORD`.
 - Generated command skeletons come from `commands.yaml` via cmd-gen. If a generated file is
   hand-edited, remove the `NOT-MODIFIED-TAG` header line. New command directories follow
   the cmd-gen convention; do not hand-write the aggregate `mod.rs`.
@@ -147,7 +147,7 @@ Server data dir: `TC_SRV_DATA_DIR` when set, otherwise `$HOME/.terminal_chat/ser
 Server logs: `<data>/logs/<YYYY-MM-DD>/<pid>-<HHMMSS>.log`.
 
 Global/session options in use: `SERVER`, `PORT`, `USERNAME`, `LANGUAGE`, `QUIET`,
-`COMMAND_CONFLICT_POLICY`, `VERIFY_SERVER_CERTIFICATE`, `SERVER_CA_CERTIFICATE`,
+`COMMAND_CONFLICT_POLICY`, `VERIFY_SERVER_CERTIFICATE`, `SERVER_CA_CERTIFICATE`, `SERVER_PASSWORD`,
 `TC_SRV_DATA_DIR`, `TC_SRV_LOG_LEVEL`.
 
 ## Known pitfalls

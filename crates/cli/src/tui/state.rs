@@ -531,7 +531,8 @@ impl App {
         let verify = self.dialog_option("VERIFY_SERVER_CERTIFICATE");
         let verify = if verify.trim().is_empty() { "off".to_string() } else { verify };
         let ca = self.dialog_option("SERVER_CA_CERTIFICATE");
-        vec![server, username, verify, ca]
+        let password = self.dialog_option("SERVER_PASSWORD");
+        vec![server, username, verify, ca, password]
     }
 
     /// Build the unified connect form spec (server, username, certificate
@@ -571,6 +572,14 @@ impl App {
                     required: false,
                     secret: false,
                     kind: FieldKind::LocalPath,
+                    flag: String::new(),
+                    split: false,
+                },
+                FormField {
+                    label: crate::tr("dialog.connect_password").to_string(),
+                    required: false,
+                    secret: true,
+                    kind: FieldKind::Plain,
                     flag: String::new(),
                     split: false,
                 },

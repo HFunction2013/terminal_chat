@@ -741,6 +741,7 @@ fn live_fn(name: &str) -> Option<LiveFn> {
         "s131_ls_marks_dirs_with_a_slash" => s131_ls_marks_dirs_with_a_slash,
         "s147_refusal_reaches_the_client" => s147_refusal_reaches_the_client,
         "s160_windows_aliases" => s160_windows_aliases,
+        "s243_server_password" => s243_server_password,
         _ => return None,
     })
 }
@@ -795,6 +796,38 @@ fn s147_refusal_reaches_the_client(_c: &mut Client, _s: &Server, _issue: u32) ->
     if out.contains("Connected to") {
         return Err(anyhow!("a closed socket reported a successful connect:\n{out}"));
     }
+    Ok(())
+}
+
+/// #243: a server configured with `[access].password` rejects missing and
+/// wrong passwords after the encrypted handshake, accepts the right one, and
+/// never exposes the password through `show globals`.
+fn s243_server_password(_c: &mut Client, _s: &Server, _issue: u32) -> Result<()> {
+    let guarded = Server::start_with_init("[access]\npassword = \"s3cret\"\n")?;
+    let mut cli = Client::spawn()?;
+    cli.run("setg USERNAME auth243", "=>")?;
+    let missing =
+        cli.run(&format!("connect 127.0.0.1:{}", guarded.port()), "server password is incorrect")?;
+    if missing.contains("Connected to") {
+        return Err(anyhow!("missing password unexpectedly connected:\n{missing}"));
+    }
+    cli.run("setg SERVER_PASSWORD wrong", "=>")?;
+    let wrong =
+        cli.run(&format!("connect 127.0.0.1:{}", guarded.port()), "server password is incorrect")?;
+    if wrong.contains("Connected to") {
+        return Err(anyhow!("wrong password unexpectedly connected:\n{wrong}"));
+    }
+    cli.run("setg SERVER_PASSWORD s3cret", "=>")?;
+    let ok = cli.run(&format!("connect 127.0.0.1:{}", guarded.port()), "Connected to")?;
+    if !ok.contains("Connected to") {
+        return Err(anyhow!("correct password failed to connect:\n{ok}"));
+    }
+    let shown = cli.run("show globals", "SERVER_PASSWORD")?;
+    if shown.contains("s3cret") {
+        return Err(anyhow!("show globals leaked the server password:\n{shown}"));
+    }
+    cli.quit()?;
+    drop(guarded);
     Ok(())
 }
 

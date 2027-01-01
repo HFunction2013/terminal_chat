@@ -44,6 +44,12 @@ pub mod frame_type {
     /// Server shutdown notice, sent before the server closes the socket
     /// (`connection.session.DisconnectResponse` carrying the reason).
     pub const SERVER_SHUTDOWN: u8 = 6;
+    /// Encrypted post-handshake password authentication request
+    /// (`connect.ConnectAuthRequest`).
+    pub const AUTH_REQUEST: u8 = 7;
+    /// Encrypted post-handshake password authentication response
+    /// (`connect.ConnectAuthResponse`).
+    pub const AUTH_RESPONSE: u8 = 8;
 
     /// Whether this frame type belongs to the plaintext handshake phase.
     #[must_use]

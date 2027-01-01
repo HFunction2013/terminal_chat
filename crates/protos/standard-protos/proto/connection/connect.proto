@@ -26,6 +26,17 @@ message ConnectResponse {
     bytes server_certificate = 4;                 // 服务端 X.509 叶证书（DER，可选）
     repeated bytes certificate_chain = 5;         // 中间证书链（DER）
     bytes handshake_signature = 6;                // 服务端私钥对握手转录的签名
+    bool password_required = 7;                   // 服务端要求握手后密码认证
+}
+
+// 加密会话建立后的可选密码认证。
+message ConnectAuthRequest {
+    string password = 1;
+}
+
+message ConnectAuthResponse {
+    ConnectStatus status = 1;
+    optional string message = 2;
 }
 
 service ConnectService {

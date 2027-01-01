@@ -23,9 +23,13 @@ impl GlobalsCommand {
             print_content(&crate::tr("std.prompt.setting.no_globals").into());
         } else {
             for opt in ops.iter() {
+                let value = if &*opt.key == "SERVER_PASSWORD" {
+                    "******".to_string()
+                } else {
+                    opt.value.to_string()
+                };
                 print_content(
-                    &format!("{} {} => {}", crate::tr("std.label.option"), opt.key, opt.value)
-                        .into(),
+                    &format!("{} {} => {}", crate::tr("std.label.option"), opt.key, value).into(),
                 );
             }
         }

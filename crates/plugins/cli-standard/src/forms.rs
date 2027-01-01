@@ -638,6 +638,12 @@ const FORM_SPECS: &[FormSpecDef] = &[
                 secret: false,
                 kind: LOCAL_PATH,
             },
+            FormFieldDef {
+                label: "std.field.connect.password",
+                required: false,
+                secret: true,
+                kind: PLAIN,
+            },
         ],
     },
     FormSpecDef {
@@ -1020,17 +1026,18 @@ mod tests {
         }
     }
 
-    /// #231: connect's hand-written form exposes server, nickname, certificate
-    /// verification and CA certificate fields, and its menu entry uses that form.
+    /// #231/#243: connect's hand-written form exposes server, nickname,
+    /// certificate verification, CA certificate and server password fields.
     #[test]
     fn connect_form_exposes_all_connection_fields() {
         let spec = FORM_SPECS
             .iter()
             .find(|s| s.cmd == "connect")
             .expect("connect form spec is registered");
-        assert_eq!(spec.fields.len(), 4, "connect form has four fields");
+        assert_eq!(spec.fields.len(), 5, "connect form has five fields");
         assert!(spec.fields[0].required, "server is required");
         assert_eq!(spec.fields[3].kind, k::LOCAL_PATH, "CA field picks a local file");
+        assert!(spec.fields[4].secret, "password field is masked");
         assert!(
             FORM_ENTRIES.iter().any(|e| e.form_cmd == "connect"),
             "connect menu entry opens the connect form"

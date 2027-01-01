@@ -79,16 +79,16 @@ scenarios:
     kind: unit
     pkg: "cli"
     target: "bins"
-    filter: "gui::imp::tests::unified_form_paints_every_field_and_connect_form_has_four_fields"
+    filter: "gui::imp::tests::unified_form_paints_every_field_and_connect_form_has_all_fields"
     features: [enable-gui]
   - issue: 231
-    title: "connect form exposes server, nickname, verify and CA fields"
+    title: "connect form exposes server, nickname, verify, CA and password fields"
     kind: unit
     pkg: "cli-standard"
     target: "lib"
     filter: "forms::tests::connect_form_exposes_all_connection_fields"
   - issue: 231
-    title: "connect form shows four fields and submits all settings"
+    title: "connect form shows all fields and submits all settings"
     kind: unit
     pkg: "cli"
     target: "bins"
@@ -270,3 +270,13 @@ scenarios:
     pkg: "tester"
     target: "bins"
     filter: "issue::cases::issue_242::terminal_chat_data_dir_is_ignored"
+  - issue: 243
+    title: "optional server password verification"
+    kind: live
+    check: "s243_server_password"
+  - issue: 243
+    title: "server password is wired through protocol, server, client, schema and docs"
+    kind: unit
+    pkg: "tester"
+    target: "bins"
+    filter: "issue::cases::issue_243::optional_server_password_is_wired_end_to_end"

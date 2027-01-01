@@ -739,10 +739,10 @@
             );
         }
 
-        /// #230/#231: every field of a unified form (including connect's four
+        /// #230/#231/#243: every field of a unified form (including connect's
         /// connection fields) is painted in the same window.
         #[test]
-        fn unified_form_paints_every_field_and_connect_form_has_four_fields() {
+        fn unified_form_paints_every_field_and_connect_form_has_all_fields() {
             let mut g = gui();
             let field = |label: &str| crate::tui::FormField {
                 label: label.into(),
@@ -779,6 +779,7 @@
                 "dialog.nickname",
                 "dialog.connect_verify",
                 "dialog.connect_ca_certificate",
+                "dialog.connect_password",
             ] {
                 let label = crate::tr(key);
                 assert!(

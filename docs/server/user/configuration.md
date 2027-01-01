@@ -1,6 +1,6 @@
 # Server configuration
 
-Everything the server needs is decided by command-line arguments, environment variables, an optional startup file `tcsrvinit.toml`, and the plugins that file loads. The file is meant for two things a supervisor cannot express with environment variables: which plugins to start, and who may connect.
+Everything the server needs is decided by command-line arguments, environment variables, an optional startup file `tcsrvinit.toml`, and the plugins that file loads. The file is meant for things a supervisor cannot express with environment variables: which plugins to start, who may connect, and whether a connection password is required.
 
 ## Port and listen address
 
@@ -42,6 +42,7 @@ load = ["srv_standard"]
 [access]
 mode = "allow"
 ips = ["10.0.0.0/8", "203.0.113.7", "2001:db8::/32"]
+password = "choose-a-strong-password"
 
 [certificate]
 cert = "/etc/terminal_chat/server.pem"
@@ -73,6 +74,12 @@ Aliases are accepted for convenience: `blacklist`/`block` mean `deny`, `whitelis
 `ips` entries are single addresses (`203.0.113.7`) or CIDR blocks (`10.0.0.0/8`, `2001:db8::/32`), IPv4 or IPv6. Since the listener is dual-stack, an IPv4 peer arrives as `::ffff:1.2.3.4`; the server folds that form to plain IPv4, so one IPv4 rule matches both. A rule never matches across families: a `10.0.0.0/8` entry does not match a native IPv6 peer.
 
 Loopback is spared only in `allow` mode. That is deliberate: an empty or mistyped allow list must not lock the operator out of their own machine. In `deny` mode `127.0.0.1` is an ordinary address, so listing it blocks local clients too — useful for testing the filter.
+
+### `[access].password`
+
+Optional shared password. When set, the server advertises `password_required = true` in its successful `ConnectResponse` and validates a `ConnectAuthRequest` frame sent by the client **inside the encrypted session**, after ECDH session keys are installed but before any session, pusher or command is served. When the password is missing or wrong, the server returns an encrypted `ConnectAuthResponse` with `server password is incorrect`, logs `[srv] rejected <peer>: wrong password`, and closes the connection.
+
+The value must be non-empty after trimming; an empty or whitespace-only password is a startup error. Later startup files override earlier ones like every other key. Client credentials come from the global option `SERVER_PASSWORD` or the password field in the unified `connect` form. Logs and `describe()` only report `password=set` / `password=off` and never print the password; clients show `******` for `SERVER_PASSWORD` in `show globals`.
 
 ### `[certificate]` cert and key
 

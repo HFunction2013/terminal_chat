@@ -1138,8 +1138,8 @@
         assert!(app.dialog.is_none(), "with arguments the form is not opened");
     }
 
-    /// #231: connect uses the unified four-field form prefilled from settings,
-    /// and submitting writes every connection option before connecting.
+    /// #231/#243: connect uses the unified form prefilled from settings,
+    /// and submitting writes every connection option (including password) before connecting.
     #[cfg(debug_assertions)]
     #[test]
     fn connect_form_shows_all_fields_and_submits_settings() {
@@ -1155,6 +1155,7 @@
             opts.push(("USERNAME".into(), "nick".into()));
             opts.push(("VERIFY_SERVER_CERTIFICATE".into(), "on".into()));
             opts.push(("SERVER_CA_CERTIFICATE".into(), "/tmp/ca.pem".into()));
+            opts.push(("SERVER_PASSWORD".into(), "pw".into()));
         }
         let mut tui = Tui::new().unwrap();
         tui.set_size(Size { width: 90, height: 30 });
@@ -1166,10 +1167,11 @@
             panic!("connect opens the unified form");
         };
         assert_eq!(form.spec.cmd, "connect");
-        assert_eq!(form.spec.fields.len(), 4);
+        assert_eq!(form.spec.fields.len(), 5);
+        assert!(form.spec.fields[4].secret, "server password is a masked field");
         assert_eq!(
             form.values,
-            vec!["example.com:50051", "nick", "on", "/tmp/ca.pem"]
+            vec!["example.com:50051", "nick", "on", "/tmp/ca.pem", "pw"]
         );
         draw(
             &mut tui,
@@ -1184,11 +1186,12 @@
         }
         let labels: Vec<String> =
             tui.testing_find("dlg-prompt").into_iter().map(|n| n.text).collect();
-        assert_eq!(labels.len(), 4, "all connect fields are visible at once: {labels:?}");
+        assert_eq!(labels.len(), 5, "all connect fields are visible at once: {labels:?}");
         assert!(labels.iter().any(|t| t.contains("Server")), "{labels:?}");
         assert!(labels.iter().any(|t| t.contains("Nickname")), "{labels:?}");
         assert!(labels.iter().any(|t| t.contains("certificate")), "{labels:?}");
-        assert_eq!(tui.testing_find("dlg-input").len(), 4);
+        assert!(labels.iter().any(|t| t.contains("password")), "{labels:?}");
+        assert_eq!(tui.testing_find("dlg-input").len(), 5);
 
         if let Some(Dialog::Form(form)) = app.dialog.as_mut() {
             form.values[1] = "new-nick".into();
@@ -1211,6 +1214,7 @@
                     "SERVER_CA_CERTIFICATE".to_string(),
                     "/tmp/ca.pem".to_string()
                 ],
+                vec!["setg".to_string(), "SERVER_PASSWORD".to_string(), "pw".to_string()],
                 vec!["connect".to_string()],
             ]
         );

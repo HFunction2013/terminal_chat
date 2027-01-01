@@ -103,6 +103,12 @@ zh = "CA 证书文件："
 zh-tw = "CA 憑證檔案："
 ja = "CA 証明書ファイル："
 
+[dialog.connect_password]
+en = "Server password:"
+zh = "服务器密码："
+zh-tw = "伺服器密碼："
+ja = "サーバーのパスワード："
+
 [dialog.build_info]
 en = "Build Info"
 zh = "构建信息"
