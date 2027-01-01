@@ -17,11 +17,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let out_dir = std::env::var("OUT_DIR")?;
 
-    if !protos.is_empty() {
-        for proto in &protos {
-            println!("cargo:rerun-if-changed={}", proto.display());
-        }
+    // Watch source inputs, not generated files in OUT_DIR: rewriting OUT_DIR/lib.rs
+    // below would otherwise make the build script dirty forever.
+    println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-env-changed=PROTOC");
+    println!("cargo:rerun-if-changed=./proto");
 
+    if !protos.is_empty() {
         config.out_dir(&out_dir);
         config.compile_protos(&protos, &["./proto/"])?;
     }
@@ -84,8 +86,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let lib_out_path = out_path.join("lib.rs");
     fs::write(&lib_out_path, lib_content)?;
-
-    println!("cargo:rerun-if-changed={}", lib_out_path.display());
 
     Ok(())
 }

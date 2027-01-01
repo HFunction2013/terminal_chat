@@ -258,3 +258,15 @@ scenarios:
     pkg: "tester"
     target: "bins"
     filter: "issue::cases::issue_240::ci_runs_the_complete_tester_issue_suite_on_all_platforms"
+  - issue: 241
+    title: "proto build scripts only watch source inputs"
+    kind: unit
+    pkg: "tester"
+    target: "bins"
+    filter: "issue::cases::issue_241::proto_build_scripts_watch_inputs_not_generated_outputs"
+  - issue: 242
+    title: "runtime .terminal_chat directory is ignored"
+    kind: unit
+    pkg: "tester"
+    target: "bins"
+    filter: "issue::cases::issue_242::terminal_chat_data_dir_is_ignored"
