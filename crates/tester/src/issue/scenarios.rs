@@ -607,12 +607,19 @@ fn c37_shell(c: &mut Client) -> Result<()> {
     Ok(())
 }
 
+/// The startup progress note animates by flipping one letter's case, so compare
+/// it case-insensitively instead of pinning one frame of the animation.
+fn has_startup_note(text: &str) -> bool {
+    text.to_ascii_lowercase().contains("terminal chat starting")
+}
+
 fn c71_banner(c: &mut Client) -> Result<()> {
     let text = c.transcript();
-    for needle in ["Terminal Chat Starting", "cli 0.1.0"] {
-        if !text.contains(needle) {
-            return Err(anyhow!("REPL banner is missing {needle:?}:\n{text}"));
-        }
+    if !has_startup_note(&text) {
+        return Err(anyhow!("REPL banner is missing the startup note:\n{text}"));
+    }
+    if !text.contains("cli 0.1.0") {
+        return Err(anyhow!("REPL banner is missing the version:\n{text}"));
     }
     // In pipe mode the prompt is not painted on its own line; it shows up as
     // the `tc> <line>` prefix the host writes for every typed command.
@@ -835,8 +842,11 @@ fn kind_banner(c: &mut Client) -> Result<()> {
     // The startup animation is replaced by a plain banner; the REPL must not
     // leave progress artefacts in the transcript.
     // The banner may still be streaming when the REPL is ready, so wait for
-    // it instead of sampling the transcript once.
-    let text = c.wait("Terminal Chat Starting", std::time::Duration::from_secs(10))?;
+    // the stable trailing marker instead of pinning the animated note casing.
+    let text = c.wait("for more information", std::time::Duration::from_secs(10))?;
+    if !has_startup_note(&text) {
+        return Err(anyhow!("REPL banner is missing the startup note:\n{text}"));
+    }
     for artefact in ["100%", "Downloading", "Fetching"] {
         if text.contains(artefact) {
             return Err(anyhow!("startup left {artefact:?} in the transcript:\n{text}"));
@@ -890,6 +900,14 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn startup_note_matches_the_case_animation() {
+        assert!(has_startup_note("Terminal Chat Starting"));
+        assert!(has_startup_note("Terminal Chat StartiNg"));
+        assert!(has_startup_note("tErminaL cHat Starting"));
+        assert!(!has_startup_note("Terminal Chat"));
     }
 
     #[test]
